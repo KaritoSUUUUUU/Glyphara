@@ -1,6 +1,6 @@
-# Plan : serveur Skyblock
+# Plan : Glyphara, serveur Skyblock
 
-Version 1, 2026-12-18. **Rien n'est codé ni installé.** Les décisions à prendre sont en section 9.
+Version 2, 2026-12-18 : décisions de la section 9 prises, MC GUI ajouté (section 2.5). **Rien n'est installé sur le vrai serveur.**
 
 Légende : **[vérifié]** = lu à la source (code, jar, API publique). **[à tester]** = à confirmer sur un Paper jetable ou en jeu. **[proposition]** = mon choix, modifiable.
 
@@ -9,11 +9,12 @@ Légende : **[vérifié]** = lu à la source (code, jar, API publique). **[à te
 - **Socle recommandé : SuperiorSkyblock2 2026.3.** Sa dernière version tourne sur Java 21. Celle de BentoBox exige Java 25.
 - **Un plugin maison** par-dessus, pour ce qui fera la différence : interface, boutique, quêtes, golems-minions, forge, événements.
 - **13 lots, de 0 à 12.** Une bêta fermée est possible dès la fin du Lot 5.
-- **À trancher en premier : la version de Paper.** 1.21.11 n'est plus maintenue depuis le 2026-06-15 **[vérifié]**.
+- **Deux styles de menus :** pages MC GUI pour les menus « vitrine », coffres pour les actions rapides.
+- **Paper 1.21.11 pour démarrer**, migration en 26.x avant l'ouverture si ModelEngine et MC GUI suivent. Cette version n'est plus maintenue depuis le 2026-06-15 **[vérifié]**.
 
 ## 2. Le socle
 
-### 2.1 Paper 1.21.11 : le point à trancher avant tout
+### 2.1 Paper : 1.21.11 puis 26.x (décidé)
 
 | | Rester en 1.21.11 | Passer en 26.x |
 |---|---|---|
@@ -21,9 +22,10 @@ Légende : **[vérifié]** = lu à la source (code, jar, API publique). **[à te
 | Java | 21 | 25 minimum **[vérifié pour 26.4.1]** |
 | Nexo | 1.26 installé, compatible **[vérifié]** | 1.26 va jusqu'à 26.2, il faut 1.29+ pour 26.3 et 1.31+ pour 26.4 **[vérifié]** |
 | ModelEngine | 4.0.9 installé, fonctionne | Compatibilité non trouvée, **à vérifier** auprès de l'éditeur |
+| MC GUI | 1.21.11 est sa version minimale **[vérifié]** | Prise en charge annoncée jusqu'à 26.3 **[vérifié dans sa doc]** |
 | Nos générateurs de textures et modèles | Calés sur le client 1.21.11 | À recaler et à revérifier |
 
-**Recommandation : démarrer en 1.21.11, sans code lié à une version précise du serveur (NMS), et vérifier ModelEngine pendant le Lot 0.** S'il est compatible, migrer avant l'ouverture : changer de version coûte peu sur des îles vides, beaucoup sur des îles habitées.
+**Décision : démarrer en 1.21.11, sans code lié à une version précise du serveur (NMS), et vérifier ModelEngine pendant le Lot 0.** S'il est compatible, migrer avant l'ouverture : changer de version coûte peu sur des îles vides, beaucoup sur des îles habitées.
 
 ### 2.2 BentoBox + BSkyBlock ou SuperiorSkyblock2
 
@@ -46,7 +48,7 @@ Légende : **[vérifié]** = lu à la source (code, jar, API publique). **[à te
 | API | Riche, événements et modules maison | Riche, plus de 100 événements, dont génération de bloc, amélioration et mission |
 | Stockage | Fichiers ou base SQL | SQLite, MySQL ou MariaDB |
 
-**Recommandation : SuperiorSkyblock2.** Trois raisons :
+**Décision : SuperiorSkyblock2.** Trois raisons :
 
 1. La version à jour tourne sur ton Java actuel. Avec BentoBox, tu partirais sur une version déjà abandonnée, ou tu passerais d'abord en Java 25.
 2. Générateurs, améliorations, valeur, missions et banque partagent la même île et les mêmes menus. Avec BentoBox, il faudrait assembler et suivre au moins 6 modules.
@@ -93,15 +95,74 @@ Versions lues sur Modrinth et déclarées compatibles 1.21.11 **[vérifié]**. L
 ```
 Paper ─ SuperiorSkyblock2 (îles, membres, protection, valeur, générateur)
       ├ LuckPerms, VaultUnlocked, EssentialsX, WorldGuard, PlaceholderAPI
-      ├ Nexo (items, menus, HUD) et ModelEngine (golems, boss)
-      └ Notre plugin, un seul jar, un module activable par fonction
-          noyau (config, menus, textes) · interface · boutique · quetes
+      ├ Nexo (items, fonds de coffres, HUD) et ModelEngine (golems, boss)
+      ├ MC GUI (pages « vitrine », murs de classement), facultatif
+      └ Glyphara, un seul jar, un module activable par fonction
+          noyau (config, menus à deux afficheurs, textes) · interface · boutique · quetes
           golems · forge · marche · evenements · pnj
 ```
 
-**Un seul jar [proposition].** SAO en avait quatre, avec du code recopié de l'un à l'autre et des versions à synchroniser à chaque lot. Trois interfaces isolent l'extérieur : `Iles`, `Economie`, `Objets`. Changer de socle ou d'économie ne touchera qu'elles.
+**Un seul jar [proposition].** SAO en avait quatre, avec du code recopié de l'un à l'autre et des versions à synchroniser à chaque lot. Quatre interfaces isolent l'extérieur : `Iles`, `Economie`, `Objets`, `Pages`. Changer de socle, d'économie ou de système de pages ne touchera qu'elles.
 
 **Trois mondes :** `spawn` (vide, construit à la main), celui des îles (créé par SuperiorSkyblock2) et `evenements` (arènes). Le monde principal doit être un monde vide : aujourd'hui `server.properties` demande un monde vanilla `world`.
+
+### 2.5 MC GUI : les menus « vitrine »
+
+[MC GUI](https://github.com/resourcepack-ai/mcgui) 0.9.1 affiche des pages HTML et CSS en plein écran ou sur des murs, sans mod côté joueur. Licence AGPL-3.0. Faits lus dans son code et sa documentation le 2026-12-18 **[vérifié]**, sauf mention.
+
+**Qui affiche quoi :**
+
+| Page MC GUI | Menu en coffre |
+|---|---|
+| Boutique (achat), quêtes et défis, améliorations d'île, profil, tutoriel, règles | Vente, tri, générateurs, coffres des golems, forge |
+| Murs de classement des îles au spawn | Marché : il faut y déposer de vrais objets |
+
+**Chaque page a aussi sa version coffre.** Notre plugin décrit un menu une seule fois (titre, entrées, prix, action), puis deux afficheurs le dessinent. Sans cela, il faudrait écrire et corriger chaque menu deux fois.
+
+**Le repli en coffre :**
+
+| Cas | Le serveur le sait ? | Ce qui se passe |
+|---|---|---|
+| Pack refusé ou en échec | **Oui** (`hasPack`) | Coffre, automatiquement |
+| MC GUI absent ou en panne | **Oui** | Coffre, automatiquement |
+| Joueur Bedrock | **Oui** | Coffre, automatiquement |
+| **Shader actif (Iris, OptiFine)** | **Non** | Voir ci-dessous |
+
+Un client ne dit jamais au serveur qu'un shader est actif. MC GUI affiche seulement un avertissement au joueur, dessiné par son propre client. Le repli **ne peut donc pas être entièrement automatique** pour les shaders. Solution retenue :
+
+1. À sa première page, le joueur doit cliquer sur « Je vois bien cette page ».
+2. S'il ferme sans cliquer, un message lui propose les menus en coffre, en un clic, et son choix est mémorisé.
+3. `/menus page` et `/menus coffre` changent ce choix à tout moment.
+4. L'avertissement de MC GUI est traduit et cite `/menus coffre`.
+
+**Limites à respecter dans nos pages :**
+
+- **Pas de saisie de texte.** Quantités par boutons, nom d'île par le chat.
+- **Le joueur est assis pendant la lecture.** Son comportement face aux mobs et au vide est **[à tester]**.
+- **Le flou est l'effet le plus coûteux**, et les animations doivent rester petites.
+
+**Réglages imposés :**
+
+| Réglage | Valeur | Raison |
+|---|---|---|
+| `resource-pack.mode` | `external` | Le pack ne part pas chez leur hébergeur |
+| `telemetry` | `false` | Par défaut, envoie toutes les 30 minutes un identifiant, le nombre de joueurs et les noms des plugins qui l'utilisent |
+| `import-url` | vide | L'import envoie le port, le MOTD et le nom du joueur à mcgui.dev |
+| `allow-web` | `false` | Nos pages n'utilisent que des fichiers locaux |
+
+**Pack :** deux façons de faire, départagées au Lot 0.
+
+| | A. Fusionné dans le pack Nexo | B. Pack séparé |
+|---|---|---|
+| Téléchargement | Un seul pack, envoyé par Nexo | Deux packs, le second depuis `packs.karito.fr` |
+| Mise à jour de MC GUI | À refaire à chaque fois | À republier à chaque fois |
+| Conflit possible | Nexo doit garder les shaders de MC GUI | Le pack MC GUI doit rester au-dessus |
+
+**Conflit de shader de texte :** peu probable. Le pack Nexo sauvegardé le 2026-11-04 ne remplace que des shaders d'entités, et notre HUD n'en utilise aucun, seulement des polices **[vérifié]**. Le rendu final demande un vrai client **[à tester par toi]**.
+
+**Licence :** on ne modifie **jamais** MC GUI. Notre plugin reste séparé : il compile contre son API sans rien en copier, et sa documentation cite MC GUI avec un lien. C'est la condition écrite dans leur `NOTICE.md`.
+
+**Maturité :** dépôt ouvert le 2026-11-13, version 0.9, deux auteurs. C'est pourquoi aucun menu ne doit dépendre de lui seul.
 
 ## 3. Gameplay
 
@@ -212,7 +273,7 @@ Le code reste lu dans `/home/karito/archives/aincrad/sao-plugins-old/` et **copi
 | PNJ (`SAONPC`) | **Reprendre, Lot 4** | Marchand, guide, forgeron. Quêtes à rebrancher |
 | Golems (`SAOMobs`) | **Reprendre les modèles** | L'intelligence de combat ne sert que pour les événements |
 | Boss et arènes (`SAOMobs/boss`) | **Reprendre, Lot 11** | Combats instanciés dans un monde vide : pile le besoin |
-| Système de stats Attaque, Défense, Vitesse | **À décider** (question 6) | Un Skyblock simple n'en a pas besoin, un Skyblock RPG si |
+| Système de stats Attaque, Défense, Vitesse | **Écarter pour l'instant** | Skyblock classique : pas de stats au départ. À revoir au Lot 9 |
 | Stats dans la grille de craft 2×2 | **Écarter** | Le joueur a besoin de cette grille au début |
 | Protection « ni casse ni pose » | **Écarter** | L'inverse du Skyblock |
 | Faim et régénération maison (`Survie`) | **Écarter** | La nourriture vanilla fait partie du jeu |
@@ -226,22 +287,24 @@ Le code reste lu dans `/home/karito/archives/aincrad/sao-plugins-old/` et **copi
 
 Même méthode que SAO : aperçus, ton accord, code et tests, répétition sur faux serveur, puis **tu déploies**.
 
-| Lot | Contenu | Ce que tu valides | Dépend de |
-|---|---|---|---|
-| **0. Socle** | Essai sur Paper jetable, spawn vide, plugins de base, scripts adaptés. Vérification ModelEngine pour 26.x | Démarrage sans erreur, une île créée | Archivage SAO fait |
-| **1. Style et île de départ** | Charte graphique, 3 îles, menu de création, textes français | Planche de style, vues 3D des îles | 0 |
-| **2. Générateurs** | 8 niveaux, menu d'amélioration, effets | Table de la section 3.2, menu | 1 |
-| **3. Niveau d'île** | Valeurs des blocs, classements, panneau au spawn | Tableau des valeurs | 2 |
-| **4. Boutique** | Prix, `/vendre`, menus, PNJ marchand et guide | Prix et simulation d'économie | 1 |
-| **5. Quêtes** | Tutoriel, 5 branches, défis du jour | Liste complète des quêtes | 2, 3, 4 |
-| **→ Bêta fermée** | 5 à 10 joueurs, une à deux semaines | Réglage des chiffres | 5 |
-| **6. Interface** | HUD, menu principal, tous les fonds | Aperçus « Comme en jeu » | 1, bêta |
-| **7. Spawners** | Empilement, limites, boutique | Essai de charge | 4 |
-| **8. Golems-minions** | Essai de charge d'abord, puis 4 golems | Aperçus, résultat de charge | 4 |
-| **9. Forge** | Outils et armures par paliers, minerai maison | Aperçus et recettes | 4 |
-| **10. Marché** | Ventes entre joueurs, taxe, historique | Menus, tests anti-duplication | 4 |
-| **11. Événements** | 3 événements, boss hebdomadaire | Aperçus du boss | 6, 9 |
-| **12. Ouverture** | Anti-triche, sauvegardes automatiques, règles, charge finale | Liste de contrôle d'ouverture | tout |
+| Lot | Contenu | MC GUI | Ce que tu valides | Dépend de |
+|---|---|---|---|---|
+| **0. Socle** | Essai sur Paper jetable, spawn vide, plugins de base, scripts adaptés. Compatibilité 26.x | **Essais et décision** : pack, coût, cohabitation | Démarrage sans erreur, une île créée | Archivage SAO, pour le déploiement seulement |
+| **1. Style et île de départ** | Charte graphique, 3 îles, menu de création, textes français | **Menus à deux afficheurs, `/menus`, pages tutoriel et règles** | Planche de style, vues 3D des îles, les 2 pages | 0 |
+| **2. Générateurs** | 8 niveaux, menu d'amélioration, effets | Page améliorations d'île | Table de la section 3.2, menu | 1 |
+| **3. Niveau d'île** | Valeurs des blocs, classements | Murs de classement au spawn | Tableau des valeurs | 2 |
+| **4. Boutique** | Prix, `/vendre`, PNJ marchand et guide | Page boutique (achat) | Prix et simulation d'économie | 1 |
+| **5. Quêtes** | Tutoriel, 5 branches, défis du jour | Page quêtes et défis | Liste complète des quêtes | 2, 3, 4 |
+| **→ Bêta fermée** | 5 à 10 joueurs, une à deux semaines | Qui utilise quoi, coût réel | Réglage des chiffres | 5 |
+| **6. Interface** | HUD, menu principal, tous les fonds de coffres | Page profil | Aperçus « Comme en jeu » | 1, bêta |
+| **7. Spawners** | Empilement, limites, boutique | | Essai de charge | 4 |
+| **8. Golems-minions** | Essai de charge d'abord, puis 4 golems | | Aperçus, résultat de charge | 4 |
+| **9. Forge** | Outils et armures par paliers, minerai maison | | Aperçus et recettes | 4 |
+| **10. Marché** | Ventes entre joueurs, taxe, historique | | Menus, tests anti-duplication | 4 |
+| **11. Événements** | 3 événements, boss hebdomadaire | Murs d'annonce | Aperçus du boss | 6, 9 |
+| **12. Ouverture** | Anti-triche, sauvegardes automatiques, règles, charge finale, **migration 26.x** | Charge avec pages ouvertes | Liste de contrôle d'ouverture | tout |
+
+**MC GUI entre donc au Lot 1**, après la décision du Lot 0. Ensuite, chaque page arrive avec sa fonction.
 
 La charte graphique passe **en premier** : sur SAO, l'interface a été refaite après coup et a coûté plusieurs lots de reprise.
 
@@ -281,50 +344,52 @@ Les jars tiers ne vont pas dans git : seulement leur nom, leur version et leur S
 
 | Risque | Parade |
 |---|---|
-| Paper 1.21.11 sans correctifs | Question 1. Pas de code NMS, pour pouvoir migrer |
+| Paper 1.21.11 sans correctifs | Pas de code NMS, migration prévue au Lot 12 au plus tard |
 | Connecteur Nexo de SuperiorSkyblock2 trop ancien | Testé au Lot 0. Sinon, on déclare nos blocs par l'API |
+| MC GUI abandonné, cassé par une mise à jour ou trop lourd | Version coffre de chaque menu, interface `Pages`, version figée par SHA-256 |
+| Joueur sous shader bloqué devant une page vide | Page de vérification, `/menus coffre`, avertissement traduit |
 | Golems trop lourds à afficher | Essai de charge avant le code, deux plans B |
 | Économie qui s'emballe | Simulation, test anti-boucle, bêta avant l'ouverture |
 | Duplication d'objets | Tests dédiés au marché et aux minions, CoreProtect |
 | Mémoire : 11 Go pour toute la machine, panel et base compris | Mesure avec spark à chaque lot, plafonds par île |
 | Perte de données | Sauvegarde automatique hors du disque du serveur (Lot 12, plus tôt si possible) |
 
-## 8. Avant le Lot 0
+## 8. Avant de déployer le Lot 0
 
 1. Lancer l'archivage d'Aincrad (`archiver-aincrad.sh --executer`).
 2. **Laisser le serveur arrêté** ensuite, sinon Paper crée un monde vanilla `world`.
-3. Répondre au moins aux questions 1 à 6.
+3. ~~Répondre aux questions 1 à 6.~~ Fait le 2026-12-18.
 
-## 9. Questions à trancher
+## 9. Décisions
 
-**Bloquantes pour le Lot 0 ou 1 :**
+**Prises le 2026-12-18 :**
 
-| N° | Question | Ma recommandation |
+| N° | Sujet | Décision |
 |---|---|---|
-| 1 | Paper 1.21.11, ou 26.x avec Java 25 ? | 1.21.11 pour démarrer, migration avant l'ouverture si ModelEngine suit |
-| 2 | SuperiorSkyblock2 ou BentoBox ? | SuperiorSkyblock2 |
-| 3 | M'autorises-tu un Paper jetable dans mon dossier temporaire, avec ces plugins ? | Oui, jamais sur le vrai serveur |
-| 4 | Nom du serveur et du plugin ? | À toi de choisir, sans référence à SAO |
-| 5 | Univers visuel : îles célestes, ruines et golems, pastel, autre ? | Ruines et golems : les modèles existent déjà |
-| 6 | Skyblock classique, ou RPG avec stats et forge poussée ? | Classique d'abord, forge au Lot 9, pas de stats au départ |
+| 1 | Version | Paper 1.21.11, migration avant l'ouverture si ModelEngine et MC GUI suivent |
+| 2 | Socle | SuperiorSkyblock2 |
+| 3 | Essais | Paper jetable dans le dossier temporaire, jamais sur le vrai serveur |
+| 4 | Nom du serveur et du plugin | **Glyphara** |
+| 5 | Univers | Ruines, golems et magie |
+| 6 | Genre | Skyblock classique, forge au Lot 9, pas de stats au départ |
+| 7 | Îles de départ | 3 |
+| 8 | Équipe | 8 membres au plus |
+| 9 | Rythme | Niveau 8 en 30 heures, à confirmer en bêta |
+| 10 | Monnaie | Une seule au départ |
+| 11 | Boutique | Maison, page MC GUI et version coffre |
+| 12 | Golems | Maison si l'essai de charge passe, sinon AxMinions |
+| 13 | Production hors ligne | 25 %, 8 heures au plus |
+| 15 | PvP | Aucun sur les îles |
+| 17 | Bedrock | Non |
+| 19 | Copie du dépôt | Dépôt distant privé, à créer par toi |
 
-**À décider avant le lot concerné :**
+**Où j'hésite encore :**
 
-| N° | Question | Lot | Ma recommandation |
+| N° | Question | Pourquoi | En attendant |
 |---|---|---|---|
-| 7 | Nombre d'îles de départ : 1 ou 3 ? | 1 | 3 |
-| 8 | Taille d'équipe maximale ? | 1 | 8 |
-| 9 | Rythme : niveau 8 en 30 heures, plus court, plus long ? | 2 | 30 heures, à confirmer en bêta |
-| 10 | Une seule monnaie, ou une seconde pour les événements ? | 4 | Une seule au départ |
-| 11 | Boutique maison ou EconomyShopGUI ? | 4 | Maison : objets Nexo, notre interface, prix partagés |
-| 12 | Golems maison ou AxMinions ? | 8 | Maison, si l'essai de charge passe |
-| 13 | Les minions produisent-ils hors ligne ? | 8 | Oui, 25 %, 8 heures au plus |
-| 14 | Remises à zéro par saisons ? | 12 | Non au début, classement hebdomadaire à la place |
-| 15 | PvP ? | 11 | Aucun sur les îles |
-| 16 | Combien de joueurs vises-tu en même temps ? | 0 | Dis-moi un chiffre : il fixe les plafonds |
-| 17 | Joueurs Bedrock (mobile, console) ? | 1 | Non : nos menus et modèles reposent sur le pack Java |
-| 18 | Boutique en argent réel ? | 12 | Cosmétiques seulement, après lecture des règles de Mojang : leur page n'a pas répondu, je n'ai pas pu les vérifier |
-| 19 | Dépôt git distant privé, pour avoir une copie hors de cette machine ? | 0 | Oui, créé par toi |
+| 16 | Combien de joueurs en même temps ? | Toi seul le sais. Le chiffre fixe les limites par île et la mémoire | Je dimensionne pour 30 |
+| 14 | Des saisons avec remise à zéro ? | Elles relancent l'intérêt mais effacent le travail des joueurs. À annoncer avant l'ouverture, pas après | Pas de saison, classement hebdomadaire |
+| 18 | Boutique en argent réel ? | Je n'ai pas pu lire les règles de Mojang : leur page n'a pas répondu | Aucune boutique |
 
 ## 10. Sources
 
@@ -334,4 +399,5 @@ Consultées le 2026-12-18 :
 - SuperiorSkyblock2 : [code source](https://github.com/BG-Software-LLC/SuperiorSkyblock2), [jars](https://hub.bg-software.com/), [page Spigot](https://www.spigotmc.org/resources/87411/)
 - BentoBox : [code source](https://github.com/BentoBoxWorld/BentoBox), [BSkyBlock](https://github.com/BentoBoxWorld/BSkyBlock/releases), [modules](https://docs.bentobox.world/en/latest/BentoBox/About/Addons/)
 - Nexo : [versions prises en charge](https://docs.nexomc.com/version-support)
+- MC GUI : [code et documentation](https://github.com/resourcepack-ai/mcgui), version 0.9.1
 - Plugins de base : API de [Modrinth](https://modrinth.com), jars BentoBox compris (version de Java lue dans les fichiers)
