@@ -1,0 +1,8 @@
+target/
+*.class
+__pycache__/
+.idea/
+.vscode/
+*.log
+# jars tiers et livres : seules les sommes SHA-256 sont suivies
+*.jar
