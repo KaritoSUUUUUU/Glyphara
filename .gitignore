@@ -4,5 +4,7 @@ __pycache__/
 .idea/
 .vscode/
 *.log
+# images intermediaires, refaites par design/iles/iles.py
+design/iles/build-*.png
 # jars tiers et livres : seules les sommes SHA-256 sont suivies
 *.jar

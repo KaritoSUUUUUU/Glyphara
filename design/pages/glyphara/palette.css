@@ -1,0 +1,21 @@
+/* Genere par design/interface/charte.py : ne pas modifier a la main. */
+:root {
+  --calcaire-clair: #DDD6C4;
+  --calcaire: #C6BEA9;
+  --calcaire-ombre: #A39A85;
+  --taille: #7C7462;
+  --encre: #2B2822;
+  --encre-douce: #5A5346;
+  --basalte: #37332B;
+  --basalte-clair: #4C473C;
+  --craie: #F3EEDF;
+  --jade: #1C8A66;
+  --jade-vif: #5FE3B0;
+  --mousse: #66803F;
+  --laiton: #C98F2E;
+  --rouille: #A5432F;
+  --gres: #C27B3A;
+  --braise: #D8502B;
+  --givre: #4A9CC2;
+  --orage: #7D62BE;
+}

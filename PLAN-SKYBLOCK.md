@@ -217,7 +217,9 @@ Tous les chiffres sont une **première base**, à régler en bêta.
 
 ### 3.1 Île de départ
 
-- **3 îles au choix**, même difficulté, décor différent : Prairie, Désert, Champignons.
+- **3 îles au choix**, même difficulté, décor différent : Prairie, Désert, Mycélium. Surface, terre, bois et coffre sont égaux, contrôlés par `design/iles/iles.py`.
+- **Biomes proposés :** plaines, savane, forêt sombre. Les vrais biomes désert et champignon priveraient ces îles de bétail ou de monstres. Sable et mycélium ne se labourent pas : ces deux îles ont un potager d'herbe.
+- **Décor commun :** un golem endormi, une arche brisée et une rigole prête pour le premier générateur.
 - **Contenu :** un arbre, 1 seau de lave, 2 glaces, de quoi planter, un coffre et un PNJ guide.
 - **Taille :** 50 × 50 blocs au départ, jusqu'à 200 × 200 par améliorations.
 - **Nether :** débloqué par quête, au palier d'île 5 (section 3.13). **End :** plus tard, avec un événement.
@@ -758,7 +760,7 @@ Les jars tiers ne vont pas dans git : seulement leur nom, leur version et leur S
 | Lot 0b, MC GUI | **Déployé** le 2026-12-18 |
 | Essai de MC GUI avec un vrai client | **Bon** le 2026-12-18 : sans shader, et avec shader sous Lunar |
 | Version 4 du plan | **Validée** le 2026-12-18, décisions 20 à 26 comprises |
-| **Lot 1** | **En cours** |
+| **Lot 1** | **En cours** : aperçus faits (`apercus/lot1/`), en attente de ta validation. Code ensuite |
 | Sauvegarde hors du disque | À livrer au Lot 6 : **pas de bêta sans elle** |
 
 Retour arrière d'un lot : `sudo bash /home/karito/skyblock/deploy.sh --retour <sauvegarde>`, la commande exacte est à la fin de chaque journal.

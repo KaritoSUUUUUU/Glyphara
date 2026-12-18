@@ -1,0 +1,11 @@
+Iles de depart : controle d'egalite
+
+[OK] surface    prairie 207  desert 208  champignons 206
+[OK] terre      prairie 300  desert 300  champignons 300
+[OK] troncs     prairie 5  desert 5  champignons 5
+[OK] coffres    prairie 1  desert 1  champignons 1
+[OK] blocs      prairie 1453  desert 1419  champignons 1471
+[OK] interdits  prairie 0  desert 0  champignons 0
+[OK] prairie : 18 x 16 x 23 blocs, arrivee degagee, rayon 9 (limite 24)
+[OK] desert : 19 x 17 x 22 blocs, arrivee degagee, rayon 10 (limite 24)
+[OK] champignons : 17 x 16 x 19 blocs, arrivee degagee, rayon 8 (limite 24)

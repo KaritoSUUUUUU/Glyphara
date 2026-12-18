@@ -1,0 +1,48 @@
+# Tutoriel : page MC GUI et version coffre. `entre accents graves` = commande mise en valeur.
+# Les etapes vente, amelioration, palier et defi du jour s'ajouteront avec les Lots 2 a 5 : rien n'est annonce avant d'exister.
+titre: "Premiers pas"
+sous-titre: "De la lave au premier ami"
+suivant: "Suivant"
+page-vue: "Je vois bien cette page"
+fin: "C'est parti"
+etapes:
+  - court: "Choisir une île"
+    titre: "Choisis ton île"
+    texte: "Trois ruines, trois décors, les mêmes chances de départ. Tape `/is` et prends celle qui te plaît."
+    glyphe: glyphara
+    scene: 1-ile
+  - court: "Ouvrir le coffre"
+    titre: "Vide le coffre"
+    texte: "Il contient un seau de lave, deux blocs de glace, des graines et une pousse d'arbre. Ce qui tombe dans le vide est perdu."
+    glyphe: coffre
+    scene: 2-coffre
+  - court: "Préparer l'eau"
+    titre: "De la glace à l'eau"
+    texte: "Pose un bloc de glace dans la rigole, au bout où il y a un trou. Casse-le : il se change en eau."
+    glyphe: eau
+    scene: 3-eau
+  - court: "Verser la lave"
+    titre: "Verse la lave en face"
+    texte: "Vide le seau à l'opposé de l'eau. Ne pose jamais l'eau sur la lave : elle deviendrait de l'obsidienne."
+    glyphe: lave
+    scene: 4-lave
+  - court: "Miner la pierre"
+    titre: "La pierre repousse"
+    texte: "Entre l'eau et la lave, un bloc se forme, et revient chaque fois que tu le mines. C'est ton générateur."
+    glyphe: pioche
+    scene: 5-pierre
+  - court: "Cultiver"
+    titre: "Sème et replante"
+    texte: "Laboure un coin d'herbe près de l'eau et sème tes graines. Garde toujours une pousse pour replanter ton arbre."
+    glyphe: pousse
+    scene: 6-pousse
+  - court: "Agrandir l'île"
+    titre: "Gagne sur le vide"
+    texte: "Pose ta pierre autour de l'île. Reste accroupi au bord : tu ne pourras pas tomber."
+    glyphe: agrandir
+    scene: 7-agrandir
+  - court: "Jouer à plusieurs"
+    titre: "Invite tes amis"
+    texte: "Tape `/is invite` suivi d'un pseudo. Vous partagez alors la même île, à quatre pour commencer."
+    glyphe: ami
+    scene: 8-ami

@@ -1,0 +1,34 @@
+/* Charte Glyphara pour MC GUI : stele de calcaire, texte grave, jade pour ce qui est vivant ou actif.
+   Vue de 1024 x 576. Une seule police, celle du jeu, aux tailles 16 et 32 (nettes), 48 pour le titre. Aucun flou. */
+@import url("palette.css");
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; overflow: hidden; background: transparent; }
+body { font-family: Minecraft, monospace; font-size: 16px; line-height: 22px; color: var(--encre); }
+input { display: none; }
+img { image-rendering: pixelated; }
+a { color: inherit; text-decoration: none; }
+
+.stele { position: absolute; background: var(--calcaire) url("pierre.png"); border: 4px solid var(--encre);
+  box-shadow: inset 4px 4px 0 var(--calcaire-clair), inset -4px -4px 0 var(--taille);
+  clip-path: polygon(0 4px, 4px 4px, 4px 0, calc(100% - 4px) 0, calc(100% - 4px) 4px, 100% 4px, 100% calc(100% - 4px),
+    calc(100% - 4px) calc(100% - 4px), calc(100% - 4px) 100%, 4px 100%, 4px calc(100% - 4px), 0 calc(100% - 4px)); }
+.mousse-h { position: absolute; left: 12px; top: 4px; }
+.mousse-b { position: absolute; right: 12px; bottom: 4px; }
+
+h1 { font-size: 32px; line-height: 36px; font-weight: 400; text-shadow: 2px 2px 0 var(--calcaire-clair); }
+h2 { font-size: 32px; line-height: 36px; font-weight: 400; }
+.doux { color: var(--encre-douce); }
+code { font-family: Minecraft, monospace; color: var(--craie); background: var(--basalte); padding: 1px 6px 2px; }
+
+/* case creusee : un glyphe eteint, ou allume en jade */
+.niche { flex: none; width: 44px; height: 44px; display: grid; place-items: center; background: var(--basalte) url("basalte.png");
+  box-shadow: inset 4px 4px 0 #1F1C17, inset -2px -2px 0 var(--basalte-clair); }
+.niche img { width: 27px; height: 27px; }
+
+.bouton { display: flex; align-items: center; justify-content: center; gap: 12px; height: 44px; padding: 0 20px; cursor: pointer; color: var(--craie);
+  background: var(--basalte) url("basalte.png"); border: 2px solid var(--encre); box-shadow: inset 2px 2px 0 #6A6353, inset -2px -2px 0 #1F1C17; }
+.bouton:hover { background: var(--jade); box-shadow: inset 2px 2px 0 var(--jade-vif), inset -2px -2px 0 #0E5A41; }
+.bouton.principal { background: var(--jade); box-shadow: inset 2px 2px 0 #45B68D, inset -2px -2px 0 #0E5A41; }
+.bouton.principal:hover { background: #23A67B; }
+.bouton.eteint, .bouton.eteint:hover { cursor: default; color: var(--encre-douce); background: var(--calcaire-ombre); box-shadow: inset 2px 2px 0 var(--taille); border-color: var(--taille); }
+.touche { font-size: 16px; line-height: 20px; padding: 0 6px; color: var(--encre); background: var(--calcaire-clair); }
