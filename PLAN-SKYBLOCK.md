@@ -585,7 +585,8 @@ Entre les deux, les Lots 3, 4 et 5 ajoutent chacun leurs fiches : valeurs et pal
 
 - **Le menu `/menus` est limité à 5 entrées en page**, et en a déjà 4. Avec les améliorations et le wiki, il en faut 6 : la page passe sur deux colonnes.
 - **Le coffre est testé jusqu'à 12 entrées** (16 au maximum avec la disposition actuelle). Toutes les catégories du Lot 2 passent. La pagination arrive avec la première qui dépasse.
-- **Une seule source pour les taux des générateurs :** le wiki doit lire ceux que le serveur applique, pas une copie **[à tester]** avec SuperiorSkyblock2.
+- **Une seule source pour les taux des générateurs :** le wiki lit ceux que le serveur applique, pas une copie. L'API de SuperiorSkyblock2 2026.3 donne les taux et le coût de chaque niveau (`UpgradeLevel.getGeneratorAmounts`, `getCosts`) **[API vérifiée, valeurs à tester]**.
+- **Aucun revenu avant la boutique (Lot 4) :** l'argent de départ est à 0. Les niveaux 2 à 8 s'essaieront avec de l'argent donné par un admin.
 - **Les YAML déjà posés ne sont pas remplacés par le nouveau jar :** le lot ajoute les nouvelles clés de `menus.yml` et `messages.yml` avec `fusion_yaml.py`.
 
 **Ouverture sans être op :**
@@ -780,7 +781,7 @@ Les jars tiers ne vont pas dans git : seulement leur nom, leur version et leur S
 | Essai de MC GUI avec un vrai client | **Bon** le 2026-12-18 : sans shader, et avec shader sous Lunar |
 | Version 4 du plan | **Validée** le 2026-12-18, décisions 20 à 26 comprises |
 | **Lot 1** | **Déployé** le 2026-12-18 (`lot1-iles-menus`, plugin `Glyphara 1.0.0`). Retour des essais en jeu attendu (`A-FAIRE.txt`) |
-| **Lot 2** | À commencer par les aperçus : menu des générateurs, 3 pages types du wiki |
+| **Lot 2** | Aperçus dans `apercus/lot2`, **à valider** : menu du générateur, `/menus` sur deux colonnes, 3 pages types du wiki |
 | Refus du pack MC GUI (étape 5 du Lot 0b) | Résultat attendu : étape 6 du `A-FAIRE.txt` du Lot 1 |
 | Sauvegarde hors du disque | À livrer au Lot 6 : **pas de bêta sans elle** |
 
