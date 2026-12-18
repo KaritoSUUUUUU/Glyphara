@@ -1,8 +1,8 @@
 # Plan : Glyphara, serveur Skyblock
 
-Version 4, **validée le 2026-12-18** : contenu longue durée (sections 3.8 à 3.17) et nouvel ordre des lots (section 5).
+Version 4, **validée le 2026-12-18** : contenu longue durée (sections 3.8 à 3.17) et nouvel ordre des lots (section 5). Modifiée le 2026-12-18 : première version du wiki avancée au Lot 2.
 
-État du serveur : Lots 0 et 0b **déployés** le 2026-12-18 d'après leurs journaux. Essai de MC GUI avec un vrai client : bon, avec et sans shader. **Lot 1 écrit et répété, à déployer.**
+État du serveur : Lots 0 et 0b **déployés** le 2026-12-18 d'après leurs journaux. Essai de MC GUI avec un vrai client : bon, avec et sans shader. **Lot 1 déployé** le 2026-12-18, essais en jeu à confirmer.
 
 Légende : **[vérifié]** = lu à la source (code, jar, API publique). **[à tester]** = à confirmer sur un Paper jetable ou en jeu. **[proposition]** = mon choix, modifiable.
 
@@ -321,7 +321,7 @@ Les sections 3.8 à 3.17 datent de la version 4, validée le 2026-12-18.
 | **Compteurs et données joueur** (socle commun) | Aucun seul, mais tout le reste s'y branche | M | Rien | 1 |
 | **Paliers d'île** | **Fort**, dès le 1er jour : toujours un prochain but visible | S | Générateurs, niveau d'île | 3 |
 | **Quêtes du jour et de la semaine, série** | **Fort**, chaque jour : la raison de se reconnecter | M | Compteurs, boutique | 5 |
-| **Wiki en jeu** | Moyen : il évite surtout les départs par incompréhension | M | Menus à deux afficheurs | 6 |
+| **Wiki en jeu** | Moyen : il évite surtout les départs par incompréhension | M | Menus à deux afficheurs | 2, puis 6 |
 | **Advancements** | Moyen : guide au début, chasse aux secrets ensuite | M | Compteurs, quêtes | 6, puis chaque lot |
 | **Métiers** | **Fort**, sur des mois | M | Compteurs, spawners | 9, 11, 15 |
 | **Collections** | **Fort**, sur des mois, pour peu de code | S | Compteurs, boutique, spawners | 9 |
@@ -569,6 +569,25 @@ YAML chargés + recettes du serveur + commandes
 | **Mise à jour automatique** | MC GUI recharge une page modifiée en une seconde environ, sous-dossiers compris **[vérifié]** |
 | **Joueurs sous shader** | Version coffre, selon leur choix `/menus coffre`, ou directement `/wiki coffre` |
 
+**Livré en deux temps** (décidé le 2026-12-18) :
+
+| | Lot 2 : première version | Lot 6 : version complète |
+|---|---|---|
+| **Pages** | Accueil, catégories, une page par élément, en page et en coffre | Catégories arrivées entre-temps, liens croisés vers prix, quêtes et recettes |
+| **Contenu** | Îles (3), générateurs (8 niveaux), minerais (9 : à quel niveau, avec quel taux), premiers pas (8), commandes (liste choisie) | Tout ce qui existe |
+| **Recherche** | `/wiki fer`, avec complétion | Fenêtre de saisie, fautes tolérées |
+| **Nouveautés** | Non : rien à comparer | Oui |
+| **Contrôles à la compilation** | Oui, dès le départ | Oui |
+
+Entre les deux, les Lots 3, 4 et 5 ajoutent chacun leurs fiches : valeurs et paliers, prix, quêtes.
+
+**À prévoir au Lot 2 :**
+
+- **Le menu `/menus` est limité à 5 entrées en page**, et en a déjà 4. Avec les améliorations et le wiki, il en faut 6 : la page passe sur deux colonnes.
+- **Le coffre est testé jusqu'à 12 entrées** (16 au maximum avec la disposition actuelle). Toutes les catégories du Lot 2 passent. La pagination arrive avec la première qui dépasse.
+- **Une seule source pour les taux des générateurs :** le wiki doit lire ceux que le serveur applique, pas une copie **[à tester]** avec SuperiorSkyblock2.
+- **Les YAML déjà posés ne sont pas remplacés par le nouveau jar :** le lot ajoute les nouvelles clés de `menus.yml` et `messages.yml` avec `fusion_yaml.py`.
+
 **Ouverture sans être op :**
 
 - `/wiki` est **notre** commande. Permission `glyphara.wiki`, accordée par défaut **et** inscrite dans le groupe `default` de LuckPerms.
@@ -654,12 +673,12 @@ Même méthode que SAO : aperçus, ton accord, code et tests, répétition sur f
 | Lot | Contenu | MC GUI | Ce que tu valides | Dépend de |
 |---|---|---|---|---|
 | **0. Socle** (**déployé** le 2026-12-18) | Plugins de base, spawn vide, scripts | **Lot 0b** (**déployé**) : MC GUI seul | Essai avec un vrai client : **bon** | |
-| **1. Style, île de départ, noyau** | Charte graphique, 3 îles, menu de création, textes français. **Compteurs, données joueur, mesure de rétention** | Menus à deux afficheurs, `/menus`, tutoriel, règles | Planche de style, vues 3D des îles, 2 pages | 0b |
-| **2. Générateurs** | 8 niveaux, menu, effets. Plafonner l'équipe à 8 (le module d'améliorations monte plus haut) | Page améliorations | Table de la section 3.2, menu | 1 |
+| **1. Style, île de départ, noyau** (**déployé** le 2026-12-18) | Charte graphique, 3 îles, menu de création, textes français. **Compteurs, données joueur, mesure de rétention** | Menus à deux afficheurs, `/menus`, tutoriel, règles | Planche de style, vues 3D des îles, 2 pages | 0b |
+| **2. Générateurs** | 8 niveaux, menu, effets. Plafonner l'équipe à 8 (le module d'améliorations monte plus haut). **`/wiki`, première version** (section 3.16) | Page améliorations, accueil, catégories et fiches du wiki | Table de la section 3.2, menu, 3 pages types du wiki | 1 |
 | **3. Niveau et paliers d'île** | Valeurs des blocs, classements, **10 paliers** | Murs de classement | Valeurs, table des paliers | 2 |
 | **4. Boutique** | Prix, `/vendre`, PNJ marchand et guide | Page boutique (achat) | Prix, simulation d'économie | 1 |
 | **5. Quêtes** | Tutoriel, 5 branches, **jour, semaine, série, boîte de récompenses** | Page quêtes | Liste des quêtes | 2, 3, 4 |
-| **6. Wiki et advancements** | **`/wiki`** pour tout ce qui existe, **environ 20 advancements** (Débuts, Île). **Sauvegarde hors du disque** | Toutes les pages du wiki | Aperçu de l'arbre, 5 pages types | 5 |
+| **6. Wiki et advancements** | **`/wiki` complet** : fenêtre de recherche, « Nouveautés », liens croisés. **Environ 20 advancements** (Débuts, Île). **Sauvegarde hors du disque** | Recherche et nouveautés du wiki | Aperçu de l'arbre, pages nouveautés et recherche | 5 |
 | **→ Bêta fermée** | 5 à 10 joueurs, une à deux semaines. **Condition d'entrée : une sauvegarde hors du disque faite et restaurée une fois** | Qui utilise quoi, coût réel | Réglage des chiffres | 6 |
 
 ### Étape B : jusqu'à l'ouverture
@@ -686,12 +705,12 @@ Même méthode que SAO : aperçus, ton accord, code et tests, répétition sur f
 | **18. Donjons runiques** | Essai de charge d'abord, puis 1 donjon, 3 difficultés | | Salles, charge, butin | 16, 17 |
 | **Ensuite** | Nouveaux donjons, événements de saison, renaissance d'île | | Selon les chiffres de rétention | |
 
-**Chaque lot ajoute aussi ses fiches de wiki, ses advancements et sa ligne « Nouveautés ».**
+**Chaque lot ajoute aussi ses fiches de wiki (dès le Lot 2), ses advancements et sa ligne « Nouveautés » (dès le Lot 6).**
 
 ### Pourquoi cet ordre
 
 1. **Le noyau d'abord.** Compter dès le Lot 1 ne coûte presque rien. Le faire au Lot 9 effacerait des semaines de jeu.
-2. **Wiki et advancements avant la bêta.** Les testeurs en ont besoin, et l'automatisme se rentabilise à chaque lot suivant.
+2. **Wiki dès le Lot 2, complet avant la bêta avec les advancements.** L'automatisme se rentabilise à chaque lot suivant, et les testeurs en ont besoin.
 3. **Ouvrir avant d'avoir tout fini.** Le contenu jusqu'au Lot 14 occupe déjà bien au-delà des 30 premières heures. Garder le grimoire, les boss, les sets et les donjons pour la suite donne **quatre vraies mises à jour** à annoncer.
 4. **La migration 26.x avant les gros modèles.** Les boss, sets et donjons seront dessinés une seule fois, pour la bonne version.
 5. **Les donjons en dernier.** Ils sont les plus chers et réutilisent les boss, les runes et les sets.
@@ -760,8 +779,9 @@ Les jars tiers ne vont pas dans git : seulement leur nom, leur version et leur S
 | Lot 0b, MC GUI | **Déployé** le 2026-12-18 |
 | Essai de MC GUI avec un vrai client | **Bon** le 2026-12-18 : sans shader, et avec shader sous Lunar |
 | Version 4 du plan | **Validée** le 2026-12-18, décisions 20 à 26 comprises |
-| **Lot 1** | **Prêt, à déployer** : aperçus validés, plugin `Glyphara 1.0.0` écrit (`plugin/`), lot `lot1-iles-menus` répété sur un faux serveur |
-| Refus du pack MC GUI (étape 5 du Lot 0b) | **À faire** au déploiement du Lot 1, étape 6 de son `A-FAIRE.txt` |
+| **Lot 1** | **Déployé** le 2026-12-18 (`lot1-iles-menus`, plugin `Glyphara 1.0.0`). Retour des essais en jeu attendu (`A-FAIRE.txt`) |
+| **Lot 2** | À commencer par les aperçus : menu des générateurs, 3 pages types du wiki |
+| Refus du pack MC GUI (étape 5 du Lot 0b) | Résultat attendu : étape 6 du `A-FAIRE.txt` du Lot 1 |
 | Sauvegarde hors du disque | À livrer au Lot 6 : **pas de bêta sans elle** |
 
 Retour arrière d'un lot : `sudo bash /home/karito/skyblock/deploy.sh --retour <sauvegarde>`, la commande exacte est à la fin de chaque journal.
