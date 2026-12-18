@@ -1,0 +1,14 @@
+A FAIRE MAINTENANT
+1. Demarre le serveur dans le panel et attends "Done".
+2. Dans la console du panel, une seule fois (droits des joueurs) :
+     lp import glyphara-droits
+3. Toujours dans la console : plugins
+   Les 8 plugins du lot doivent etre en vert : CoreProtect, Essentials, LuckPerms, PlaceholderAPI, SuperiorSkyblock2,
+   Vault, WorldEdit, WorldGuard (en plus de Nexo, ModelEngine, BlueMap, Chunky et ChunkyBorder).
+4. Tant que rien n'est pret pour le public : whitelist on, puis whitelist add <ton pseudo>
+5. En jeu, SANS etre op : tu arrives sur une plateforme de pierre dans le vide, et tu ne peux rien y casser.
+     /is create Essai      choisis une ile dans le menu, tu dois y etre teleporte
+     /is team              1 membre sur 4 (8 au maximum, par amelioration)
+6. Redemarre le serveur : ton ile doit toujours etre la (/is).
+Ligne normale au premier demarrage : "No key layers in MapLike[{}]" (monde vide des iles).
+Les trois iles proposees sont celles de SuperiorSkyblock2 : les notres arrivent au Lot 1.

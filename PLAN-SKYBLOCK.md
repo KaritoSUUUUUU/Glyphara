@@ -1,6 +1,6 @@
 # Plan : Glyphara, serveur Skyblock
 
-Version 2, 2026-12-18 : décisions de la section 9 prises, MC GUI ajouté (section 2.5). **Rien n'est installé sur le vrai serveur.**
+Version 3, 2026-12-18 : résultats du Lot 0 sur Paper jetable (section 2.6). **Rien n'est installé sur le vrai serveur.**
 
 Légende : **[vérifié]** = lu à la source (code, jar, API publique). **[à tester]** = à confirmer sur un Paper jetable ou en jeu. **[proposition]** = mon choix, modifiable.
 
@@ -21,7 +21,7 @@ Légende : **[vérifié]** = lu à la source (code, jar, API publique). **[à te
 | Maintenance Paper | Arrêtée, donc plus de correctifs de sécurité **[vérifié]** | Active, dernière version 26.4.1 **[vérifié]** |
 | Java | 21 | 25 minimum **[vérifié pour 26.4.1]** |
 | Nexo | 1.26 installé, compatible **[vérifié]** | 1.26 va jusqu'à 26.2, il faut 1.29+ pour 26.3 et 1.31+ pour 26.4 **[vérifié]** |
-| ModelEngine | 4.0.9 installé, fonctionne | Compatibilité non trouvée, **à vérifier** auprès de l'éditeur |
+| ModelEngine | 4.0.9 installé, fonctionne | **Non prouvée.** R4.2.0 publiée le 2026-12-15 **[vérifié]**, mais son API publique ne dit pas quelles versions elle accepte. À lire dans ton espace client |
 | MC GUI | 1.21.11 est sa version minimale **[vérifié]** | Prise en charge annoncée jusqu'à 26.3 **[vérifié dans sa doc]** |
 | Nos générateurs de textures et modèles | Calés sur le client 1.21.11 | À recaler et à revérifier |
 
@@ -35,7 +35,7 @@ Légende : **[vérifié]** = lu à la source (code, jar, API publique). **[à te
 | Prix | Gratuit | Gratuit |
 | Dernière version | BentoBox 3.26.0 et BSkyBlock 1.21.0, 2026-12-12 **[vérifié]** | 2026.3, 2026-10-04 ; code modifié le 2026-12-17 **[vérifié]** |
 | Paper 1.21.11 | Déclaré compatible **[vérifié]** | Module compilé pour 1.21.11 **[vérifié]** |
-| **Sur Java 21** | **Bloqué à BentoBox 3.16.2 (mai 2026) et BSkyBlock 1.20.0** : Java 25 exigé à partir de 3.18 et 1.21 **[vérifié dans les jars]** | **Dernière version utilisable** **[à tester au Lot 0]** |
+| **Sur Java 21** | **Bloqué à BentoBox 3.16.2 (mai 2026) et BSkyBlock 1.20.0** : Java 25 exigé à partir de 3.18 et 1.21 **[vérifié dans les jars]** | **Dernière version utilisable** **[vérifié sur Paper jetable]** |
 | Rythme | Plusieurs versions par mois | 3 versions en 2026 |
 | Architecture | Un noyau et un module par fonction | Un seul plugin |
 | Générateurs par île | Module MagicCobblestoneGenerator | Intégré, taux par île |
@@ -57,21 +57,23 @@ Légende : **[vérifié]** = lu à la source (code, jar, API publique). **[à te
 **Ses limites, à connaître :**
 
 - Les auteurs ne garantissent aucune mise à jour (c'est écrit dans leur README). Parade : licence libre, et toutes nos règles de jeu dans notre plugin, derrière une interface `Iles`.
-- Son connecteur Nexo est compilé avec Nexo 0.9, alors que tu as la 1.26 **[à tester au Lot 0]**.
+- Son connecteur Nexo est compilé avec Nexo 0.9, alors que tu as la 1.26. Les deux démarrent ensemble sans erreur **[vérifié]**. Le comptage des blocs Nexo dans la valeur de l'île se teste au Lot 3, avec nos premiers blocs.
 - Les jars viennent du site de l'éditeur, pas de GitHub. Je noterai la somme SHA-256 de chaque jar installé.
 
 **Quand changer d'avis :** si tu passes tout de suite en Java 25, l'avantage n° 1 disparaît. BentoBox redevient alors un vrai concurrent, avec un suivi plus régulier.
 
 ### 2.3 Plugins de base
 
-Versions lues sur Modrinth et déclarées compatibles 1.21.11 **[vérifié]**. Leur cohabitation se teste au Lot 0.
+Versions testées ensemble sur Paper 1.21.11 et Java 21 **[vérifié]**, sauf RoseStacker et GrimAC.
+
+**Attention aux mises à jour :** « compatible 1.21.11 » ne veut pas dire « compatible Java 21 ». WorldEdit 7.4.3 et suivants exigent Java 25 et ne démarrent pas ici. Tout nouveau jar passe donc d'abord par le Paper jetable.
 
 | Besoin | Plugin | Version | Avis |
 |---|---|---|---|
 | Grades et permissions | LuckPerms | 5.5.95 | Indispensable |
-| Passerelle économie | VaultUnlocked | 2.21.0 | Indispensable, remplace Vault. À tester avec EssentialsX |
+| Passerelle économie | VaultUnlocked | 2.21.0 | Indispensable, remplace Vault. Fonctionne avec EssentialsX et SuperiorSkyblock2 |
 | Économie et commandes de base | EssentialsX | 2.22.0 | Pratique pour démarrer. Son support de 1.21.11 peut s'arrêter |
-| Édition du spawn | WorldEdit | 7.4.6 | Indispensable |
+| Édition du spawn | WorldEdit | **7.4.2** | Indispensable. Dernière version pour Java 21 |
 | Protection du spawn | WorldGuard | 7.0.17 | Indispensable. Les îles, elles, sont protégées par SuperiorSkyblock2 |
 | Variables dans les menus | PlaceholderAPI | 2.12.3 | Indispensable |
 | Historique et annulation des vols | CoreProtect | 25.0 | Fortement conseillé |
@@ -150,7 +152,7 @@ Un client ne dit jamais au serveur qu'un shader est actif. MC GUI affiche seulem
 | `import-url` | vide | L'import envoie le port, le MOTD et le nom du joueur à mcgui.dev |
 | `allow-web` | `false` | Nos pages n'utilisent que des fichiers locaux |
 
-**Pack :** deux façons de faire, départagées au Lot 0.
+**Pack : choix B, le pack séparé** (résultats en section 2.6). Comparaison de départ :
 
 | | A. Fusionné dans le pack Nexo | B. Pack séparé |
 |---|---|---|
@@ -163,6 +165,46 @@ Un client ne dit jamais au serveur qu'un shader est actif. MC GUI affiche seulem
 **Licence :** on ne modifie **jamais** MC GUI. Notre plugin reste séparé : il compile contre son API sans rien en copier, et sa documentation cite MC GUI avec un lien. C'est la condition écrite dans leur `NOTICE.md`.
 
 **Maturité :** dépôt ouvert le 2026-11-13, version 0.9, deux auteurs. C'est pourquoi aucun menu ne doit dépendre de lui seul.
+
+### 2.6 Résultats du Lot 0 (Paper jetable, 2026-12-18)
+
+Paper 1.21.11 build 133, Java 21, joueurs simulés. Un joueur simulé parle le vrai protocole, mais **n'affiche rien** : le rendu reste à voir par toi.
+
+**Le socle fonctionne :**
+
+- Les 8 plugins démarrent avec Nexo 1.26, sans erreur bloquante.
+- Une île se crée en 0,2 seconde. Île, équipe et argent survivent au redémarrage.
+- Un joueur arrive sur la plateforme du spawn et ne peut rien y casser.
+- Une seule ligne d'erreur, sans effet constaté : `No key layers in MapLike[{}]`, à la création du monde vide des îles.
+
+**MC GUI et le pack :**
+
+| Façon d'envoyer le pack | Pack accepté | Pack refusé |
+|---|---|---|
+| Fusionné dans Nexo, envoyé avant l'entrée en jeu (réglage par défaut de Nexo) | Page ouverte | **Page ouverte quand même : le repli en coffre ne marche pas** |
+| Fusionné, envoyé après l'entrée en jeu | Page ouverte | Refus vu, aucune page |
+| **Séparé, envoyé par MC GUI** | Page ouverte | Refus vu, pack proposé une seconde fois |
+
+La fusion elle-même est correcte pour toutes les versions, d'après le contrôle de MC GUI. Mais Paper ne transmet pas la réponse d'un joueur qui n'est pas encore entré. MC GUI suppose alors que le pack est là. **D'où le choix du pack séparé.** Il pèse 164 Ko et reste identique d'un démarrage à l'autre.
+
+**Coût de MC GUI avec 30 joueurs :**
+
+| Situation | Durée d'un tick (moyenne sur 10 s) | Processeur du serveur |
+|---|---|---|
+| Aucune page | 0,9 ms | 0,2 cœur |
+| 30 pages ouvertes, pointeur immobile | 1,2 ms | 0,25 cœur |
+| 30 pages ouvertes, pointeurs toujours en mouvement | 2,5 ms | **2,9 cœurs** |
+
+Un tick dispose de 50 ms : le jeu n'est pas menacé. Le dernier cas est volontairement extrême, mais il occupe la moitié de la machine. MC GUI est donc limité à 3 threads de calcul (`cpu-threads: 3`). L'effet de cette limite sur la fluidité des pages n'est pas mesuré.
+
+**Pas encore vérifié :**
+
+- Le rendu des pages, le HUD à côté et l'avertissement sous shader : il faut un vrai client (Lot 0b).
+- Le joueur assis face aux mobs et au vide.
+- ModelEngine, BlueMap, Chunky et ChunkyBorder avec le reste : leurs jars n'étaient pas sur le Paper jetable.
+- La charge réelle : les îles d'essai étaient presque vides.
+
+**Décision MC GUI : oui sous réserve.** Rien ne bloque côté serveur. L'essai avec ton client (Lot 0b) tranche son entrée au Lot 1.
 
 ## 3. Gameplay
 
@@ -289,9 +331,9 @@ Même méthode que SAO : aperçus, ton accord, code et tests, répétition sur f
 
 | Lot | Contenu | MC GUI | Ce que tu valides | Dépend de |
 |---|---|---|---|---|
-| **0. Socle** | Essai sur Paper jetable, spawn vide, plugins de base, scripts adaptés. Compatibilité 26.x | **Essais et décision** : pack, coût, cohabitation | Démarrage sans erreur, une île créée | Archivage SAO, pour le déploiement seulement |
+| **0. Socle** (prêt à déployer) | Essai sur Paper jetable, spawn vide, plugins de base, scripts adaptés. Compatibilité 26.x | **Lot 0b** : MC GUI seul, pour l'essai avec ton client | Démarrage sans erreur, une île créée | Archivage SAO, pour le déploiement seulement |
 | **1. Style et île de départ** | Charte graphique, 3 îles, menu de création, textes français | **Menus à deux afficheurs, `/menus`, pages tutoriel et règles** | Planche de style, vues 3D des îles, les 2 pages | 0 |
-| **2. Générateurs** | 8 niveaux, menu d'amélioration, effets | Page améliorations d'île | Table de la section 3.2, menu | 1 |
+| **2. Générateurs** | 8 niveaux, menu d'amélioration, effets. Plafonner l'équipe à 8 (le module d'améliorations monte plus haut) | Page améliorations d'île | Table de la section 3.2, menu | 1 |
 | **3. Niveau d'île** | Valeurs des blocs, classements | Murs de classement au spawn | Tableau des valeurs | 2 |
 | **4. Boutique** | Prix, `/vendre`, PNJ marchand et guide | Page boutique (achat) | Prix et simulation d'économie | 1 |
 | **5. Quêtes** | Tutoriel, 5 branches, défis du jour | Page quêtes et défis | Liste complète des quêtes | 2, 3, 4 |
@@ -345,7 +387,7 @@ Les jars tiers ne vont pas dans git : seulement leur nom, leur version et leur S
 | Risque | Parade |
 |---|---|
 | Paper 1.21.11 sans correctifs | Pas de code NMS, migration prévue au Lot 12 au plus tard |
-| Connecteur Nexo de SuperiorSkyblock2 trop ancien | Testé au Lot 0. Sinon, on déclare nos blocs par l'API |
+| Connecteur Nexo de SuperiorSkyblock2 trop ancien | Démarre sans erreur (Lot 0). Comptage des blocs testé au Lot 3, sinon on les déclare par l'API |
 | MC GUI abandonné, cassé par une mise à jour ou trop lourd | Version coffre de chaque menu, interface `Pages`, version figée par SHA-256 |
 | Joueur sous shader bloqué devant une page vide | Page de vérification, `/menus coffre`, avertissement traduit |
 | Golems trop lourds à afficher | Essai de charge avant le code, deux plans B |
@@ -359,6 +401,11 @@ Les jars tiers ne vont pas dans git : seulement leur nom, leur version et leur S
 1. Lancer l'archivage d'Aincrad (`archiver-aincrad.sh --executer`).
 2. **Laisser le serveur arrêté** ensuite, sinon Paper crée un monde vanilla `world`.
 3. ~~Répondre aux questions 1 à 6.~~ Fait le 2026-12-18.
+4. Aperçu, sans rien modifier : `sudo bash /home/karito/skyblock/deploy.sh lot0-socle`
+5. Si la liste convient, serveur arrêté : la même commande avec `--executer`.
+6. Suivre les étapes affichées à la fin, puis faire de même avec `lot0b-mcgui`.
+
+Le retour arrière se lance avec la commande affichée à la fin du déploiement.
 
 ## 9. Décisions
 
@@ -400,4 +447,5 @@ Consultées le 2026-12-18 :
 - BentoBox : [code source](https://github.com/BentoBoxWorld/BentoBox), [BSkyBlock](https://github.com/BentoBoxWorld/BSkyBlock/releases), [modules](https://docs.bentobox.world/en/latest/BentoBox/About/Addons/)
 - Nexo : [versions prises en charge](https://docs.nexomc.com/version-support)
 - MC GUI : [code et documentation](https://github.com/resourcepack-ai/mcgui), version 0.9.1
+- ModelEngine : [versions publiées](https://mvn.lumine.io/repository/maven-public/com/ticxo/modelengine/ModelEngine/maven-metadata.xml)
 - Plugins de base : API de [Modrinth](https://modrinth.com), jars BentoBox compris (version de Java lue dans les fichiers)

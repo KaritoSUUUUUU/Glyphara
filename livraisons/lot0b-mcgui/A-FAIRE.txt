@@ -1,0 +1,11 @@
+A FAIRE MAINTENANT (essai avec un vrai client : personne d'autre que toi ne peut le faire)
+1. Demarre le serveur. La console doit dire : "External: players are sent public-url".
+2. Connecte-toi et accepte le pack des menus. En etant op :
+     /mcgui open menu        la page doit remplir l'ecran, le pointeur doit suivre la souris
+     /mcgui open shop        clique, fais defiler, puis sors en t'accroupissant
+3. Regarde ensuite un coffre Nexo et un modele ModelEngine : rien ne doit avoir change d'aspect.
+4. Avec un shader (Iris ou OptiFine) : /mcgui open menu doit afficher l'avertissement en francais.
+5. Deconnecte-toi, refuse le pack des menus (dans la liste des serveurs : Modifier, Packs de ressources), reviens :
+   /mcgui open menu doit repondre que le pack manque, sans ouvrir de page.
+   Si le serveur t'expulse a ce moment-la, c'est le pack de Nexo qui est obligatoire : dis-le-moi.
+Dis-moi ce que tu vois a chaque etape, captures bienvenues : c'est ce qui decide si MC GUI entre au Lot 1.

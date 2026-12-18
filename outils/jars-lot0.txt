@@ -1,0 +1,11 @@
+# Jars du Lot 0 : origine. Les sommes SHA-256 sont dans livraisons/<lot>/SHA256SUMS.
+
+https://cdn.modrinth.com/data/Vebnzrzj/versions/kDV5uNjT/LuckPerms-Bukkit-5.5.95.jar
+https://cdn.modrinth.com/data/ayRaM8J7/versions/m3BBeOb5/VaultUnlocked-2.21.0.jar
+https://cdn.modrinth.com/data/hXiIvTyT/versions/nY6VN1XH/EssentialsX-2.22.0.jar
+https://cdn.modrinth.com/data/DKY9btbd/versions/pI4UHLJL/worldguard-bukkit-7.0.17.jar
+https://cdn.modrinth.com/data/lKEzGugV/versions/pIvQcXW8/PlaceholderAPI-2.12.3.jar
+https://cdn.modrinth.com/data/Lu3KuzdV/versions/PTDli43x/CoreProtect-CE-25.0.jar
+https://cdn.modrinth.com/data/1u6JkXh5/versions/p8T2aZ8U/worldedit-bukkit-7.4.2.jar
+https://hub.bg-software.com/  (SuperiorSkyblock2-2026.3.jar ; aucune somme publiee a comparer)
+https://github.com/resourcepack-ai/mcgui/releases  (MCGUI-0.9.1.jar)
