@@ -1,0 +1,12 @@
+# Messages du chat (format MiniMessage). <jade>, <craie>, <laiton> et <rouille> sont les couleurs de la charte.
+prefixe: "<jade>Glyphara</jade> <craie>"
+reserve-joueur: "Cette commande se tape en jeu."
+affichage-page: "Tes menus s'ouvrent en page. Retour en arrière : <jade>/menus coffre"
+affichage-coffre: "Tes menus s'ouvrent en coffre. Retour en arrière : <jade>/menus page"
+pack-absent: "Le pack des menus n'est pas chargé : tu gardes les coffres pour l'instant. Tape <jade>/mcgui pack</jade> pour le recevoir."
+page-illisible: "La page était vide ou illisible ? <click:run_command:'/menus coffre'><hover:show_text:'Passer aux menus en coffre'><laiton>[Menus en coffre]</laiton></hover></click> <click:run_command:'/menus page'><hover:show_text:'Garder les pages'><jade>[Tout va bien]</jade></hover></click>"
+regles-acceptees: "Merci. Bon jeu sur Glyphara !"
+regles-d-abord: "Lis et accepte les règles avant de créer ton île."
+ile-en-creation: "Ton île se prépare..."
+ile-impossible: "<rouille>Ton île n'a pas pu être créée.</rouille> Réessaie, puis préviens un responsable."
+ile-deja: "Tu as déjà une île."

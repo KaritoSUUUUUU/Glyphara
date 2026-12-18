@@ -1,0 +1,135 @@
+package fr.glyphara.menus;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.BiConsumer;
+
+import org.bukkit.Bukkit;
+import org.bukkit.Material;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryDragEvent;
+import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.InventoryHolder;
+import org.bukkit.inventory.ItemFlag;
+import org.bukkit.inventory.ItemStack;
+
+import fr.glyphara.noyau.Textes;
+import net.kyori.adventure.text.Component;
+
+/** Dessine les menus en coffre, et protege tous nos coffres : rien n'y entre, rien n'en sort. */
+public final class Coffres implements Listener {
+    static final class Coffre implements InventoryHolder {
+        final Map<Integer, String> actions = new HashMap<>();
+        Inventory vue;
+
+        @Override
+        public Inventory getInventory() {
+            return vue;
+        }
+    }
+
+    private final BiConsumer<Player, String> faire;
+
+    /** @param faire recoit le joueur et l'action de la case cliquee */
+    public Coffres(BiConsumer<Player, String> faire) {
+        this.faire = faire;
+    }
+
+    static Coffre creer(int lignes, Component titre) {
+        Coffre c = new Coffre();
+        c.vue = Bukkit.createInventory(c, lignes * 9, titre);
+        return c;
+    }
+
+    /** Cases de n entrees : lignes de 4 au plus, centrees, une case vide entre deux. La premiere ligne du coffre reste vide. */
+    static List<Integer> cases(int n) {
+        List<Integer> r = new ArrayList<>();
+        int lignes = (n + 3) / 4, reste = n;
+        for (int l = 0; l < lignes; l++) {
+            int ici = (reste + lignes - l - 1) / (lignes - l);
+            for (int i = 0; i < ici; i++) r.add(9 * (l + 1) + 5 - ici + 2 * i);
+            reste -= ici;
+        }
+        return r;
+    }
+
+    public void ouvrir(Player p, Menu m) {
+        List<Entree> l = m.entrees().stream().filter(x -> x.visible("coffre")).toList();
+        List<Integer> cases = cases(l.size());
+        int lignes = cases.getLast() / 9 + 2;
+        Coffre c = creer(lignes, Component.text(m.titre(), Textes.ENCRE));
+        for (int i = 0; i < l.size(); i++) {
+            Entree x = l.get(i);
+            String titre = m.id().equals(Menu.TUTORIEL) || m.id().equals(Menu.REGLES) ? (i + 1) + ". " + x.titre() : x.titre();
+            c.vue.setItem(cases.get(i), objet(x.icone(), titre, x.texte()));
+            if (!x.action().isEmpty()) c.actions.put(cases.get(i), x.action());
+        }
+        int pied = lignes * 9 - 5;
+        switch (m.id()) {
+            case Menu.REGLES -> bouton(c, pied, Material.LIME_DYE, m.mots().get("accepter"), "accepter");
+            case Menu.TUTORIEL -> bouton(c, pied, Material.LIME_DYE, m.mots().get("fin"), "depart");
+            default -> bouton(c, pied, Material.BARRIER, m.mots().get("fermer"), "fermer");
+        }
+        p.openInventory(c.vue);
+    }
+
+    private static void bouton(Coffre c, int ou, Material icone, String titre, String action) {
+        c.vue.setItem(ou, objet(icone, titre, ""));
+        c.actions.put(ou, action);
+    }
+
+    static ItemStack objet(Material icone, String titre, String texte) {
+        ItemStack i = new ItemStack(icone);
+        i.editMeta(m -> {
+            m.displayName(Textes.objet(titre, Textes.JADE));
+            m.lore(lignes(texte, 38).stream().map(Coffres::riche).toList());
+            m.addItemFlags(ItemFlag.values());
+        });
+        return i;
+    }
+
+    /** `commande` ressort en laiton. Une commande n'est jamais coupee entre deux lignes. */
+    private static Component riche(String ligne) {
+        Component c = Component.empty();
+        String[] m = ligne.split("`", -1);
+        for (int i = 0; i < m.length; i++) if (!m[i].isEmpty()) c = c.append(Textes.objet(m[i], i % 2 == 0 ? Textes.CALCAIRE : Textes.LAITON));
+        return c;
+    }
+
+    static List<String> lignes(String texte, int max) {
+        List<String> r = new ArrayList<>();
+        StringBuilder l = new StringBuilder();
+        for (String mot : texte.split(" (?=(?:[^`]*`[^`]*`)*[^`]*$)")) {
+            boolean ponctuation = mot.matches("[:!?;]");
+            if (!l.isEmpty() && l.length() + 1 + mot.length() > max && !ponctuation) {
+                r.add(l.toString());
+                l.setLength(0);
+            }
+            if (!l.isEmpty()) l.append(' ');
+            l.append(mot);
+        }
+        if (!l.isEmpty()) r.add(l.toString());
+        return r;
+    }
+
+    @EventHandler
+    public void clic(InventoryClickEvent e) {
+        if (!(e.getView().getTopInventory().getHolder(false) instanceof Coffre c)) return;
+        e.setCancelled(true);
+        String action = e.getClickedInventory() == c.vue ? c.actions.get(e.getSlot()) : null;
+        if (action != null && e.getWhoClicked() instanceof Player p) {
+            p.playSound(p, org.bukkit.Sound.UI_BUTTON_CLICK, .4f, 1f);
+            faire.accept(p, action);
+        }
+    }
+
+    @EventHandler
+    public void glisse(InventoryDragEvent e) {
+        if (e.getView().getTopInventory().getHolder(false) instanceof Coffre) e.setCancelled(true);
+    }
+}

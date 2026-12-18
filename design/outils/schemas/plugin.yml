@@ -1,0 +1,8 @@
+name: GlypharaSchemas
+version: '1'
+main: Schemas
+api-version: '1.21.11'
+depend: [SuperiorSkyblock2]
+commands:
+  schemas:
+    description: Outil de fabrication, jamais sur le vrai serveur.

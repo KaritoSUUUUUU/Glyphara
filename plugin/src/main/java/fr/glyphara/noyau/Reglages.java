@@ -1,0 +1,119 @@
+package fr.glyphara.noyau;
+
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+import fr.glyphara.compteurs.ReglagesCompteurs;
+import fr.glyphara.iles.IleDepart;
+import fr.glyphara.menus.Entree;
+import fr.glyphara.menus.Menu;
+
+/** Tous les reglages, lus et verifies d'un bloc : soit tout est bon, soit rien ne change. */
+public record Reglages(boolean ouvrirRegles, int attentePack, boolean garderInventaire, int ecritureSecondes, Textes textes,
+                       Menu accueil, Menu tutoriel, Menu regles, int versionRegles, List<IleDepart> iles, int[] coffre,
+                       ReglagesCompteurs compteurs) {
+
+    public static final List<String> FICHIERS = List.of("config.yml", "compteurs.yml", "iles.yml", "textes/menus.yml", "textes/tutoriel.yml",
+            "textes/regles.yml", "textes/messages.yml");
+    private static final Set<String> ACTIONS = Set.of("ile", "tutoriel", "regles", "affichage-coffre", "affichage-page", "fermer");
+    private static final List<String> MESSAGES = List.of("prefixe", "reserve-joueur", "affichage-page", "affichage-coffre", "pack-absent", "page-illisible",
+            "regles-acceptees", "regles-d-abord", "ile-en-creation", "ile-impossible", "ile-deja");
+
+    /** D'ou vient le texte d'un fichier : le dossier du plugin, ou le jar. */
+    public interface Source {
+        String lire(String fichier) throws IOException;
+    }
+
+    public static Reglages lire(Source source) throws ErreurReglages {
+        List<String> erreurs = new ArrayList<>();
+        java.util.Map<String, Lecteur> f = new java.util.HashMap<>();
+        for (String nom : FICHIERS) {
+            try {
+                f.put(nom, Lecteur.de(nom, source.lire(nom), erreurs));
+            } catch (IOException e) {
+                erreurs.add(nom + " : illisible (" + e.getMessage() + ")");
+            }
+        }
+        if (!erreurs.isEmpty()) throw new ErreurReglages(erreurs);
+        Lecteur c = f.get("config.yml"), r = f.get("textes/regles.yml"), i = f.get("iles.yml");
+        var messages = f.get("textes/messages.yml").textes();
+        for (String m : MESSAGES) if (!messages.containsKey(m)) erreurs.add("textes/messages.yml > " + m + " : message manquant");
+        Reglages lu = new Reglages(c.ouiNon("accueil.ouvrir-regles"), c.entier("accueil.attente-pack-secondes", 1, 120), c.ouiNon("mort.garder-inventaire"),
+                c.entier("donnees.ecriture-secondes", 5, 600), new Textes(messages), accueil(f.get("textes/menus.yml")), tutoriel(f.get("textes/tutoriel.yml")),
+                regles(r), r.entier("version", 1, 100000), iles(i), i.entiers("coffre", 3).stream().mapToInt(Integer::intValue).toArray(),
+                ReglagesCompteurs.lire(f.get("compteurs.yml")));
+        if (!erreurs.isEmpty()) throw new ErreurReglages(erreurs);
+        return lu;
+    }
+
+    private static Menu accueil(Lecteur l) {
+        List<Entree> e = new ArrayList<>();
+        for (Lecteur x : l.elements("entrees")) {
+            String action = x.texte("action"), affichage = x.texte("affichage", "");
+            if (!ACTIONS.contains(action)) x.erreur("action", "inconnue : " + action + " (choix : " + String.join(", ", new java.util.TreeSet<>(ACTIONS)) + ")");
+            if (!Set.of("", "page", "coffre").contains(affichage)) x.erreur("affichage", "page ou coffre attendu");
+            String t = x.texte("texte");
+            if (t.length() > 42 && !affichage.equals("coffre")) x.erreur("texte", t.length() + " caracteres, 42 au plus sur une page");
+            e.add(new Entree(glyphe(x), x.matiere("icone"), x.texte("titre"), x.texte("titre"), t, "", action, affichage));
+        }
+        for (String mode : List.of("page", "coffre")) {
+            long n = e.stream().filter(x -> x.visible(mode)).count();
+            if (n > 5) l.erreur("entrees", n + " entrees en version " + mode + ", 5 au plus");
+        }
+        return new Menu(Menu.ACCUEIL, l.texte("titre"), l.texte("sous-titre"), e, java.util.Map.of("fermer", l.texte("fermer")));
+    }
+
+    private static Menu tutoriel(Lecteur l) {
+        List<Entree> e = new ArrayList<>();
+        for (Lecteur x : l.elements("etapes")) {
+            String scene = x.texte("scene");
+            if (Reglages.class.getResource("/pages/scene-" + scene + ".png") == null) x.erreur("scene", "image inconnue : " + scene);
+            e.add(new Entree(glyphe(x), x.matiere("icone"), x.texte("court"), x.texte("titre"), x.texte("texte"), scene, "", ""));
+        }
+        if (e.size() > 9) l.erreur("etapes", e.size() + " etapes, 9 au plus");
+        return new Menu(Menu.TUTORIEL, l.texte("titre"), l.texte("sous-titre"), e,
+                java.util.Map.of("suivant", l.texte("suivant"), "page-vue", l.texte("page-vue"), "fin", l.texte("fin")));
+    }
+
+    private static Menu regles(Lecteur l) {
+        List<Entree> e = new ArrayList<>();
+        for (Lecteur x : l.elements("regles")) {
+            String t = x.texte("texte");
+            if (t.length() > 55) x.erreur("texte", t.length() + " caracteres, 55 au plus");
+            e.add(new Entree("regle", x.matiere("icone"), x.texte("titre"), x.texte("titre"), t, "", "", ""));
+        }
+        if (e.size() > 6) l.erreur("regles", e.size() + " regles, 6 au plus sur une page");
+        return new Menu(Menu.REGLES, l.texte("titre"), "", e, java.util.Map.of("coche", l.texte("coche"), "accepter", l.texte("accepter")));
+    }
+
+    private static String glyphe(Lecteur x) {
+        String g = x.texte("glyphe");
+        if (Reglages.class.getResource("/pages/g-" + g + "-jade.png") == null) x.erreur("glyphe", "inconnu : " + g);
+        return g;
+    }
+
+    private static List<IleDepart> iles(Lecteur l) {
+        List<IleDepart> r = new ArrayList<>();
+        Set<String> schemas = new HashSet<>();
+        for (var s : l.sections("iles")) {
+            Lecteur x = s.getValue();
+            List<IleDepart.Lot> contenu = new ArrayList<>();
+            for (String ligne : x.liste("contenu")) {
+                String[] m = ligne.trim().split("\\s+");
+                int n = m.length == 2 && m[1].matches("\\d{1,2}") ? Integer.parseInt(m[1]) : 0;
+                if (n < 1 || n > 64) x.erreur("contenu", "« OBJET nombre » attendu, de 1 a 64 : " + ligne);
+                contenu.add(new IleDepart.Lot(x.matiere("contenu", m[0]), n));
+            }
+            if (contenu.size() > 27) x.erreur("contenu", "27 objets au plus");
+            IleDepart ile = new IleDepart(s.getKey(), x.texte("nom"), x.texte("texte"), x.texte("schema"), x.texte("biome"), x.matiere("icone"), contenu);
+            if (!ile.biome().matches("[A-Z_]+")) x.erreur("biome", "nom en majuscules attendu");
+            if (!schemas.add(ile.schema())) x.erreur("schema", "deja pris par une autre ile");
+            r.add(ile);
+        }
+        if (r.size() != 3) l.erreur("iles", r.size() + " iles, 3 attendues");
+        return r;
+    }
+}

@@ -286,7 +286,7 @@ def changer_valeur(texte_cible, chemin, ancien, nouveau):
         if not m:
             continue
         valeur = m.group(2).strip().strip('"')
-        if valeur == str(nouveau):
+        if valeur == str(nouveau).strip('"'):
             return fin_ligne.join(lignes), "deja a jour"
         if valeur != str(ancien):
             return fin_ligne.join(lignes), f"conservee ({valeur}, reglee a la main)"

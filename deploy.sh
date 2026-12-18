@@ -8,13 +8,15 @@
 # Garde-fous :
 # - un seul serveur possible (volume 43d22eb5...), refuse s'il tourne ou si Aincrad n'est pas encore archive ;
 # - lot verifie par SHA256SUMS ; tous les controles passent avant la premiere ecriture ;
-# - un fichier deja present et different n'est JAMAIS ecrase : il est garde et signale ;
+# - un fichier deja present et different n'est JAMAIS ecrase : il est garde et signale (sauf un fichier d'origine jamais
+#   retouche, dont lot.sh donne la somme : REMPLACE et RETIRE) ;
 # - un reglage n'est change que s'il a la valeur attendue, sinon il est garde et signale (sauf server.properties) ;
 # - rien n'est supprime : l'ancien va dans la sauvegarde, et le retour arriere y met de cote ce que le lot a pose ;
 # - journal dans livraisons/journaux/, lisible sans root. Seule la ligne RESULTAT ... TERMINE prouve le deploiement.
 #
 # Un lot = livraisons/<lot>/ : SHA256SUMS, A-FAIRE.txt, volume/ (arborescence posee telle quelle dans le volume),
 # www/ (facultatif, zips pour packs.karito.fr) et lot.sh, qui definit LIBELLE, au besoin EXIGE=(Plugin ...),
+# REMPLACE et RETIRE=("sha256  chemin" ...) pour les fichiers d'origine a remplacer ou a ranger dans la sauvegarde,
 # et une fonction reglages (appels a propriete et valeur).
 set -euo pipefail
 
@@ -145,9 +147,16 @@ valeur() {              # valeur <fichier relatif> <chemin.yaml> <ancienne> <nou
 }
 
 # ------------------------------------------------------------------------------------------------- un lot
-trier_fichiers() {      # remplit A_POSER, GARDES, IDENTIQUES, ANCIENS a partir de volume/
+d_origine() {           # d_origine <chemin relatif> <"sha256  chemin"...> : le fichier du serveur est-il l'original connu ?
+    local f=$1 s l; shift
+    s=$(sha256sum < "$V/$f"); s=${s%% *}
+    for l in "$@"; do [ "$l" != "$s  $f" ] || return 0; done
+    return 1
+}
+
+trier_fichiers() {      # remplit A_POSER, REMPLACES, A_RETIRER, GARDES, IDENTIQUES, ANCIENS a partir de volume/ et de lot.sh
     local f n j racine
-    A_POSER=(); GARDES=(); IDENTIQUES=0; ANCIENS=(); PLUGINS_LOT=()
+    A_POSER=(); REMPLACES=(); A_RETIRER=(); GARDES=(); IDENTIQUES=0; ANCIENS=(); PLUGINS_LOT=()
     while IFS= read -r f; do
         racine=${f%%/*}
         if [[ "$f" == plugins/*.jar && "$f" != plugins/*/* ]]; then
@@ -163,9 +172,15 @@ trier_fichiers() {      # remplit A_POSER, GARDES, IDENTIQUES, ANCIENS a partir 
             GARDES+=("$f (monde $racine deja present)")       # un monde existant ne recoit jamais de fichier
         elif [ ! -e "$V/$f" ]; then A_POSER+=("$f")
         elif cmp -s "$LOT/volume/$f" "$V/$f"; then IDENTIQUES=$((IDENTIQUES + 1))
+        elif d_origine "$f" ${REMPLACE[@]+"${REMPLACE[@]}"}; then A_POSER+=("$f"); REMPLACES+=("$f")
         else GARDES+=("$f")
         fi
     done < <(cd "$LOT/volume" && find . -type f | sed 's|^\./||' | sort)
+    for f in ${RETIRE[@]+"${RETIRE[@]}"}; do
+        f=${f#*  }
+        [ -f "$V/$f" ] || continue
+        if d_origine "$f" "${RETIRE[@]}"; then A_RETIRER+=("$f"); else GARDES+=("$f (a retirer, mais modifie)"); fi
+    done
 }
 
 preparer_lot() {
@@ -174,7 +189,7 @@ preparer_lot() {
     local liste n
     liste=$(cd "$LOT" && find volume lot.sh A-FAIRE.txt $([ ! -d www ] || echo www) -type f | sort)
     [ "$liste" = "$(cut -c67- "$LOT/SHA256SUMS" | sort)" ] || stop "un fichier du lot n'est pas dans SHA256SUMS, ou l'inverse."
-    EXIGE=()
+    EXIGE=(); REMPLACE=(); RETIRE=()
     # shellcheck source=/dev/null
     source "$LOT/lot.sh"
     for n in SAOCore SAOStuff SAOMobs SAONPC; do
@@ -189,6 +204,8 @@ preparer_lot() {
 montrer_lot() {
     echo; echo "--- A POSER : ${#A_POSER[@]} fichiers ($IDENTIQUES deja identiques)"
     printf '  %s\n' ${A_POSER[@]+"${A_POSER[@]}"}
+    [ ${#REMPLACES[@]} -eq 0 ] || { echo "--- dont REMPLACES, l'original jamais retouche va dans la sauvegarde"; printf '  %s\n' "${REMPLACES[@]}"; }
+    [ ${#A_RETIRER[@]} -eq 0 ] || { echo "--- RETIRES, ranges dans la sauvegarde"; printf '  %s\n' "${A_RETIRER[@]}"; }
     [ ${#ANCIENS[@]} -eq 0 ] || { echo "--- ANCIENS JARS ranges dans la sauvegarde"; printf '  %s\n' "${ANCIENS[@]}"; }
     [ ${#GARDES[@]} -eq 0 ] || { echo "--- DEJA PRESENTS ET DIFFERENTS : gardes, non remplaces"; printf '  %s\n' "${GARDES[@]}"; }
     [ ! -d "$LOT/www" ] || { echo "--- PACKS pour $DOMAINE"; (cd "$LOT/www" && ls | sed 's/^/  /'); }
@@ -217,7 +234,7 @@ deployer() {
     exiger_arret
     ETAPE=modification
     echo; echo "Sauvegarde : $SAUVEGARDE"
-    for f in ${ANCIENS[@]+"${ANCIENS[@]}"}; do
+    for f in ${ANCIENS[@]+"${ANCIENS[@]}"} ${A_RETIRER[@]+"${A_RETIRER[@]}"}; do
         mkdir -p "$SAUVEGARDE/avant/$(dirname "$f")"; mv "$V/$f" "$SAUVEGARDE/avant/$f"; echo "  range : $f"
     done
     for f in ${A_POSER[@]+"${A_POSER[@]}"}; do poser "$LOT/volume/$f" "$f"; done

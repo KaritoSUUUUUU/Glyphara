@@ -2,7 +2,7 @@
 
 Version 4, **validée le 2026-12-18** : contenu longue durée (sections 3.8 à 3.17) et nouvel ordre des lots (section 5).
 
-État du serveur : Lots 0 et 0b **déployés** le 2026-12-18 d'après leurs journaux. Essai de MC GUI avec un vrai client : bon, avec et sans shader. **Lot 1 en cours.**
+État du serveur : Lots 0 et 0b **déployés** le 2026-12-18 d'après leurs journaux. Essai de MC GUI avec un vrai client : bon, avec et sans shader. **Lot 1 écrit et répété, à déployer.**
 
 Légende : **[vérifié]** = lu à la source (code, jar, API publique). **[à tester]** = à confirmer sur un Paper jetable ou en jeu. **[proposition]** = mon choix, modifiable.
 
@@ -220,7 +220,7 @@ Tous les chiffres sont une **première base**, à régler en bêta.
 - **3 îles au choix**, même difficulté, décor différent : Prairie, Désert, Mycélium. Surface, terre, bois et coffre sont égaux, contrôlés par `design/iles/iles.py`.
 - **Biomes proposés :** plaines, savane, forêt sombre. Les vrais biomes désert et champignon priveraient ces îles de bétail ou de monstres. Sable et mycélium ne se labourent pas : ces deux îles ont un potager d'herbe.
 - **Décor commun :** un golem endormi, une arche brisée et une rigole prête pour le premier générateur.
-- **Contenu :** un arbre, 1 seau de lave, 2 glaces, de quoi planter, un coffre et un PNJ guide.
+- **Contenu :** un arbre, 1 seau de lave, 2 glaces, de quoi planter et un coffre. Le PNJ guide arrive avec les autres PNJ, au Lot 4.
 - **Taille :** 50 × 50 blocs au départ, jusqu'à 200 × 200 par améliorations.
 - **Nether :** débloqué par quête, au palier d'île 5 (section 3.13). **End :** plus tard, avec un événement.
 - **Objectif :** premier générateur en route en moins de 5 minutes, sans lire de wiki.
@@ -760,7 +760,8 @@ Les jars tiers ne vont pas dans git : seulement leur nom, leur version et leur S
 | Lot 0b, MC GUI | **Déployé** le 2026-12-18 |
 | Essai de MC GUI avec un vrai client | **Bon** le 2026-12-18 : sans shader, et avec shader sous Lunar |
 | Version 4 du plan | **Validée** le 2026-12-18, décisions 20 à 26 comprises |
-| **Lot 1** | **En cours** : aperçus faits (`apercus/lot1/`), en attente de ta validation. Code ensuite |
+| **Lot 1** | **Prêt, à déployer** : aperçus validés, plugin `Glyphara 1.0.0` écrit (`plugin/`), lot `lot1-iles-menus` répété sur un faux serveur |
+| Refus du pack MC GUI (étape 5 du Lot 0b) | **À faire** au déploiement du Lot 1, étape 6 de son `A-FAIRE.txt` |
 | Sauvegarde hors du disque | À livrer au Lot 6 : **pas de bêta sans elle** |
 
 Retour arrière d'un lot : `sudo bash /home/karito/skyblock/deploy.sh --retour <sauvegarde>`, la commande exacte est à la fin de chaque journal.

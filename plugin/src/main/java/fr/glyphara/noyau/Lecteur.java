@@ -1,0 +1,121 @@
+package fr.glyphara.noyau;
+
+import java.util.List;
+import java.util.Map;
+
+import org.bukkit.Material;
+import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.MemoryConfiguration;
+import org.bukkit.configuration.file.YamlConfiguration;
+
+/** Lit une section YAML en notant chaque erreur avec son chemin, au lieu de s'arreter a la premiere. */
+public final class Lecteur {
+    private final String ou;
+    private final ConfigurationSection s;
+    private final List<String> erreurs;
+
+    public Lecteur(String fichier, ConfigurationSection s, List<String> erreurs) {
+        this.ou = fichier;
+        this.s = s;
+        this.erreurs = erreurs;
+    }
+
+    public static Lecteur de(String fichier, String yaml, List<String> erreurs) {
+        YamlConfiguration y = new YamlConfiguration();
+        try {
+            y.loadFromString(yaml);
+        } catch (org.bukkit.configuration.InvalidConfigurationException e) {
+            erreurs.add(fichier + " : YAML illisible, " + String.valueOf(e.getMessage()).lines().findFirst().orElse(""));
+        }
+        return new Lecteur(fichier, y, erreurs);
+    }
+
+    public void erreur(String cle, String probleme) {
+        erreurs.add(ou + " > " + cle + " : " + probleme);
+    }
+
+    public String texte(String cle) {
+        String v = s.getString(cle);
+        if (v == null || v.isBlank()) {
+            erreur(cle, "texte manquant");
+            return "";
+        }
+        return v;
+    }
+
+    public String texte(String cle, String defaut) {
+        return s.getString(cle, defaut);
+    }
+
+    public int entier(String cle, int min, int max) {
+        if (!s.isInt(cle) || s.getInt(cle) < min || s.getInt(cle) > max) {
+            erreur(cle, "nombre entier attendu, de " + min + " a " + max);
+            return min;
+        }
+        return s.getInt(cle);
+    }
+
+    public boolean ouiNon(String cle) {
+        if (!s.isBoolean(cle)) erreur(cle, "true ou false attendu");
+        return s.getBoolean(cle);
+    }
+
+    public Material matiere(String cle) {
+        return matiere(cle, s.getString(cle));
+    }
+
+    public Material matiere(String cle, String nom) {
+        Material m = nom == null ? null : Material.getMaterial(nom);
+        if (m == null) erreur(cle, "objet Minecraft inconnu : " + nom);
+        return m == null ? Material.STONE : m;
+    }
+
+    public List<String> liste(String cle) {
+        if (!s.isList(cle)) erreur(cle, "liste attendue");
+        return s.getStringList(cle);
+    }
+
+    public List<Integer> entiers(String cle, int combien) {
+        List<Integer> l = s.getIntegerList(cle);
+        if (l.size() == combien) return l;
+        erreur(cle, combien + " nombres entiers attendus");
+        return java.util.Collections.nCopies(combien, 0);
+    }
+
+    /** Sous-sections d'une section, dans l'ordre du fichier. */
+    public List<Map.Entry<String, Lecteur>> sections(String cle) {
+        ConfigurationSection c = s.getConfigurationSection(cle);
+        if (c == null) {
+            erreur(cle, "section manquante");
+            return List.of();
+        }
+        return c.getKeys(false).stream().filter(c::isConfigurationSection)
+                .map(k -> Map.entry(k, new Lecteur(ou + " > " + cle + "." + k, c.getConfigurationSection(k), erreurs))).toList();
+    }
+
+    /** Elements d'une liste de blocs (- cle: valeur). */
+    public List<Lecteur> elements(String cle) {
+        List<Map<?, ?>> l = s.getMapList(cle);
+        if (l.isEmpty()) erreur(cle, "liste vide ou manquante");
+        return java.util.stream.IntStream.range(0, l.size()).mapToObj(i -> {
+            MemoryConfiguration m = new MemoryConfiguration();
+            l.get(i).forEach((k, v) -> m.set(String.valueOf(k), v));
+            return new Lecteur(ou + " > " + cle + " n° " + (i + 1), m, erreurs);
+        }).toList();
+    }
+
+    public Map<String, String> textes() {
+        Map<String, String> r = new java.util.LinkedHashMap<>();
+        for (String k : s.getKeys(false)) r.put(k, String.valueOf(s.get(k)));
+        return r;
+    }
+
+    public Map<String, String> textes(String cle) {
+        ConfigurationSection c = s.getConfigurationSection(cle);
+        if (c == null) {
+            erreur(cle, "section manquante");
+            return Map.of();
+        }
+        return new Lecteur(ou, c, erreurs).textes();
+    }
+}

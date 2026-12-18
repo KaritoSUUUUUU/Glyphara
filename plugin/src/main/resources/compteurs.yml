@@ -1,0 +1,31 @@
+# Ce que le serveur compte, pour chaque joueur, depuis le premier jour. Quetes, collections et metiers liront ces compteurs.
+# Comptent seulement les actions faites sur les iles, en survie, par un joueur present.
+# Ne comptent pas : un bloc pose puis recasse, une culture pas mure.
+
+# Sans un mouvement de souris pendant ce temps, le joueur est considere absent.
+absent-apres-secondes: 300
+
+# Blocs mines. Un bloc pose par un joueur ne compte pas.
+mine: [COBBLESTONE, STONE, COAL_ORE, COPPER_ORE, IRON_ORE, REDSTONE_ORE, LAPIS_ORE, GOLD_ORE, DIAMOND_ORE, EMERALD_ORE,
+  DEEPSLATE_COAL_ORE, DEEPSLATE_COPPER_ORE, DEEPSLATE_IRON_ORE, DEEPSLATE_REDSTONE_ORE, DEEPSLATE_LAPIS_ORE, DEEPSLATE_GOLD_ORE,
+  DEEPSLATE_DIAMOND_ORE, DEEPSLATE_EMERALD_ORE, NETHERRACK, NETHER_QUARTZ_ORE, NETHER_GOLD_ORE, OBSIDIAN]
+bois: [OAK_LOG, SPRUCE_LOG, BIRCH_LOG, JUNGLE_LOG, ACACIA_LOG, DARK_OAK_LOG, MANGROVE_LOG, CHERRY_LOG, PALE_OAK_LOG, CRIMSON_STEM, WARPED_STEM]
+# Cultures : seulement a maturite.
+cultures: [WHEAT, CARROTS, POTATOES, BEETROOTS, NETHER_WART, COCOA]
+# Plantes en colonne : tout ce qui pousse au-dessus du bloc casse compte aussi.
+colonnes: [SUGAR_CANE, CACTUS, BAMBOO, KELP_PLANT, KELP]
+# Fruits : ne comptent pas s'ils ont ete poses.
+fruits: [MELON, PUMPKIN]
+
+# Deux blocs comptes sous le meme nom.
+regrouper:
+  STONE: COBBLESTONE
+  KELP_PLANT: KELP
+  DEEPSLATE_COAL_ORE: COAL_ORE
+  DEEPSLATE_COPPER_ORE: COPPER_ORE
+  DEEPSLATE_IRON_ORE: IRON_ORE
+  DEEPSLATE_REDSTONE_ORE: REDSTONE_ORE
+  DEEPSLATE_LAPIS_ORE: LAPIS_ORE
+  DEEPSLATE_GOLD_ORE: GOLD_ORE
+  DEEPSLATE_DIAMOND_ORE: DIAMOND_ORE
+  DEEPSLATE_EMERALD_ORE: EMERALD_ORE

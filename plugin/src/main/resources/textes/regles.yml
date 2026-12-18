@@ -1,0 +1,25 @@
+# Regles du serveur : page MC GUI et version coffre. Une ligne par regle, 55 caracteres au plus.
+# Augmente ce nombre apres un vrai changement : tous les joueurs devront accepter a nouveau.
+version: 1
+titre: "Les règles de Glyphara"
+coche: "J'ai lu les règles"
+accepter: "Accepter et jouer"
+regles:
+  - titre: "Respecte les autres"
+    icone: PLAYER_HEAD
+    texte: "Ni insulte, ni harcèlement, ni propos haineux."
+  - titre: "Joue sans triche"
+    icone: IRON_SWORD
+    texte: "Ni macro, ni x-ray, ni client qui donne un avantage."
+  - titre: "Signale les bugs"
+    icone: SPIDER_EYE
+    texte: "En profiter ou les cacher est sanctionné."
+  - titre: "Une île appartient à quelqu'un"
+    icone: OAK_DOOR
+    texte: "Ni vol ni destruction, même si l'on t'a invité."
+  - titre: "Un joueur, un compte"
+    icone: NAME_TAG
+    texte: "Pas de second compte pour cumuler les récompenses."
+  - titre: "Garde le chat lisible"
+    icone: WRITABLE_BOOK
+    texte: "Ni publicité ni messages répétés."

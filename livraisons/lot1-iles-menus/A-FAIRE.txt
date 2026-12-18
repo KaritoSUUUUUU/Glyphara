@@ -1,0 +1,18 @@
+A FAIRE MAINTENANT (environ 15 minutes, avec ton client habituel)
+1. Demarre le serveur. La console doit dire :
+     [Glyphara] Pret : 3 iles de depart, menus en page et en coffre.
+   Puis tape dans la console du panel :  lp import glyphara-droits-lot1
+2. Mets-toi dans la peau d'un joueur : dans la console, deop <ton pseudo>. (Pour redevenir op a la fin : op <ton pseudo>.)
+   Connecte-toi et accepte les packs. Les regles s'ouvrent toutes seules : coche, accepte, parcours le tutoriel, "C'est parti".
+3. Choix de l'ile : les trois tableaux doivent etre bien alignes dans la fenetre, et chaque clic doit prendre la bonne ile.
+   Si tu as deja une ile d'essai, le tutoriel se ferme sans rien proposer : /is disband, puis /is.
+4. Sur l'ile : tu arrives face au golem, le coffre a ta droite est plein. Suis le tutoriel jusqu'au generateur.
+   Laisse-toi tomber dans le vide : tu dois garder ton inventaire.
+5. Toujours sans etre op : /menus, /tutoriel, /regles. Puis /menus coffre, et /menus page pour revenir.
+   Les pages de demonstration (/mcgui open menu, shop...) n'existent plus, c'est voulu.
+6. Refus du pack (l'etape 5 du Lot 0b, jamais faite) : deconnecte-toi. Liste des serveurs, Modifier, Packs de ressources : Desactives.
+   Reviens et tape /menus : il doit s'ouvrir en coffre, sans page, avec des icones normales. /is disband puis /is : pareil.
+   Si le serveur t'expulse a la connexion, c'est le pack de Nexo qui est obligatoire : dis-le-moi.
+   Remets ensuite les packs sur Actives.
+7. Dans la console : glyphara stats. Tu dois y voir ton arrivee et tes etapes.
+Dis-moi ce que tu vois aux etapes 3, 4 et 6, captures bienvenues : mes essais simules ne voient pas l'image.

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Charte graphique de Glyphara : palette, glyphes, pierre, scenes du tutoriel. Tout est dessine ici, rien n'est repris de SAO.
 
-    python3 design/interface/charte.py     ecrit design/pages/glyphara/ (images et palette.css) et le menu coffre de creation d'ile
+    python3 design/interface/charte.py     ecrit les images des pages (plugin/src/main/resources/pages) et le fond Nexo du menu de creation d'ile
 """
 import random
 import sys
@@ -15,7 +15,8 @@ DESIGN = ICI.parent
 sys.path[:0] = [str(DESIGN / "commun"), str(DESIGN / "iles")]
 from rendu_blocs import Vue  # noqa: E402
 
-SORTIE = DESIGN / "pages/glyphara"
+SORTIE = DESIGN.parent / "plugin/src/main/resources/pages"
+NEXO = DESIGN / "nexo"
 APERCUS = DESIGN.parent / "apercus/lot1"
 
 PALETTE = {
@@ -82,20 +83,6 @@ def mousse(l, h, graine, sens):
         for y in range(prof):
             im.putpixel((x, y), tons[min(2, max(0, int((1 - y / h) * 2.2 + r.random() - .3)))])
     return im if sens > 0 else im.transpose(Image.ROTATE_180)
-
-
-def fissure(l, h, graine):
-    r = random.Random(graine)
-    im = Image.new("RGBA", (l, h))
-    x = l // 2
-    for y in range(h):
-        for dx in range(2 if y < h / 3 else 1):
-            if 0 <= x + dx < l:
-                im.putpixel((x + dx, y), rgb(PALETTE["taille"]))
-        if 0 < x + 2 < l:
-            im.putpixel((min(l - 1, x + 2), y), rgb(PALETTE["calcaire-clair"]))
-        x = max(0, min(l - 2, x + r.choice((-1, 0, 0, 1))))
-    return im
 
 
 # ------------------------------------------------------------------ scenes du tutoriel
@@ -225,15 +212,33 @@ def coffre_creation():
         d.rectangle((x + 3, by + 4, x + 54 * e - 4, by + 18 * e - 4), fill=rgb(PALETTE["basalte"]))
         f = police(16)
         d.text((x + 54 * e / 2, by + 18 * e / 2 + 1), nom, font=f, fill=rgb(PALETTE["craie"]), anchor="mm")
-    d.text((8 * e, 6 * e - 2), "Choisis ton île", font=police(16), fill=rgb(PALETTE["encre"]))
-    d.text((8 * e, (lignes * 18 + 20) * e), "Inventaire", font=police(16), fill=rgb(PALETTE["encre"]))
     for lg in range(4):
         for c in range(9):
-            x, y = (7 + 18 * c) * e, ((lignes * 18 + 31 + 18 * lg) if lg < 3 else (lignes * 18 + 89)) * e
+            x, y = (7 + 18 * c) * e, ((lignes * 18 + 30 + 18 * lg) if lg < 3 else (lignes * 18 + 88)) * e
             cadre(im, x, y, 18 * e, 18 * e, True)
             d.rectangle((x + 2, y + 2, x + 18 * e - 3, y + 18 * e - 3), fill=rgb("#B3AB96"))
-    im.save(SORTIE.parent.parent / "interface/fond-creation-ile.png")
+    tuiles(im, "creation")
+    # apercu : le titre et « Inventaire » sont ecrits par le jeu, pas par le fond
+    d.text((8 * e, 6 * e - 2), "Choisis ton île", font=police(16), fill=rgb(PALETTE["encre"]))
+    d.text((8 * e, (lignes * 18 + 20) * e - 2), "Inventaire", font=police(16), fill=rgb("#404040"))
     im.resize((l * 2, h * 2), Image.NEAREST).convert("RGB").save(APERCUS / "coffre-creation-ile.png")
+
+
+def tuiles(im, nom):
+    """Fond de menu pour Nexo : quatre tuiles (un glyphe est limite a 256 pixels) et leur declaration.
+
+    Le titre du jeu est ecrit a y=6, sa ligne de base est a 6 + 7 = 13 : ascent 13 colle la tuile au bord haut de la fenetre."""
+    l, h = im.width // 2, im.height // 2
+    assert im.width % 4 == 0 and im.height % 4 == 0 and max(l, h) <= 256, im.size
+    textures = NEXO / "pack/assets/glyphara/textures/gui"
+    textures.mkdir(parents=True, exist_ok=True)
+    (NEXO / "glyphs").mkdir(exist_ok=True)
+    y = ["# Genere par design/interface/charte.py. Fond du menu de creation d'ile, place dans le titre du coffre par le plugin Glyphara.\n"]
+    for i in range(4):
+        x0, y0 = i % 2 * l, i // 2 * h
+        im.crop((x0, y0, x0 + l, y0 + h)).save(textures / f"{nom}_{i}.png")
+        y.append(f"glyphara_{nom}_{i}:\n  texture: glyphara:gui/{nom}_{i}\n  font: glyphara:gui\n  ascent: {13 - y0 // 2}\n  height: {h // 2}\n")
+    (NEXO / "glyphs/glyphara_gui.yml").write_text("".join(y))
 
 
 def main():
@@ -241,14 +246,13 @@ def main():
     (SORTIE / "palette.css").write_text("/* Genere par design/interface/charte.py : ne pas modifier a la main. */\n:root {\n" +
                                         "".join(f"  --{k}: {v};\n" for k, v in PALETTE.items()) + "}\n")
     for nom in GLYPHES:
-        for suffixe, c in (("encre", "encre"), ("jade", "jade-vif"), ("craie", "craie")):
+        for suffixe, c in (("jade", "jade-vif"), ("craie", "craie")):
             glyphe(nom, PALETTE[c], 4).save(SORTIE / f"g-{nom}-{suffixe}.png")
     x2 = lambda im: im.resize((im.width * 2, im.height * 2), Image.NEAREST)
     x2(pierre(64, (PALETTE["calcaire"], "#BCB49E", "#CDC6B2"), 4, 9, .8)).save(SORTIE / "pierre.png")
     x2(pierre(64, (PALETTE["basalte"], "#2F2B24", "#3E3A31"), 9, 12)).save(SORTIE / "basalte.png")
     x2(mousse(46, 12, 3, 1)).save(SORTIE / "mousse-haut.png")
     x2(mousse(60, 10, 8, -1)).save(SORTIE / "mousse-bas.png")
-    x2(fissure(14, 34, 5)).save(SORTIE / "fissure.png")
     dessiner_scenes()
     coffre_creation()
     vus = {}
