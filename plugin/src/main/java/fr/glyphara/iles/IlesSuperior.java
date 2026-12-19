@@ -8,6 +8,7 @@ import java.util.function.Supplier;
 
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
+import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Registry;
 import org.bukkit.World;
@@ -23,25 +24,35 @@ import com.bgsoftware.superiorskyblock.api.SuperiorSkyblockAPI;
 import com.bgsoftware.superiorskyblock.api.events.PlayerOpenMenuEvent;
 import com.bgsoftware.superiorskyblock.api.events.PostIslandCreateEvent;
 import com.bgsoftware.superiorskyblock.api.island.Island;
+import com.bgsoftware.superiorskyblock.api.island.IslandPrivilege;
+import com.bgsoftware.superiorskyblock.api.upgrades.Upgrade;
+import com.bgsoftware.superiorskyblock.api.upgrades.UpgradeLevel;
+import com.bgsoftware.superiorskyblock.api.upgrades.cost.UpgradeCost;
 import com.bgsoftware.superiorskyblock.api.wrappers.SuperiorPlayer;
 
 /** Les iles de SuperiorSkyblock2, par son API. */
 public final class IlesSuperior implements Iles, Listener {
+    private static final String GENERATEUR = "generator-rates";
+
     private final Plugin plugin;
     private final Supplier<List<IleDepart>> iles;
     private final Supplier<int[]> coffre;
     private final Consumer<Player> choisir;
+    private final Consumer<Player> ameliorer;
     private final BiConsumer<Player, IleDepart> creee;
 
     /**
      * @param choisir remplace le menu de creation de SuperiorSkyblock2 (/is sans ile, /is create)
+     * @param ameliorer remplace son menu d'ameliorations (/is upgrade)
      * @param creee   appele quand l'ile d'un joueur vient d'etre posee
      */
-    public IlesSuperior(Plugin plugin, Supplier<List<IleDepart>> iles, Supplier<int[]> coffre, Consumer<Player> choisir, BiConsumer<Player, IleDepart> creee) {
+    public IlesSuperior(Plugin plugin, Supplier<List<IleDepart>> iles, Supplier<int[]> coffre, Consumer<Player> choisir, Consumer<Player> ameliorer,
+                        BiConsumer<Player, IleDepart> creee) {
         this.plugin = plugin;
         this.iles = iles;
         this.coffre = coffre;
         this.choisir = choisir;
+        this.ameliorer = ameliorer;
         this.creee = creee;
     }
 
@@ -86,14 +97,83 @@ public final class IlesSuperior implements Iles, Listener {
         return SuperiorSkyblockAPI.getGrid().isIslandsWorld(w);
     }
 
+    // ------------------------------------------------------------------------------------------ generateur et argent
+    private static Upgrade amelioration() {
+        return SuperiorSkyblockAPI.getUpgrades().isUpgrade(GENERATEUR) ? SuperiorSkyblockAPI.getUpgrades().getUpgrade(GENERATEUR) : null;
+    }
+
+    @Override
+    public Generateur generateur() {
+        Upgrade u = amelioration();
+        List<Generateur.Niveau> r = new java.util.ArrayList<>();
+        var monde = SuperiorSkyblockAPI.getSettings().getWorlds().getDefaultWorldDimension();
+        for (int i = 1; u != null && i <= u.getMaxUpgradeLevel(); i++) {
+            UpgradeLevel l = u.getUpgradeLevel(i);
+            java.util.Map<Material, Integer> taux = new java.util.HashMap<>();
+            l.getGeneratorAmounts(monde).forEach((bloc, n) -> {
+                Material m = Material.getMaterial(bloc);
+                if (m == null) plugin.getLogger().severe("generateur : bloc inconnu au niveau " + l.getLevel() + ", " + bloc);
+                else if (n > 0) taux.merge(m, n, Integer::sum);
+            });
+            long prix = i == u.getMaxUpgradeLevel() ? 0 : l.getCosts().stream().map(UpgradeCost::getCost).reduce(BigDecimal.ZERO, BigDecimal::add).longValue();
+            r.add(new Generateur.Niveau(i, prix, taux));
+        }
+        return new Generateur(r);
+    }
+
+    @Override
+    public int niveauGenerateur(Player p) {
+        Island ile = SuperiorSkyblockAPI.getPlayer(p).getIsland();
+        Upgrade u = amelioration();
+        return ile == null || u == null ? 0 : ile.getUpgradeLevel(u).getLevel();
+    }
+
+    /** Passe par /is rankup : SuperiorSkyblock2 garde ses controles, son evenement et ses commandes. */
+    @Override
+    public Amelioration ameliorerGenerateur(Player p) {
+        SuperiorPlayer sp = SuperiorSkyblockAPI.getPlayer(p);
+        int avant = niveauGenerateur(p);
+        if (avant == 0 || avant >= amelioration().getMaxUpgradeLevel()) return Amelioration.REFUSEE;
+        if (!sp.getIsland().hasPermission(sp, IslandPrivilege.getByName("RANKUP"))) return Amelioration.SANS_DROIT;
+        if (!sp.getIsland().getUpgradeLevel(amelioration()).getCosts().stream().allMatch(c -> c.hasEnoughBalance(sp))) return Amelioration.TROP_CHER;
+        p.performCommand("is rankup " + GENERATEUR);
+        return niveauGenerateur(p) > avant ? Amelioration.FAITE : Amelioration.REFUSEE;
+    }
+
+    @Override
+    public List<Player> equipe(Player p) {
+        Island ile = SuperiorSkyblockAPI.getPlayer(p).getIsland();
+        return ile == null ? List.of(p) : ile.getIslandMembers(true).stream().map(SuperiorPlayer::asPlayer).filter(java.util.Objects::nonNull).toList();
+    }
+
+    @Override
+    public long argent(Player p) {
+        return SuperiorSkyblockAPI.getProviders().getEconomyProvider().getBalance(SuperiorSkyblockAPI.getPlayer(p)).longValue();
+    }
+
+    @Override
+    public boolean donner(Player p, long montant) {
+        var r = SuperiorSkyblockAPI.getProviders().getEconomyProvider().depositMoney(SuperiorSkyblockAPI.getPlayer(p), montant);
+        if (r.hasFailed()) plugin.getLogger().severe(montant + " non verses a " + p.getName() + " : " + r.getErrorMessage());
+        return !r.hasFailed();
+    }
+
+    // ------------------------------------------------------------------------------------------ evenements
+    /** /is sans ile et /is upgrade ouvrent nos menus. */
     @EventHandler(ignoreCancelled = true)
-    public void menuCreation(PlayerOpenMenuEvent e) {
-        if (e.getMenuView() == null || !"MenuIslandCreation".equals(e.getMenuView().getMenu().getIdentifier())) return;
+    public void menu(PlayerOpenMenuEvent e) {
+        String menu = e.getMenuView() == null ? "" : e.getMenuView().getMenu().getIdentifier();
+        Consumer<Player> suite = switch (menu) {
+            case "MenuIslandCreation" -> choisir;
+            case "MenuIslandUpgrades" -> ameliorer;
+            default -> null;
+        };
+        if (suite == null) return;
         Player p = e.getPlayer().asPlayer();
         if (p == null) return;
         e.setCancelled(true);
         Bukkit.getScheduler().runTask(plugin, () -> {
-            if (p.isConnected()) choisir.accept(p);
+            if (p.isConnected()) suite.accept(p);
         });
     }
 

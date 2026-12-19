@@ -6,13 +6,17 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.Map;
+import java.util.UUID;
 import java.util.jar.JarFile;
 
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.player.PlayerResourcePackStatusEvent;
 import org.bukkit.plugin.Plugin;
 
 import ai.resourcepack.ui.MCGUI;
@@ -39,6 +43,8 @@ public final class PagesMcgui implements Pages, Listener {
     private final Plugin plugin;
     private final Ecoute ecoute;
     private final Path dossier;
+    /** Joueur, puis pack, puis derniere reponse : MC GUI dit si le pack est charge, pas pourquoi il ne l'est pas. */
+    private final Map<UUID, Map<UUID, PlayerResourcePackStatusEvent.Status>> reponses = new HashMap<>();
 
     public PagesMcgui(Plugin plugin, Ecoute ecoute) {
         this.plugin = plugin;
@@ -68,8 +74,19 @@ public final class PagesMcgui implements Pages, Listener {
     }
 
     @Override
-    public boolean peut(Player p) {
-        return Bukkit.getPluginManager().isPluginEnabled("MCGUI") && UIFramework.get().hasPack(p);
+    public Repli repli(Player p) {
+        if (!Bukkit.getPluginManager().isPluginEnabled("MCGUI")) return Repli.SERVEUR;
+        return UIFramework.get().hasPack(p) ? null : Repli.selon(reponses.getOrDefault(p.getUniqueId(), Map.of()).values());
+    }
+
+    @EventHandler
+    public void reponse(PlayerResourcePackStatusEvent e) {
+        reponses.computeIfAbsent(e.getPlayer().getUniqueId(), x -> new HashMap<>()).put(e.getID(), e.getStatus());
+    }
+
+    @EventHandler
+    public void depart(PlayerQuitEvent e) {
+        reponses.remove(e.getPlayer().getUniqueId());
     }
 
     @Override

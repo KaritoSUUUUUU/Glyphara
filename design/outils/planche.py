@@ -10,7 +10,8 @@ ROLES = [("Pierre des panneaux", ["calcaire-clair", "calcaire", "calcaire-ombre"
          ("Cases et boutons", ["basalte", "basalte-clair"]), ("Actif, réussi", ["jade", "jade-vif"]), ("Décor, argent, refus", ["mousse", "laiton", "rouille"]),
          ("Les 4 éléments", ["gres", "braise", "givre", "orage"])]
 NOMS = {"glyphara": "Glyphara", "terre": "Terre", "feu": "Feu", "eau": "Eau", "air": "Air", "prairie": "Prairie", "desert": "Désert", "champignons": "Mycélium",
-        "coffre": "Coffre", "lave": "Lave", "pioche": "Pioche", "pousse": "Pousse", "agrandir": "Agrandir", "ami": "Ami", "regle": "Règle", "valide": "Validé"}
+        "coffre": "Coffre", "lave": "Lave", "pioche": "Pioche", "pousse": "Pousse", "agrandir": "Agrandir", "ami": "Ami", "regle": "Règle", "valide": "Validé",
+        "generateur": "Générateur", "minerai": "Minerai", "commande": "Commande", "wiki": "Wiki", "chercher": "Chercher"}
 h = ['<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Planche de style</title><link rel="stylesheet" href="style.css"><style>'
      ".stele{left:24px;top:24px;width:976px;height:800px;padding:28px 36px} h1{font-size:48px;line-height:54px}"
      "h3{font-weight:400;font-size:16px;color:var(--encre-douce);margin:20px 0 8px}"

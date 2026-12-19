@@ -7,6 +7,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 
+import org.bukkit.event.player.PlayerResourcePackStatusEvent.Status;
 import org.junit.jupiter.api.Test;
 
 import ai.resourcepack.ui.html.HtmlRenderer;
@@ -14,6 +15,8 @@ import ai.resourcepack.ui.html.Page;
 import ai.resourcepack.ui.html.css.Selector;
 import fr.glyphara.noyau.Reglages;
 import fr.glyphara.noyau.ReglagesTest;
+import fr.glyphara.wiki.WikiTest;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 
 class MenusTest {
     /** Nos pages, dessinees par le vrai moteur de MC GUI. Elles restent dans target/pages pour les apercus. */
@@ -24,8 +27,10 @@ class MenusTest {
         try (var l = Files.list(Path.of("src/main/resources/pages"))) {
             for (Path f : l.toList()) Files.copy(f, d.resolve(f.getFileName()), StandardCopyOption.REPLACE_EXISTING);
         }
-        for (var p : Map.of("menus", PagesHtml.accueil(r.accueil()), "tutoriel", PagesHtml.tutoriel(r.tutoriel(), false),
-                "tutoriel-verifier", PagesHtml.tutoriel(r.tutoriel(), true), "regles", PagesHtml.regles(r.regles())).entrySet()) {
+        Map<String, String> pages = new java.util.TreeMap<>(PagesWiki.toutes(WikiTest.wiki(r)));
+        pages.putAll(Map.of("menus", PagesHtml.accueil(r.accueil()), "tutoriel", PagesHtml.tutoriel(r.tutoriel(), false),
+                "tutoriel-verifier", PagesHtml.tutoriel(r.tutoriel(), true), "regles", PagesHtml.regles(r.regles())));
+        for (var p : pages.entrySet()) {
             Path f = Files.writeString(d.resolve(p.getKey() + ".html"), p.getValue());
             Page page = Page.load(f, new Page.Loader(false, null));
             assertTrue(page.problems.isEmpty(), p.getKey() + " : " + page.problems);
@@ -33,6 +38,46 @@ class MenusTest {
             var vue = HtmlRenderer.render(page, page.document, 2048, 1152, 2, 0, Selector.State.NONE);
             assertTrue(vue.pageHeight() <= 576, p.getKey() + " : " + vue.pageHeight());
         }
+    }
+
+    /** Un bouton qui ne mene nulle part ne doit pas sortir d'ici. */
+    @Test
+    void lesLiensDuWikiMenentQuelquePart() throws Exception {
+        var wiki = WikiTest.wiki(Reglages.lire(ReglagesTest::jar));
+        var pages = PagesWiki.toutes(wiki);
+        assertEquals(wiki.nombre() + wiki.categories().size() + 1, pages.size());
+        var lien = java.util.regex.Pattern.compile("data-faire=\"wiki:([^\"]*)\"");
+        for (var p : pages.entrySet()) {
+            var m = lien.matcher(p.getValue());
+            int n = 0;
+            for (; m.find(); n++) assertNotNull(wiki.aller(m.group(1)), p.getKey() + " -> " + m.group(1));
+            assertTrue(n >= 5, p.getKey());
+            assertFalse(p.getValue().contains("{") && p.getValue().substring(p.getValue().indexOf("<body>")).contains("{"), p.getKey() + " : valeur non remplie");
+        }
+    }
+
+    @Test
+    void lesGainsDuGenerateurDisentCeQuiAugmente() throws Exception {
+        Reglages r = Reglages.lire(ReglagesTest::jar);
+        var g = WikiTest.generateur();
+        List<String> l = MenuGenerateur.gains(g.niveau(5), g.niveau(6), 1234, r.wiki().minerais(), r.generateur());
+        assertEquals(List.of("Fer : 16 → 19", "Redstone : 5 → 6", "Lapis : 4 → 5", "Or : 5 → 9", "Diamant : 2, nouveau", "`Prix : $20 000`", "Ton argent : $1 234"), l);
+    }
+
+    @Test
+    void leRepliDitLaVraieRaison() throws Exception {
+        assertEquals(Repli.PACK_REFUSE, Repli.selon(List.of(Status.SUCCESSFULLY_LOADED, Status.DECLINED)));
+        for (Status s : List.of(Status.FAILED_DOWNLOAD, Status.FAILED_RELOAD, Status.INVALID_URL)) assertEquals(Repli.PACK_ECHEC, Repli.selon(List.of(s)));
+        for (Status s : List.of(Status.ACCEPTED, Status.DOWNLOADED, Status.DISCARDED)) assertEquals(Repli.PACK_ATTENDU, Repli.selon(List.of(s)));
+        assertEquals(Repli.PACK_ATTENDU, Repli.selon(List.of()));
+        assertEquals(Repli.SERVEUR, Pages.AUCUNE.repli(null));
+        var textes = Reglages.lire(ReglagesTest::jar).textes();
+        for (Repli r : Repli.values()) {
+            String t = PlainTextComponentSerializer.plainText().serialize(textes.lire(r.message));
+            assertTrue(t.startsWith("Glyphara Version coffre, car ") && !t.contains("<"), r + " : " + t);
+        }
+        // renvoyer le pack a un jeu qui le refuse ne sert a rien : ce message doit parler du reglage
+        assertFalse(PlainTextComponentSerializer.plainText().serialize(textes.lire(Repli.PACK_REFUSE.message)).contains("mcgui"));
     }
 
     @Test

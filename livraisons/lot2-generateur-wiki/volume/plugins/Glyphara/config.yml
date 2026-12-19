@@ -1,0 +1,15 @@
+# Glyphara, reglages generaux. /glyphara recharger les relit ; un fichier invalide est refuse et l'ancien reste actif.
+accueil:
+  # Ouvre les regles a l'arrivee, tant que le joueur ne les a pas acceptees. Sans accord, pas de creation d'ile.
+  ouvrir-regles: true
+  # Temps laisse au pack des menus pour se charger. Passe ce delai, les regles s'ouvrent en coffre.
+  attente-pack-secondes: 12
+tutoriel:
+  # Argent donne une seule fois a la fin du tutoriel, y compris a ceux qui l'avaient deja fini. 500 = le niveau 2 du generateur. 0 : rien.
+  recompense: 500
+mort:
+  # Decision 23 : une chute dans le vide ne fait rien perdre (mondes des iles et spawn).
+  garder-inventaire: true
+donnees:
+  # Les compteurs s'ecrivent par paquets, jamais a chaque bloc. Un arret brutal perd au plus cette duree.
+  ecriture-secondes: 60

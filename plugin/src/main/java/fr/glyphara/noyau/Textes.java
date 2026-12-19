@@ -32,6 +32,24 @@ public final class Textes {
         a.sendMessage(lire(cle));
     }
 
+    /** @param valeurs nom, valeur, nom, valeur... pour les {nom} du message. Une valeur ne peut pas y glisser de balise. */
+    public void envoyer(Audience a, String cle, Object... valeurs) {
+        Object[] v = valeurs.clone();
+        for (int i = 1; i < v.length; i += 2) v[i] = MM.escapeTags(String.valueOf(v[i]));
+        a.sendMessage(MM.deserialize(remplir(messages.getOrDefault("prefixe", "") + messages.getOrDefault(cle, cle), v)));
+    }
+
+    /** remplir("Niveau {n}", "n", 3) */
+    public static String remplir(String modele, Object... valeurs) {
+        for (int i = 0; i + 1 < valeurs.length; i += 2) modele = modele.replace("{" + valeurs[i] + "}", String.valueOf(valeurs[i + 1]));
+        return modele;
+    }
+
+    /** 20000 donne $20 000 */
+    public static String argent(long n) {
+        return "$" + String.format(java.util.Locale.ROOT, "%,d", n).replace(',', ' ');
+    }
+
     /** Texte d'objet : sans l'italique que le jeu ajoute aux noms. */
     public static Component objet(String texte, TextColor couleur) {
         return Component.text(texte, couleur).decoration(TextDecoration.ITALIC, false);

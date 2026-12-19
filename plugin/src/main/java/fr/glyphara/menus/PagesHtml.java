@@ -6,21 +6,21 @@ import java.util.List;
 public final class PagesHtml {
     private PagesHtml() { }
 
-    private static String e(String t) {
+    static String e(String t) {
         return t.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")
                 // MC GUI remplace {..} et %..% par les valeurs du joueur : nos textes n'en contiennent pas
-                .replace("{", "&#123;").replace(" :", "\u00a0:").replace(" !", "\u00a0!").replace(" ?", "\u00a0?");
+                .replace("{", "&#123;").replace(" :", "\u00a0:").replace(" !", "\u00a0!").replace(" ?", "\u00a0?").replace(" %", "\u00a0%");
     }
 
     /** `commande` devient une plaque. */
-    private static String riche(String t) {
+    static String riche(String t) {
         String[] m = e(t).split("`", -1);
         StringBuilder s = new StringBuilder();
         for (int i = 0; i < m.length; i++) s.append(i % 2 == 0 ? m[i] : "<code>" + m[i] + "</code>");
         return s.toString();
     }
 
-    private static String tete(String titre, String style) {
+    static String tete(String titre, String style) {
         return """
                 <!doctype html>
                 <html lang="fr">
@@ -38,33 +38,43 @@ public final class PagesHtml {
                 """.formatted(e(titre), style);
     }
 
-    private static String action(String nom) {
+    static String action(String nom) {
         return "data-event=\"glyphara\" data-faire=\"" + nom + "\"";
     }
 
-    private static String image(String classe, String fichier) {
+    static String image(String classe, String fichier) {
         return "<img class=\"" + classe + "\" src=\"" + fichier + ".png\" alt=\"\">";
     }
 
+    static final String ENTETE = "header { display: flex; align-items: center; gap: 16px; padding-bottom: 14px; border-bottom: 4px solid var(--taille); box-shadow: 0 2px 0 var(--calcaire-clair); }\n";
+
+    static String entete(String glyphe, String titre, String sousTitre) {
+        return "    <header><span class=\"niche\">" + image("", "g-" + glyphe + "-jade") + "</span><div><h1>" + e(titre) + "</h1><p class=\"doux\">" + e(sousTitre) + "</p></div></header>\n";
+    }
+
+    static String fin(StringBuilder s) {
+        return s.append("    ").append(image("mousse-b", "mousse-bas")).append("\n  </div>\n</body>\n</html>\n").toString();
+    }
+
+    /** Deux colonnes, 8 entrees au plus. */
     public static String accueil(Menu m) {
         List<Entree> l = m.entrees().stream().filter(x -> x.visible("page")).toList();
-        int h = 168 + 76 * l.size();
+        int h = 144 + 80 * ((l.size() + 1) / 2);
         StringBuilder s = new StringBuilder(tete(m.titre(), """
-                .stele { left: 212px; top: %dpx; width: 600px; height: %dpx; padding: 24px 32px; }
-                header { display: flex; align-items: center; gap: 16px; padding-bottom: 14px; border-bottom: 4px solid var(--taille); box-shadow: 0 2px 0 var(--calcaire-clair); }
-                .choix { position: relative; display: flex; align-items: center; gap: 16px; height: 64px; margin-top: 12px; padding: 0 12px; cursor: pointer;
+                .stele { left: 52px; top: %dpx; width: 920px; height: %dpx; padding: 24px 28px; }
+                %s.grille { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 14px; }
+                .choix { display: flex; align-items: center; gap: 16px; width: 422px; height: 68px; padding: 0 12px; cursor: pointer;
                   background: var(--calcaire-clair); border: 2px solid var(--taille); box-shadow: inset -2px -2px 0 var(--calcaire-ombre); }
                 .choix:hover { background: #EDE7D8; border-color: var(--jade); }
                 .choix div { flex: 1; }
                 .choix .doux { display: block; }
-                """.formatted((576 - h) / 2, h)));
-        s.append("  <div class=\"stele\">\n    <header><span class=\"niche\">").append(image("", "g-glyphara-jade")).append("</span><div><h1>").append(e(m.titre()))
-                .append("</h1><p class=\"doux\">").append(e(m.sousTitre())).append("</p></div></header>\n");
+                """.formatted((576 - h) / 2, h, ENTETE)));
+        s.append("  <div class=\"stele\">\n").append(entete("glyphara", m.titre(), m.sousTitre())).append("    <div class=\"grille\">\n");
         for (Entree x : l) {
-            s.append("    <a class=\"choix\" ").append(action(x.action())).append("><span class=\"niche\">").append(image("", "g-" + x.glyphe() + "-jade"))
+            s.append("      <a class=\"choix\" ").append(action(x.action())).append("><span class=\"niche\">").append(image("", "g-" + x.glyphe() + "-jade"))
                     .append("</span><div>").append(e(x.titre())).append("<span class=\"doux\">").append(e(x.texte())).append("</span></div></a>\n");
         }
-        return s.append("    ").append(image("mousse-b", "mousse-bas")).append("\n  </div>\n</body>\n</html>\n").toString();
+        return fin(s.append("    </div>\n"));
     }
 
     /** @param verifier montre « Je vois bien cette page » sur la premiere etape */

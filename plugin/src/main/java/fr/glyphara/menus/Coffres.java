@@ -84,12 +84,24 @@ public final class Coffres implements Listener {
     }
 
     static ItemStack objet(Material icone, String titre, String texte) {
+        return objet(icone, titre, List.of(texte));
+    }
+
+    /** @param textes un paragraphe par element */
+    static ItemStack objet(Material icone, String titre, List<String> textes) {
         ItemStack i = new ItemStack(icone);
         i.editMeta(m -> {
             m.displayName(Textes.objet(titre, Textes.JADE));
-            m.lore(lignes(texte, 38).stream().map(Coffres::riche).toList());
+            m.lore(textes.stream().flatMap(x -> lignes(x, 38).stream()).map(Coffres::riche).toList());
             m.addItemFlags(ItemFlag.values());
         });
+        return i;
+    }
+
+    /** Quantite affichee sur l'objet, jusqu'a 99. Le jeu n'ecrit rien pour 1. */
+    static ItemStack nombre(ItemStack i, int n) {
+        i.editMeta(m -> m.setMaxStackSize(99));
+        i.setAmount(Math.clamp(n, 1, 99));
         return i;
     }
 

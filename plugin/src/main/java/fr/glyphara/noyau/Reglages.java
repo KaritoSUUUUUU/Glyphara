@@ -4,23 +4,25 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import fr.glyphara.compteurs.ReglagesCompteurs;
 import fr.glyphara.iles.IleDepart;
 import fr.glyphara.menus.Entree;
 import fr.glyphara.menus.Menu;
+import fr.glyphara.wiki.ReglagesWiki;
 
 /** Tous les reglages, lus et verifies d'un bloc : soit tout est bon, soit rien ne change. */
-public record Reglages(boolean ouvrirRegles, int attentePack, boolean garderInventaire, int ecritureSecondes, Textes textes,
+public record Reglages(boolean ouvrirRegles, int attentePack, int recompense, boolean garderInventaire, int ecritureSecondes, Textes textes,
                        Menu accueil, Menu tutoriel, Menu regles, int versionRegles, List<IleDepart> iles, int[] coffre,
-                       ReglagesCompteurs compteurs) {
+                       ReglagesCompteurs compteurs, Map<String, String> generateur, ReglagesWiki wiki) {
 
     public static final List<String> FICHIERS = List.of("config.yml", "compteurs.yml", "iles.yml", "textes/menus.yml", "textes/tutoriel.yml",
-            "textes/regles.yml", "textes/messages.yml");
-    private static final Set<String> ACTIONS = Set.of("ile", "tutoriel", "regles", "affichage-coffre", "affichage-page", "fermer");
-    private static final List<String> MESSAGES = List.of("prefixe", "reserve-joueur", "affichage-page", "affichage-coffre", "pack-absent", "page-illisible",
-            "regles-acceptees", "regles-d-abord", "ile-en-creation", "ile-impossible", "ile-deja");
+            "textes/regles.yml", "textes/messages.yml", "textes/generateur.yml", "textes/wiki.yml");
+    private static final Set<String> ACTIONS = Set.of("ile", "ameliorations", "wiki", "tutoriel", "regles", "affichage-coffre", "affichage-page", "fermer");
+    private static final List<String> GENERATEUR = List.of("titre", "niveau", "niveau-passe", "niveau-actuel", "niveau-futur", "taux", "wiki", "wiki-texte", "retour", "ameliorer",
+            "gain", "gain-nouveau", "prix", "argent", "maximum");
 
     /** D'ou vient le texte d'un fichier : le dossier du plugin, ou le jar. */
     public interface Source {
@@ -39,14 +41,24 @@ public record Reglages(boolean ouvrirRegles, int attentePack, boolean garderInve
         }
         if (!erreurs.isEmpty()) throw new ErreurReglages(erreurs);
         Lecteur c = f.get("config.yml"), r = f.get("textes/regles.yml"), i = f.get("iles.yml");
-        var messages = f.get("textes/messages.yml").textes();
-        for (String m : MESSAGES) if (!messages.containsKey(m)) erreurs.add("textes/messages.yml > " + m + " : message manquant");
-        Reglages lu = new Reglages(c.ouiNon("accueil.ouvrir-regles"), c.entier("accueil.attente-pack-secondes", 1, 120), c.ouiNon("mort.garder-inventaire"),
+        // un fichier personnalise avant une mise a jour n'a pas les nouveaux messages : ceux du jar les remplacent
+        Map<String, String> messages = messagesDuJar(erreurs);
+        messages.putAll(f.get("textes/messages.yml").textes());
+        for (String g : GENERATEUR) f.get("textes/generateur.yml").texte(g);
+        Reglages lu = new Reglages(c.ouiNon("accueil.ouvrir-regles"), c.entier("accueil.attente-pack-secondes", 1, 120), c.entier("tutoriel.recompense", 0, 1_000_000, 500), c.ouiNon("mort.garder-inventaire"),
                 c.entier("donnees.ecriture-secondes", 5, 600), new Textes(messages), accueil(f.get("textes/menus.yml")), tutoriel(f.get("textes/tutoriel.yml")),
                 regles(r), r.entier("version", 1, 100000), iles(i), i.entiers("coffre", 3).stream().mapToInt(Integer::intValue).toArray(),
-                ReglagesCompteurs.lire(f.get("compteurs.yml")));
+                ReglagesCompteurs.lire(f.get("compteurs.yml")), f.get("textes/generateur.yml").textes(), ReglagesWiki.lire(f.get("textes/wiki.yml")));
         if (!erreurs.isEmpty()) throw new ErreurReglages(erreurs);
         return lu;
+    }
+
+    private static Map<String, String> messagesDuJar(List<String> erreurs) {
+        try (var in = Reglages.class.getResourceAsStream("/textes/messages.yml")) {
+            return Lecteur.de("messages.yml du jar", new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8), erreurs).textes();
+        } catch (IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
     }
 
     private static Menu accueil(Lecteur l) {
@@ -56,12 +68,12 @@ public record Reglages(boolean ouvrirRegles, int attentePack, boolean garderInve
             if (!ACTIONS.contains(action)) x.erreur("action", "inconnue : " + action + " (choix : " + String.join(", ", new java.util.TreeSet<>(ACTIONS)) + ")");
             if (!Set.of("", "page", "coffre").contains(affichage)) x.erreur("affichage", "page ou coffre attendu");
             String t = x.texte("texte");
-            if (t.length() > 42 && !affichage.equals("coffre")) x.erreur("texte", t.length() + " caracteres, 42 au plus sur une page");
+            if (t.length() > 34 && !affichage.equals("coffre")) x.erreur("texte", t.length() + " caracteres, 34 au plus sur une page");
             e.add(new Entree(glyphe(x), x.matiere("icone"), x.texte("titre"), x.texte("titre"), t, "", action, affichage));
         }
         for (String mode : List.of("page", "coffre")) {
             long n = e.stream().filter(x -> x.visible(mode)).count();
-            if (n > 5) l.erreur("entrees", n + " entrees en version " + mode + ", 5 au plus");
+            if (n > 8) l.erreur("entrees", n + " entrees en version " + mode + ", 8 au plus");
         }
         return new Menu(Menu.ACCUEIL, l.texte("titre"), l.texte("sous-titre"), e, java.util.Map.of("fermer", l.texte("fermer")));
     }
@@ -90,9 +102,7 @@ public record Reglages(boolean ouvrirRegles, int attentePack, boolean garderInve
     }
 
     private static String glyphe(Lecteur x) {
-        String g = x.texte("glyphe");
-        if (Reglages.class.getResource("/pages/g-" + g + "-jade.png") == null) x.erreur("glyphe", "inconnu : " + g);
-        return g;
+        return x.glyphe("glyphe");
     }
 
     private static List<IleDepart> iles(Lecteur l) {

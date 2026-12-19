@@ -55,6 +55,18 @@ public final class Lecteur {
         return s.getInt(cle);
     }
 
+    /** Pour un reglage ajoute apres coup : un fichier plus ancien reste valide. */
+    public int entier(String cle, int min, int max, int defaut) {
+        return s.contains(cle) ? entier(cle, min, max) : defaut;
+    }
+
+    /** Nom d'un glyphe livre avec le plugin. */
+    public String glyphe(String cle) {
+        String g = texte(cle);
+        if (Lecteur.class.getResource("/pages/g-" + g + "-jade.png") == null) erreur(cle, "inconnu : " + g);
+        return g;
+    }
+
     public boolean ouiNon(String cle) {
         if (!s.isBoolean(cle)) erreur(cle, "true ou false attendu");
         return s.getBoolean(cle);
@@ -107,6 +119,13 @@ public final class Lecteur {
     public Map<String, String> textes() {
         Map<String, String> r = new java.util.LinkedHashMap<>();
         for (String k : s.getKeys(false)) r.put(k, String.valueOf(s.get(k)));
+        return r;
+    }
+
+    /** Textes d'une section dont toutes ces cles sont obligatoires. */
+    public Map<String, String> textes(String section, List<String> cles) {
+        Map<String, String> r = textes(section);
+        for (String c : cles) if (r.getOrDefault(c, "").isBlank()) erreur(section + "." + c, "texte manquant");
         return r;
     }
 

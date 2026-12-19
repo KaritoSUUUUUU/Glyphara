@@ -19,6 +19,7 @@ public final class Joueur {
     /** Pas encore ecrit en base. */
     private Map<String, Long> gains = new HashMap<>();
     private Set<String> etapesNeuves = new HashSet<>();
+    private final Set<String> dits = new HashSet<>();
 
     Joueur(UUID uuid, String nom, long session, boolean nouveau, boolean enCoffre, boolean pageVue, int regles) {
         this.uuid = uuid;
@@ -68,9 +69,18 @@ public final class Joueur {
         return Map.copyOf(totaux);
     }
 
+    public boolean aEtape(String nom) {
+        return etapes.contains(nom);
+    }
+
     /** @return true la premiere fois */
     public boolean etape(String nom) {
         return etapes.add(nom) && etapesNeuves.add(nom);
+    }
+
+    /** Retient un message jusqu'a la deconnexion. @return true la premiere fois */
+    public boolean dire(String message) {
+        return dits.add(message);
     }
 
     /** Ce qu'il faut ecrire maintenant. Les gains partent avec l'ecriture, qui est retentee telle quelle si elle echoue. */

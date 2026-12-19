@@ -1,0 +1,19 @@
+A FAIRE MAINTENANT (environ 15 minutes, avec ton client habituel)
+1. Demarre le serveur. La console doit dire :
+     [Glyphara] Pret : 3 iles de depart, 8 niveaux de generateur, 38 fiches de wiki, menus en page et en coffre.
+   Puis tape dans la console du panel :  lp import glyphara-droits-lot2
+2. Avant de te connecter : Multijoueur, clique une fois sur le serveur, Modifier, Packs de ressources : Actives, Termine.
+   Dans la console : deop <ton pseudo>. (Pour redevenir op a la fin : op <ton pseudo>.) Connecte-toi et accepte les packs.
+   Si tu avais fini le tutoriel, tu recois $500 tout de suite. Sinon, a la fin du tutoriel. Une seule fois.
+3. /menus : six entrees sur deux colonnes. Clique sur Ameliorations.
+4. Menu du generateur : chiffres, blocs et boutons doivent tomber pile dans les cases du fond. Passe la souris sur Ameliorer, puis clique.
+   Tu passes au niveau 2, il te reste $0. Clique encore : le prix manquant s'affiche dans le chat, rien ne s'achete.
+5. Va miner ton generateur : du cuivre doit sortir, environ 6 blocs sur 100.
+   Pour voir la suite sans attendre la boutique, dans la console :  eco give <ton pseudo> 200000
+   Au niveau 8, le bouton devient gris : Niveau maximum.
+6. /wiki, puis quelques fiches, les fleches et Accueil. Puis /wiki fer, /wiki niveau, et /wiki coffre (la version pour les shaders).
+7. Restes du Lot 1, si tu ne les as pas encore essayes : alignement des trois tableaux d'iles, arrivee et generateur, et refus des packs.
+   Refus des packs (Packs de ressources : Desactives) : /menus, /is upgrade et /wiki s'ouvrent en coffre, avec des icones normales.
+   Au premier coffre de la connexion, le chat doit dire : "Version coffre, car ton jeu refuse les packs de ce serveur", et comment les activer.
+   Remets ensuite les packs sur Actives.
+Dis-moi ce que tu vois aux etapes 4 et 7, captures bienvenues : mes essais simules ne voient pas l'image.

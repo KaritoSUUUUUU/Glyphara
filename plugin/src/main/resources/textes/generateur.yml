@@ -1,0 +1,17 @@
+# Menu du generateur. Les taux et les prix viennent de plugins/SuperiorSkyblock2/modules/upgrades/config.yml.
+# « Maintenant », « Ensuite », « Retour » et « Ameliorer » sont dessines dans le fond du menu ; ici, ce sont les infobulles.
+titre: "Générateur, niveau {niveau}"
+niveau: "Niveau {niveau}"
+niveau-passe: "Déjà atteint."
+niveau-actuel: "Ton niveau actuel."
+niveau-futur: "Pas encore atteint."
+taux: "{nom} : {taux} sur 100 blocs"
+wiki: "Le wiki"
+wiki-texte: "Les huit niveaux en détail."
+retour: "Retour"
+ameliorer: "Passer au niveau {niveau}"
+gain: "{nom} : {avant} → {apres}"
+gain-nouveau: "{nom} : {apres}, nouveau"
+prix: "Prix : {prix}"
+argent: "Ton argent : {argent}"
+maximum: "Niveau maximum"

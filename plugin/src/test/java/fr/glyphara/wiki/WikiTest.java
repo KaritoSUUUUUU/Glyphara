@@ -1,0 +1,94 @@
+package fr.glyphara.wiki;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+import org.bukkit.Material;
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.junit.jupiter.api.Test;
+
+import fr.glyphara.iles.Generateur;
+import fr.glyphara.noyau.Reglages;
+import fr.glyphara.noyau.ReglagesTest;
+
+public class WikiTest {
+    private static final Path LOT = Path.of("../livraisons/lot2-generateur-wiki/volume/plugins/SuperiorSkyblock2/modules/upgrades/config.yml");
+
+    /** Les niveaux livres a SuperiorSkyblock2. En jeu, ils viennent de son API. */
+    public static Generateur generateur() throws Exception {
+        YamlConfiguration y = new YamlConfiguration();
+        y.loadFromString(Files.readString(LOT));
+        var s = y.getConfigurationSection("upgrades.generator-rates");
+        List<Generateur.Niveau> l = new ArrayList<>();
+        for (String n : s.getKeys(false)) {
+            Map<Material, Integer> t = new HashMap<>();
+            var taux = s.getConfigurationSection(n + ".generator-rates.normal");
+            for (String m : taux.getKeys(false)) t.put(Material.valueOf(m), taux.getInt(m));
+            l.add(new Generateur.Niveau(Integer.parseInt(n), (long) s.getDouble(n + ".price"), t));
+        }
+        return new Generateur(l);
+    }
+
+    public static Wiki wiki(Reglages r) throws Exception {
+        return Wiki.faire(r, generateur(), m -> m == Material.COBBLESTONE ? "bois" : "pierre");
+    }
+
+    private static Wiki wiki() throws Exception {
+        return wiki(Reglages.lire(ReglagesTest::jar));
+    }
+
+    @Test
+    void leGenerateurLivreEstCeluiDuPlan() throws Exception {
+        Generateur g = generateur();
+        assertEquals(List.of(), g.problemes());
+        assertEquals(List.of(500L, 1500L, 4500L, 9000L, 20000L, 50000L, 100000L, 0L), g.niveaux().stream().map(Generateur.Niveau::prixSuivant).toList());
+        Map<Material, Double> valeur = Map.of(Material.COBBLESTONE, .5, Material.COAL_ORE, 2., Material.COPPER_ORE, 2., Material.IRON_ORE, 5., Material.REDSTONE_ORE, 3.,
+                Material.LAPIS_ORE, 3., Material.GOLD_ORE, 8., Material.DIAMOND_ORE, 25., Material.EMERALD_ORE, 40.);
+        double[] plan = {.57, .74, 1.13, 1.47, 2.06, 3.00, 4.22, 5.72};
+        for (Generateur.Niveau n : g.niveaux()) {
+            double v = n.taux().entrySet().stream().mapToDouble(e -> e.getValue() * valeur.get(e.getKey())).sum() / 100;
+            assertEquals(plan[n.numero() - 1], v, .0101, "niveau " + n.numero());
+        }
+    }
+
+    /** Un element oublie, sans description, sans image ou sans nom bloque la compilation. */
+    @Test
+    void leWikiEstComplet() throws Exception {
+        Wiki w = wiki();
+        assertEquals(List.of(), w.problemes());
+        assertEquals(List.of("iles", "generateur", "minerais", "premiers-pas", "commandes"), w.categories().stream().map(Wiki.Categorie::cle).toList());
+        assertEquals(List.of(3, 8, 9, 8, 10), w.categories().stream().map(c -> c.fiches().size()).toList());
+    }
+
+    @Test
+    void unMineraiSansFicheEstSignale() throws Exception {
+        Generateur g = new Generateur(List.of(new Generateur.Niveau(1, 0, Map.of(Material.COBBLESTONE, 99, Material.ANCIENT_DEBRIS, 1))));
+        Wiki w = Wiki.faire(Reglages.lire(ReglagesTest::jar), g, m -> "bois");
+        assertTrue(w.problemes().stream().anyMatch(x -> x.contains("ANCIENT_DEBRIS")), w.problemes().toString());
+    }
+
+    @Test
+    void sansGenerateurLeResteDuWikiMarche() throws Exception {
+        Wiki w = Wiki.faire(Reglages.lire(ReglagesTest::jar), new Generateur(List.of()), m -> "bois");
+        assertEquals(List.of("iles", "premiers-pas", "commandes"), w.categories().stream().map(Wiki.Categorie::cle).toList());
+    }
+
+    @Test
+    void laRechercheComprendLesAccentsEtLesCommandes() throws Exception {
+        Wiki w = wiki();
+        assertEquals(List.of("fer"), w.chercher("Fer").stream().map(Fiche::cle).toList());
+        assertEquals(List.of("emeraude"), w.chercher("ÉMERAUDE").stream().map(Fiche::cle).toList());
+        assertEquals(List.of("is-invite"), w.chercher("/is invite").stream().map(Fiche::cle).toList());
+        assertEquals(8, w.chercher("niveau").stream().filter(f -> f.cle().startsWith("niveau-")).count());
+        assertEquals(List.of(), w.chercher("dragon"));
+        assertEquals(List.of(), w.chercher("!?"));
+        assertEquals("fer", w.aller("fer").fiche().cle());
+        assertNull(w.aller("fer").fiche().barres().stream().filter(b -> w.aller(b.lien()) == null).findAny().orElse(null));
+    }
+}

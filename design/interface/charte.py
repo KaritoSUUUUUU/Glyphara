@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Charte graphique de Glyphara : palette, glyphes, pierre, scenes du tutoriel. Tout est dessine ici, rien n'est repris de SAO.
 
-    python3 design/interface/charte.py     ecrit les images des pages (plugin/src/main/resources/pages) et le fond Nexo du menu de creation d'ile
+    python3 design/interface/charte.py     ecrit les images des pages (plugin/src/main/resources/pages), les fonds et les icones Nexo des menus
 """
+import json
 import random
 import sys
 import zipfile
@@ -13,7 +14,7 @@ from PIL import Image, ImageDraw, ImageFont
 ICI = Path(__file__).resolve().parent
 DESIGN = ICI.parent
 sys.path[:0] = [str(DESIGN / "commun"), str(DESIGN / "iles")]
-from rendu_blocs import Vue  # noqa: E402
+from rendu_blocs import NOMS, Vue, texture  # noqa: E402
 
 SORTIE = DESIGN.parent / "plugin/src/main/resources/pages"
 NEXO = DESIGN / "nexo"
@@ -27,7 +28,7 @@ PALETTE = {
     "gres": "#C27B3A", "braise": "#D8502B", "givre": "#4A9CC2", "orage": "#7D62BE",                         # les 4 elements
 }
 
-# 16 glyphes, 9 x 9. Regle de l'alphabet : un trait porteur, jamais ferme d'un seul tenant, et un point ou une coupure.
+# 21 glyphes, 9 x 9. Regle de l'alphabet : un trait porteur, jamais ferme d'un seul tenant, et un point ou une coupure.
 GLYPHES = {
     "glyphara": "....#....|...#.#...|..#......|.#..#..#.|#..###..#|.#..#..#.|......#..|...#.#...|....#....",
     "terre":    "#########|.........|.#######.|.#.....#.|..#...#..|..#.#.#..|...#.#...|...#.#...|....#....",
@@ -45,6 +46,11 @@ GLYPHES = {
     "ami":      "..#...#..|.#.#.#.#.|..#...#..|.........|.###.###.|#...#...#|#...#...#|....#....|#...#...#",
     "regle":    ".#######.|.#.......|.#.####..|.#.......|.#.###...|.#.......|.#.####..|........#|.#######.",
     "valide":   "........#|.......#.|......#..|.....#...|#...#....|.#.#.....|..#......|.........|.#######.",
+    "generateur": "#.......#|.#.....#.|..#...#..|.........|...###...|...#.#...|...##....|.........|####.####",
+    "minerai":    "######.##|#.......#|#..#....#|#......#.|#....#..#|#.#.....#|#....#..#|#........|###.#####",
+    "commande":   ".#.......|..#......|...#.....|....#....|...#.....|..#......|.#.......|.........|....#####",
+    "wiki":       ".........|###...###|#..#.#..#|#...#...#|#.......#|#...#...#|###.#.###|...#.#...|....#....",
+    "chercher":   "..###....|.#...#...|#.....#..|#..#..#..|#........|.#...#...|..###.#..|.......#.|........#",
 }
 
 
@@ -217,28 +223,150 @@ def coffre_creation():
             x, y = (7 + 18 * c) * e, ((lignes * 18 + 30 + 18 * lg) if lg < 3 else (lignes * 18 + 88)) * e
             cadre(im, x, y, 18 * e, 18 * e, True)
             d.rectangle((x + 2, y + 2, x + 18 * e - 3, y + 18 * e - 3), fill=rgb("#B3AB96"))
-    tuiles(im, "creation")
+    declarer("glyphara_gui.yml", "Fond du menu de creation d'ile, place dans le titre du coffre par le plugin Glyphara.", tuiles(im, "creation"))
     # apercu : le titre et « Inventaire » sont ecrits par le jeu, pas par le fond
     d.text((8 * e, 6 * e - 2), "Choisis ton île", font=police(16), fill=rgb(PALETTE["encre"]))
     d.text((8 * e, (lignes * 18 + 20) * e - 2), "Inventaire", font=police(16), fill=rgb("#404040"))
     im.resize((l * 2, h * 2), Image.NEAREST).convert("RGB").save(APERCUS / "coffre-creation-ile.png")
 
 
+# ------------------------------------------------------------------ icones d'objets des pages
+OBJETS = ("cobblestone coal_ore copper_ore iron_ore redstone_ore lapis_ore gold_ore diamond_ore emerald_ore "       # generateur
+          "grass_block cactus red_mushroom lava_bucket ice wheat_seeds oak_sapling acacia_sapling birch_sapling sugar_cane bread").split()
+
+
+def bloc(nom, cote):
+    """Un bloc comme dans une case d'inventaire."""
+    im = Vue({(0, 0, 0): nom}, lambda n: (145, 189, 89), lacet=45, tangage=30, px=160).image(marge=0)
+    im = im.crop(im.getbbox())
+    k = cote / max(im.size)
+    im = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)
+    r = Image.new("RGBA", (cote, cote))
+    r.alpha_composite(im, ((cote - im.width) // 2, (cote - im.height) // 2))
+    return r
+
+
+def objet(nom, cote):
+    """Un objet comme dans l'inventaire : sa texture plate s'il en a une, sinon son bloc."""
+    for plat in (f"item/{nom}", f"block/{nom}" if nom.endswith(("sapling", "mushroom")) else ""):
+        if f"assets/minecraft/textures/{plat}.png" in NOMS:
+            t = texture(plat)
+            t = t.crop(t.getbbox())
+            k = cote // max(t.size)         # agrandi d'un nombre entier : les pixels restent carres
+            r = Image.new("RGBA", (cote, cote))
+            r.alpha_composite(t.resize((t.width * k, t.height * k), Image.NEAREST), ((cote - t.width * k) // 2, (cote - t.height * k) // 2))
+            return r
+    return bloc(nom + ("[snowy=false]" if nom == "grass_block" else ""), cote)
+
+
+# ------------------------------------------------------------------ menu du generateur, 9 x 6
+def texte(d, x, y, t, taille, couleur, ancre="la", ombre=None):
+    if ombre:
+        d.text((x + taille // 8, y + taille // 8), t, font=police(taille), fill=rgb(ombre), anchor=ancre)
+    d.text((x, y), t, font=police(taille), fill=rgb(couleur), anchor=ancre)
+
+
+def fond_generateur(dernier):
+    """Fond en double resolution, comme celui du Lot 1. Deux versions : avec un niveau suivant, ou au dernier niveau."""
+    e, lignes = 2, 6
+    l, h = 176 * e, (114 + lignes * 18) * e
+    im = Image.new("RGBA", (l, h))
+    tuile = pierre(64, (PALETTE["calcaire"], "#BCB49E", "#CDC6B2"), 4, 9, .8)
+    for x in range(0, l, 64):
+        for y in range(0, h, 64):
+            im.paste(tuile, (x, y))
+    d = ImageDraw.Draw(im)
+    d.rectangle((0, 0, l - 1, h - 1), outline=rgb(PALETTE["encre"]), width=2)
+    d.rectangle((2, 2, l - 3, 5), fill=rgb(PALETTE["calcaire-clair"]))
+    d.rectangle((2, 2, 5, h - 3), fill=rgb(PALETTE["calcaire-clair"]))
+    d.rectangle((2, h - 6, l - 3, h - 3), fill=rgb(PALETTE["taille"]))
+    d.rectangle((l - 6, 2, l - 3, h - 3), fill=rgb(PALETTE["taille"]))
+
+    def case(c, y, couleur):
+        x = (7 + 18 * c) * e
+        cadre(im, x, y, 18 * e, 18 * e, True)
+        d.rectangle((x + 2, y + 2, x + 18 * e - 3, y + 18 * e - 3), fill=rgb(couleur))
+
+    def bouton(c, n, t, couleur, clair, ombre, encre):
+        x, y, lb, hb = (7 + 18 * c) * e + 1, (17 + 90) * e + 1, 18 * n * e - 2, 18 * e - 2
+        d.rectangle((x, y, x + lb - 1, y + hb - 1), fill=rgb(PALETTE["encre"]))
+        d.rectangle((x + 2, y + 2, x + lb - 3, y + hb - 3), fill=rgb(ombre))
+        d.rectangle((x + 2, y + 2, x + lb - 5, y + hb - 5), fill=rgb(clair))
+        d.rectangle((x + 4, y + 4, x + lb - 5, y + hb - 5), fill=rgb(couleur))
+        texte(d, x + lb / 2, y + hb / 2 + 1, t, 16, encre, "mm")
+
+    for c in range(9):
+        case(c, 17 * e, PALETTE["basalte"])
+        case(c, (17 + 36) * e, "#B3AB96")
+        if not dernier:
+            case(c, (17 + 72) * e, "#B3AB96")
+    texte(d, 8 * e, (17 + 27) * e + 1, "Maintenant, sur 100 blocs", 16, PALETTE["encre"], "lm")
+    texte(d, 8 * e, (17 + 63 + (9 if dernier else 0)) * e + 1, "C'est le dernier niveau." if dernier else "Ensuite, sur 100 blocs", 16, PALETTE["encre"], "lm")
+    bouton(0, 3, "Retour", PALETTE["basalte"], "#6A6353", "#1F1C17", PALETTE["craie"])
+    if dernier:
+        bouton(3, 6, "Niveau maximum", PALETTE["calcaire-ombre"], PALETTE["taille"], PALETTE["taille"], PALETTE["encre-douce"])
+    else:
+        bouton(3, 6, "Améliorer", PALETTE["jade"], "#45B68D", "#0E5A41", PALETTE["craie"])
+    for lg in range(4):
+        for c in range(9):
+            case(c, ((lignes * 18 + 30 + 18 * lg) if lg < 3 else (lignes * 18 + 88)) * e, "#B3AB96")
+    return im
+
+
+def tuile_niveau(n, etat):
+    """Icone 16 x 16 en double resolution. passe : chiffre jade ; actuel : case jade ; futur : chiffre eteint."""
+    im = Image.new("RGBA", (32, 32), rgb(PALETTE["jade"] if etat == "actuel" else PALETTE["basalte"]))
+    d = ImageDraw.Draw(im)
+    if etat == "actuel":
+        d.rectangle((0, 0, 31, 1), fill=rgb(PALETTE["jade-vif"]))
+        d.rectangle((0, 0, 1, 31), fill=rgb(PALETTE["jade-vif"]))
+        d.rectangle((0, 30, 31, 31), fill=rgb("#0E5A41"))
+        d.rectangle((30, 0, 31, 31), fill=rgb("#0E5A41"))
+    c = {"passe": PALETTE["jade-vif"], "actuel": PALETTE["craie"], "futur": PALETTE["taille"]}[etat]
+    b = police(16).getbbox(str(n))
+    d.text(((32 - b[2] - b[0]) // 2 + 1, (32 - b[3] - b[1]) // 2), str(n), font=police(16), fill=rgb(c))
+    return im
+
+
+def modeles(images):
+    """Icones de menu pour Nexo : texture, modele et declaration d'objet, lues par setItemModel(glyphara:menu/<nom>)."""
+    base = NEXO / "pack/assets/glyphara"
+    for d in ("textures/item/menu", "models/item/menu", "items/menu"):
+        (base / d).mkdir(parents=True, exist_ok=True)
+    for nom, im in images.items():
+        im.save(base / f"textures/item/menu/{nom}.png")
+        (base / f"models/item/menu/{nom}.json").write_text(json.dumps({"parent": "minecraft:item/generated", "textures": {"layer0": f"glyphara:item/menu/{nom}"}}) + "\n")
+        (base / f"items/menu/{nom}.json").write_text(json.dumps({"model": {"type": "minecraft:model", "model": f"glyphara:item/menu/{nom}"}}) + "\n")
+
+
+def menu_generateur():
+    declarer("glyphara_generateur.yml", "Fonds du menu du generateur, places dans le titre du coffre par le plugin Glyphara.",
+             tuiles(fond_generateur(False), "generateur") + tuiles(fond_generateur(True), "generateur_max"))
+    images = {f"niveau_{n}_{etat}": tuile_niveau(n, etat) for n in range(1, 9) for etat in ("passe", "actuel", "futur")}
+    livre = Image.new("RGBA", (32, 32))
+    livre.alpha_composite(glyphe("wiki", PALETTE["craie"], 2), (7, 7))
+    modeles({**images, "wiki": livre})
+
+
 def tuiles(im, nom):
-    """Fond de menu pour Nexo : quatre tuiles (un glyphe est limite a 256 pixels) et leur declaration.
+    """Fond de menu pour Nexo : ecrit quatre tuiles (un glyphe est limite a 256 pixels) et rend leur declaration.
 
     Le titre du jeu est ecrit a y=6, sa ligne de base est a 6 + 7 = 13 : ascent 13 colle la tuile au bord haut de la fenetre."""
     l, h = im.width // 2, im.height // 2
     assert im.width % 4 == 0 and im.height % 4 == 0 and max(l, h) <= 256, im.size
     textures = NEXO / "pack/assets/glyphara/textures/gui"
     textures.mkdir(parents=True, exist_ok=True)
-    (NEXO / "glyphs").mkdir(exist_ok=True)
-    y = ["# Genere par design/interface/charte.py. Fond du menu de creation d'ile, place dans le titre du coffre par le plugin Glyphara.\n"]
+    y = []
     for i in range(4):
         x0, y0 = i % 2 * l, i // 2 * h
         im.crop((x0, y0, x0 + l, y0 + h)).save(textures / f"{nom}_{i}.png")
         y.append(f"glyphara_{nom}_{i}:\n  texture: glyphara:gui/{nom}_{i}\n  font: glyphara:gui\n  ascent: {13 - y0 // 2}\n  height: {h // 2}\n")
-    (NEXO / "glyphs/glyphara_gui.yml").write_text("".join(y))
+    return "".join(y)
+
+
+def declarer(fichier, titre, glyphes):
+    (NEXO / "glyphs").mkdir(exist_ok=True)
+    (NEXO / "glyphs" / fichier).write_text(f"# Genere par design/interface/charte.py. {titre}\n{glyphes}")
 
 
 def main():
@@ -255,6 +383,11 @@ def main():
     x2(mousse(60, 10, 8, -1)).save(SORTIE / "mousse-bas.png")
     dessiner_scenes()
     coffre_creation()
+    menu_generateur()
+    for nom in OBJETS:
+        objet(nom, 112).save(SORTIE / f"o-{nom}.png")
+    for n in range(1, 9):
+        tuile_niveau(n, "passe").save(SORTIE / f"n-{n}.png")
     vus = {}
     for nom, g in GLYPHES.items():
         l = g.split("|")

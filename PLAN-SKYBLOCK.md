@@ -2,7 +2,7 @@
 
 Version 4, **validée le 2026-12-18** : contenu longue durée (sections 3.8 à 3.17) et nouvel ordre des lots (section 5). Modifiée le 2026-12-18 : première version du wiki avancée au Lot 2.
 
-État du serveur : Lots 0 et 0b **déployés** le 2026-12-18 d'après leurs journaux. Essai de MC GUI avec un vrai client : bon, avec et sans shader. **Lot 1 déployé** le 2026-12-18, essais en jeu à confirmer.
+État du serveur : Lots 0, 0b et 1 **déployés** le 2026-12-18 d'après leurs journaux, **Lot 2 en jeu** le 2026-12-19 d'après l'utilisateur. Essai de MC GUI avec un vrai client : bon, avec et sans shader.
 
 Légende : **[vérifié]** = lu à la source (code, jar, API publique). **[à tester]** = à confirmer sur un Paper jetable ou en jeu. **[proposition]** = mon choix, modifiable.
 
@@ -142,6 +142,10 @@ Un client ne dit jamais au serveur qu'un shader est actif. MC GUI affiche seulem
 3. `/menus page` et `/menus coffre` changent ce choix à tout moment.
 4. L'avertissement de MC GUI est traduit et cite `/menus coffre`.
 
+**Le joueur sait pourquoi il a le coffre (Lot 2).** Un message du chat donne la raison, une fois par raison et par connexion, et à chaque `/menus page` : choix mémorisé, pack refusé, pack en échec, pack pas encore chargé, page impossible à cet endroit, MC GUI absent. Textes dans `textes/messages.yml`, clés `coffre-…`.
+
+**Pack refusé : `/mcgui pack` ne suffit pas.** Le réglage « Packs de ressources : Désactivés » est gardé par le jeu, sur chaque PC et pour chaque serveur : le client refuse alors tout seul, sans rien demander. Répondre « Non » à la proposition du pack le met aussi sur Désactivés. Seul remède : Multijoueur, Modifier, Packs de ressources : Activés, puis se reconnecter.
+
 **Limites à respecter dans nos pages :**
 
 - **Pas de saisie de texte.** Quantités par boutons, nom d'île par le chat.
@@ -243,6 +247,9 @@ Un niveau par île. Taux en % :
 - **Prix supposés :** pierre 0,5, charbon et cuivre 2, redstone et lapis 3, fer 5, or 8, diamant 25, émeraude 40.
 - **Rythme visé :** niveau 8 après environ 30 heures de minage seul, à 2 000 blocs par heure. Moins à plusieurs.
 - **Condition en plus du prix :** un niveau d'île minimal, pour ne pas sauter d'étape.
+- **Départ (Lot 2) :** finir le tutoriel donne **$500**, une seule fois par joueur : exactement le prix du niveau 2. Le niveau 3 coûte $1 500 de plus et attend la boutique. Réglable dans `config.yml`, `tutoriel.recompense`.
+- **Une seule source :** les taux et les prix vivent dans `SuperiorSkyblock2/modules/upgrades/config.yml`. Le menu et le wiki les relisent.
+- **Autres améliorations de SuperiorSkyblock2** (entonnoirs, cultures, spawners, butin, membres, taille, wagonnets) : retirées au Lot 2, leurs prix par défaut n'ont jamais été validés. Elles reviendront avec les paliers d'île (Lot 3). D'ici là : 4 membres par île.
 - **Plus tard :** un minerai maison Nexo au niveau 8, matière première de la forge. Le connecteur reconnaît les blocs Nexo, leur génération reste **[à tester]**.
 
 ### 3.3 Niveau d'île et classement
@@ -571,7 +578,7 @@ YAML chargés + recettes du serveur + commandes
 
 **Livré en deux temps** (décidé le 2026-12-18) :
 
-| | Lot 2 : première version | Lot 6 : version complète |
+| | Lot 2 : première version (**codée**) | Lot 6 : version complète |
 |---|---|---|
 | **Pages** | Accueil, catégories, une page par élément, en page et en coffre | Catégories arrivées entre-temps, liens croisés vers prix, quêtes et recettes |
 | **Contenu** | Îles (3), générateurs (8 niveaux), minerais (9 : à quel niveau, avec quel taux), premiers pas (8), commandes (liste choisie) | Tout ce qui existe |
@@ -586,8 +593,8 @@ Entre les deux, les Lots 3, 4 et 5 ajoutent chacun leurs fiches : valeurs et pal
 - **Le menu `/menus` est limité à 5 entrées en page**, et en a déjà 4. Avec les améliorations et le wiki, il en faut 6 : la page passe sur deux colonnes.
 - **Le coffre est testé jusqu'à 12 entrées** (16 au maximum avec la disposition actuelle). Toutes les catégories du Lot 2 passent. La pagination arrive avec la première qui dépasse.
 - **Une seule source pour les taux des générateurs :** le wiki lit ceux que le serveur applique, pas une copie. L'API de SuperiorSkyblock2 2026.3 donne les taux et le coût de chaque niveau (`UpgradeLevel.getGeneratorAmounts`, `getCosts`) **[API vérifiée, valeurs à tester]**.
-- **Aucun revenu avant la boutique (Lot 4) :** l'argent de départ est à 0. Les niveaux 2 à 8 s'essaieront avec de l'argent donné par un admin.
-- **Les YAML déjà posés ne sont pas remplacés par le nouveau jar :** le lot ajoute les nouvelles clés de `menus.yml` et `messages.yml` avec `fusion_yaml.py`.
+- **Aucun revenu avant la boutique (Lot 4)**, sauf les $500 du tutoriel (section 3.2). Les niveaux 3 à 8 s'essaient avec de l'argent donné par un admin.
+- **Les YAML déjà posés ne sont pas remplacés par le nouveau jar :** le lot remplace ceux du Lot 1 seulement s'ils n'ont pas été retouchés. Un message absent d'un fichier retouché est pris dans le jar.
 
 **Ouverture sans être op :**
 
@@ -675,8 +682,8 @@ Même méthode que SAO : aperçus, ton accord, code et tests, répétition sur f
 |---|---|---|---|---|
 | **0. Socle** (**déployé** le 2026-12-18) | Plugins de base, spawn vide, scripts | **Lot 0b** (**déployé**) : MC GUI seul | Essai avec un vrai client : **bon** | |
 | **1. Style, île de départ, noyau** (**déployé** le 2026-12-18) | Charte graphique, 3 îles, menu de création, textes français. **Compteurs, données joueur, mesure de rétention** | Menus à deux afficheurs, `/menus`, tutoriel, règles | Planche de style, vues 3D des îles, 2 pages | 0b |
-| **2. Générateurs** | 8 niveaux, menu, effets. Plafonner l'équipe à 8 (le module d'améliorations monte plus haut). **`/wiki`, première version** (section 3.16) | Page améliorations, accueil, catégories et fiches du wiki | Table de la section 3.2, menu, 3 pages types du wiki | 1 |
-| **3. Niveau et paliers d'île** | Valeurs des blocs, classements, **10 paliers** | Murs de classement | Valeurs, table des paliers | 2 |
+| **2. Générateurs** (**en jeu** le 2026-12-19) | 8 niveaux, menu, $500 à la fin du tutoriel. **`/wiki`, première version** (section 3.16) | Page améliorations, accueil, catégories et fiches du wiki | Table de la section 3.2, menu, 3 pages types du wiki | 1 |
+| **3. Niveau et paliers d'île** | Valeurs des blocs, classements, **10 paliers**. Équipe jusqu'à 8, taille de l'île | Murs de classement | Valeurs, table des paliers | 2 |
 | **4. Boutique** | Prix, `/vendre`, PNJ marchand et guide | Page boutique (achat) | Prix, simulation d'économie | 1 |
 | **5. Quêtes** | Tutoriel, 5 branches, **jour, semaine, série, boîte de récompenses** | Page quêtes | Liste des quêtes | 2, 3, 4 |
 | **6. Wiki et advancements** | **`/wiki` complet** : fenêtre de recherche, « Nouveautés », liens croisés. **Environ 20 advancements** (Débuts, Île). **Sauvegarde hors du disque** | Recherche et nouveautés du wiki | Aperçu de l'arbre, pages nouveautés et recherche | 5 |
@@ -780,9 +787,9 @@ Les jars tiers ne vont pas dans git : seulement leur nom, leur version et leur S
 | Lot 0b, MC GUI | **Déployé** le 2026-12-18 |
 | Essai de MC GUI avec un vrai client | **Bon** le 2026-12-18 : sans shader, et avec shader sous Lunar |
 | Version 4 du plan | **Validée** le 2026-12-18, décisions 20 à 26 comprises |
-| **Lot 1** | **Déployé** le 2026-12-18 (`lot1-iles-menus`, plugin `Glyphara 1.0.0`). Retour des essais en jeu attendu (`A-FAIRE.txt`) |
-| **Lot 2** | Aperçus dans `apercus/lot2`, **à valider** : menu du générateur, `/menus` sur deux colonnes, 3 pages types du wiki |
-| Refus du pack MC GUI (étape 5 du Lot 0b) | Résultat attendu : étape 6 du `A-FAIRE.txt` du Lot 1 |
+| **Lot 1** | **Déployé** le 2026-12-18 (`lot1-iles-menus`, plugin `Glyphara 1.0.0`). **Validé en jeu** le 2026-12-19 : tableaux des îles alignés, arrivée et générateur bons |
+| **Lot 2** | **En jeu et validé** le 2026-12-19 d'après l'utilisateur (`lot2-generateur-wiki`, plugin `Glyphara 1.1.0`) : `/menus` sur deux colonnes, menu du générateur, `/wiki`, `/wiki fer`. Aucun journal de `deploy.sh` trouvé pour ce lot |
+| Refus du pack MC GUI (étape 5 du Lot 0b) | **Vu en jeu par l'utilisateur le 2026-12-19** : `/menus` s'ouvre bien en coffre. Le message qui explique pourquoi arrive avec le Lot 2 |
 | Sauvegarde hors du disque | À livrer au Lot 6 : **pas de bêta sans elle** |
 
 Retour arrière d'un lot : `sudo bash /home/karito/skyblock/deploy.sh --retour <sauvegarde>`, la commande exacte est à la fin de chaque journal.

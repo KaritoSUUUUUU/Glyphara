@@ -1,5 +1,5 @@
-# Menu principal, /menus. Actions : ile, tutoriel, regles, affichage-coffre, affichage-page, fermer.
-# texte : 42 caracteres au plus en page. affichage : page ou coffre limite l'entree a cette version du menu.
+# Menu principal, /menus. Actions : ile, ameliorations, wiki, tutoriel, regles, affichage-coffre, affichage-page, fermer.
+# texte : 34 caracteres au plus en page. 8 entrees au plus, sur deux colonnes. affichage : page ou coffre limite l'entree a cette version du menu.
 titre: "Glyphara"
 sous-titre: "Que veux-tu faire ?"
 fermer: "Fermer"
@@ -9,18 +9,28 @@ entrees:
     glyphe: prairie
     icone: GRASS_BLOCK
     action: ile
+  - titre: "Améliorations"
+    texte: "Ton générateur, niveau 1 à 8."
+    glyphe: generateur
+    icone: LAVA_BUCKET
+    action: ameliorations
   - titre: "Premiers pas"
     texte: "Le tutoriel, en 8 étapes."
     glyphe: pioche
     icone: WOODEN_PICKAXE
     action: tutoriel
+  - titre: "Le wiki"
+    texte: "Minerais, îles, commandes."
+    glyphe: wiki
+    icone: KNOWLEDGE_BOOK
+    action: wiki
   - titre: "Les règles"
     texte: "Six règles, une minute."
     glyphe: regle
     icone: BOOK
     action: regles
   - titre: "Menus en coffre"
-    texte: "Si la page s'affiche mal (shader)."
+    texte: "Pour jouer avec un shader."
     glyphe: coffre
     icone: CHEST
     action: affichage-coffre

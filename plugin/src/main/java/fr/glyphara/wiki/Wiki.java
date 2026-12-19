@@ -1,0 +1,182 @@
+package fr.glyphara.wiki;
+
+import java.text.Normalizer;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
+import org.bukkit.Material;
+
+import fr.glyphara.iles.Generateur;
+import fr.glyphara.iles.IleDepart;
+import fr.glyphara.menus.Entree;
+import fr.glyphara.noyau.Reglages;
+import fr.glyphara.noyau.Textes;
+
+/** Le wiki : des fiches faites a partir des reglages reellement charges. Personne ne les ecrit. */
+public record Wiki(ReglagesWiki textes, List<Categorie> categories, List<String> problemes) {
+    /** 12 fiches au plus : au-dela, il faudra des pages. */
+    public static final int MAX = 12;
+
+    public record Categorie(String cle, ReglagesWiki.Rubrique rubrique, List<Fiche> fiches) { }
+
+    /** Ou l'on est dans le wiki. categorie null : l'accueil ; fiche null : la categorie. */
+    public record Endroit(Categorie categorie, Fiche fiche) { }
+
+    /** @param outil pour un bloc : bois, pierre, fer ou diamant */
+    public static Wiki faire(Reglages r, Generateur g, Function<Material, String> outil) {
+        ReglagesWiki t = r.wiki();
+        List<String> p = new ArrayList<>();
+        List<Categorie> c = new ArrayList<>();
+        for (String cle : ReglagesWiki.RUBRIQUES) {
+            List<Fiche> f = switch (cle) {
+                case "iles" -> iles(t, r.iles(), p);
+                case "generateur" -> niveaux(t, g, p);
+                case "minerais" -> minerais(t, g, outil);
+                case "premiers-pas" -> etapes(t, r.tutoriel().entrees());
+                default -> commandes(t);
+            };
+            if (f.size() > MAX) p.add("wiki : " + f.size() + " fiches dans " + cle + ", " + MAX + " au plus");
+            if (!f.isEmpty()) c.add(new Categorie(cle, t.rubriques().get(cle), List.copyOf(f)));
+        }
+        Set<String> cles = new HashSet<>();
+        for (Categorie x : c) {
+            if (!cles.add(x.cle())) p.add("wiki : deux pages s'appellent " + x.cle());
+            for (Fiche f : x.fiches()) {
+                if (!cles.add(f.cle())) p.add("wiki : deux fiches s'appellent " + f.cle());
+                if (f.texte().isBlank()) p.add("wiki : fiche sans description, " + f.cle());
+                if (!image(f.image())) p.add("wiki : image absente, " + f.image());
+                for (Fiche.Objet o : f.objets()) if (!image(image(o.matiere()))) p.add("wiki : image absente, " + image(o.matiere()));
+            }
+        }
+        return new Wiki(t, List.copyOf(c), p.stream().distinct().toList());
+    }
+
+    // ------------------------------------------------------------------------------------------ les fiches
+    private static List<Fiche> iles(ReglagesWiki t, List<IleDepart> iles, List<String> p) {
+        return iles.stream().map(i -> new Fiche(cle(i.nom()), i.nom(), t.phrases().get("ile"), i.icone(), image(i.icone()), "", i.texte(), t.phrases().get("ile-coffre"),
+                List.of(), i.contenu().stream().map(x -> new Fiche.Objet(x.objet(), nom(t, x.objet(), p), x.nombre(), false, "")).toList(), List.of())).toList();
+    }
+
+    private static List<Fiche> niveaux(ReglagesWiki t, Generateur g, List<String> p) {
+        for (Generateur.Niveau n : g.niveaux()) {
+            for (Material m : n.taux().keySet()) if (!t.minerais().containsKey(m)) p.add("wiki : " + m + " sort du generateur mais manque dans textes/wiki.yml > minerais");
+        }
+        List<Fiche> r = new ArrayList<>();
+        for (Generateur.Niveau n : g.niveaux()) {
+            Generateur.Niveau avant = g.niveau(n.numero() - 1);
+            List<Fiche.Objet> o = new ArrayList<>();
+            List<String> neufs = new ArrayList<>();
+            t.minerais().forEach((m, x) -> {
+                if (n.taux(m) == 0) return;
+                o.add(new Fiche.Objet(m, x.nom(), n.taux(m), true, cle(x.nom())));
+                if (avant != null && avant.taux(m) == 0) neufs.add(x.nom());
+            });
+            String texte = avant == null ? t.phrases().get("niveau-premier") : neufs.isEmpty() ? t.phrases().get("niveau-rien")
+                    : Textes.remplir(t.phrases().get("niveau-nouveau"), "noms", String.join(", ", neufs));
+            String prix = avant == null ? "" : Textes.argent(avant.prixSuivant());
+            r.add(new Fiche("niveau-" + n.numero(), Textes.remplir(t.phrases().get("niveau"), "niveau", n.numero()), avant == null ? t.phrases().get("niveau-depart") : prix,
+                    Material.COBBLESTONE, "n-" + n.numero(), "", texte, t.phrases().get("niveau-taux"), List.of(), o,
+                    avant == null ? List.of() : List.of(Textes.remplir(t.phrases().get("niveau-prix"), "prix", prix, "avant", avant.numero()))));
+        }
+        return r;
+    }
+
+    private static List<Fiche> minerais(ReglagesWiki t, Generateur g, Function<Material, String> outil) {
+        List<Fiche> r = new ArrayList<>();
+        t.minerais().forEach((m, x) -> {
+            int premier = g.niveaux().stream().filter(n -> n.taux(m) > 0).mapToInt(Generateur.Niveau::numero).findFirst().orElse(0);
+            if (premier == 0) return;       // le generateur ne le donne plus : sa fiche disparait
+            r.add(new Fiche(cle(x.nom()), x.nom(), Textes.remplir(t.phrases().get("niveau"), "niveau", premier), m, image(m), "", x.texte(), t.phrases().get("minerai-taux"),
+                    g.niveaux().stream().map(n -> new Fiche.Barre(Textes.remplir(t.phrases().get("minerai-niveau"), "niveau", n.numero()), n.taux(m), "niveau-" + n.numero())).toList(),
+                    List.of(), List.of(Textes.remplir(t.phrases().get("minerai-outil"), "outil", t.outils().get(outil.apply(m))))));
+        });
+        return r;
+    }
+
+    private static List<Fiche> etapes(ReglagesWiki t, List<Entree> l) {
+        List<Fiche> r = new ArrayList<>();
+        for (Entree e : l) {
+            r.add(new Fiche(cle(e.court()), e.court(), Textes.remplir(t.phrases().get("etape"), "niveau", r.size() + 1), e.icone(), "g-" + e.glyphe() + "-jade", e.scene(),
+                    e.texte(), "", List.of(), List.of(), List.of()));
+        }
+        return r;
+    }
+
+    private static List<Fiche> commandes(ReglagesWiki t) {
+        return t.commandes().stream().map(c -> new Fiche(cle(c.commande()), c.commande(), c.court(), c.icone(), "g-" + c.glyphe() + "-jade", "", c.texte(), "",
+                List.of(), List.of(), List.of())).toList();
+    }
+
+    private static String nom(ReglagesWiki t, Material m, List<String> p) {
+        if (t.minerais().containsKey(m)) return t.minerais().get(m).nom();
+        if (!t.objets().containsKey(m)) p.add("wiki : " + m + " n'a pas de nom dans textes/wiki.yml > objets");
+        return t.objets().getOrDefault(m, m.name());
+    }
+
+    public static String image(Material m) {
+        return "o-" + m.name().toLowerCase(Locale.ROOT);
+    }
+
+    /** L'image est-elle livree avec le plugin ? */
+    public static boolean image(String nom) {
+        return Wiki.class.getResource("/pages/" + nom + ".png") != null;
+    }
+
+    // ------------------------------------------------------------------------------------------ s'y retrouver
+    /** « Émeraude » donne emeraude, « /is invite » donne is-invite. */
+    public static String cle(String texte) {
+        return Normalizer.normalize(texte.replace("œ", "oe"), Normalizer.Form.NFD).replaceAll("\\p{M}", "").toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "-").replaceAll("^-|-$", "");
+    }
+
+    public int nombre() {
+        return categories.stream().mapToInt(c -> c.fiches().size()).sum();
+    }
+
+    /** L'accueil pour une cle vide, null pour une cle inconnue. */
+    public Endroit aller(String cle) {
+        if (cle.isEmpty()) return new Endroit(null, null);
+        for (Categorie c : categories) {
+            if (c.cle().equals(cle)) return new Endroit(c, null);
+            for (Fiche f : c.fiches()) if (f.cle().equals(cle)) return new Endroit(c, f);
+        }
+        return null;
+    }
+
+    /** Fiches qui correspondent : un seul resultat si le nom est exact, sinon celles qui contiennent tous les mots. */
+    public List<Fiche> chercher(String texte) {
+        String q = cle(texte);
+        if (q.isEmpty()) return List.of();
+        List<Fiche> toutes = categories.stream().flatMap(c -> c.fiches().stream()).toList();
+        for (Fiche f : toutes) if (f.cle().equals(q)) return List.of(f);
+        return toutes.stream().filter(f -> {
+            String ou = f.cle() + "-" + cle(f.court());
+            return java.util.Arrays.stream(q.split("-")).allMatch(ou::contains);
+        }).toList();
+    }
+
+    /** Pour la completion de /wiki. */
+    public List<String> cles() {
+        return categories.stream().flatMap(c -> java.util.stream.Stream.concat(java.util.stream.Stream.of(c.cle()), c.fiches().stream().map(Fiche::cle))).sorted().collect(Collectors.toList());
+    }
+
+    /** La fiche voisine dans la meme categorie, en boucle. */
+    public static Fiche voisine(Categorie c, Fiche f, int pas) {
+        int n = c.fiches().size();
+        return c.fiches().get(Math.floorMod(c.fiches().indexOf(f) + pas, n));
+    }
+
+
+    public String mot(String cle) {
+        return textes.mots().get(cle);
+    }
+
+    public Map<Material, ReglagesWiki.Minerai> nomsDesMinerais() {
+        return textes.minerais();
+    }
+}

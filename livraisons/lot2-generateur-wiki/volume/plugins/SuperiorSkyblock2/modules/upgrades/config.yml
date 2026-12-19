@@ -1,0 +1,127 @@
+# Ameliorations d'ile de SuperiorSkyblock2, reglees pour Glyphara (Lot 2).
+# Seul le generateur s'ameliore pour l'instant. Taille, equipe et limites gardent les valeurs de config.yml (default-values)
+# jusqu'a ce que leurs prix soient decides ; l'equipe ne depassera pas 8 joueurs.
+#
+# generator-rates : 8 niveaux. price est le prix pour passer au niveau SUIVANT. Les taux d'un niveau font 100.
+# Le menu du generateur et le wiki lisent ces valeurs dans le jeu. Apres un changement ici :
+#   /is admin reload, puis /glyphara recharger
+enabled: true
+crop-growth: true
+mob-drops: true
+island-effects: true
+spawner-rates: true
+block-limits: true
+entity-limits: true
+
+upgrades:
+  generator-rates:
+    '1':
+      price: 500.0
+      price-type: "Money"
+      generator-rates:
+        normal:
+          COBBLESTONE: 95
+          COAL_ORE: 5
+      commands:
+        - 'island admin setupgrade %player% generator-rates 2'
+        - 'island admin msgall %player% &a&lGlyphara &fLe générateur de ton île passe au niveau 2.'
+    '2':
+      price: 1500.0
+      price-type: "Money"
+      generator-rates:
+        normal:
+          COBBLESTONE: 84
+          COAL_ORE: 10
+          COPPER_ORE: 6
+      commands:
+        - 'island admin setupgrade %player% generator-rates 3'
+        - 'island admin msgall %player% &a&lGlyphara &fLe générateur de ton île passe au niveau 3.'
+    '3':
+      price: 4500.0
+      price-type: "Money"
+      generator-rates:
+        normal:
+          COBBLESTONE: 74
+          COAL_ORE: 11
+          COPPER_ORE: 7
+          IRON_ORE: 8
+      commands:
+        - 'island admin setupgrade %player% generator-rates 4'
+        - 'island admin msgall %player% &a&lGlyphara &fLe générateur de ton île passe au niveau 4.'
+    '4':
+      price: 9000.0
+      price-type: "Money"
+      generator-rates:
+        normal:
+          COBBLESTONE: 64
+          COAL_ORE: 11
+          COPPER_ORE: 6
+          IRON_ORE: 12
+          REDSTONE_ORE: 4
+          LAPIS_ORE: 3
+      commands:
+        - 'island admin setupgrade %player% generator-rates 5'
+        - 'island admin msgall %player% &a&lGlyphara &fLe générateur de ton île passe au niveau 5.'
+    '5':
+      price: 20000.0
+      price-type: "Money"
+      generator-rates:
+        normal:
+          COBBLESTONE: 54
+          COAL_ORE: 11
+          COPPER_ORE: 5
+          IRON_ORE: 16
+          REDSTONE_ORE: 5
+          LAPIS_ORE: 4
+          GOLD_ORE: 5
+      commands:
+        - 'island admin setupgrade %player% generator-rates 6'
+        - 'island admin msgall %player% &a&lGlyphara &fLe générateur de ton île passe au niveau 6.'
+    '6':
+      price: 50000.0
+      price-type: "Money"
+      generator-rates:
+        normal:
+          COBBLESTONE: 45
+          COAL_ORE: 10
+          COPPER_ORE: 4
+          IRON_ORE: 19
+          REDSTONE_ORE: 6
+          LAPIS_ORE: 5
+          GOLD_ORE: 9
+          DIAMOND_ORE: 2
+      commands:
+        - 'island admin setupgrade %player% generator-rates 7'
+        - 'island admin msgall %player% &a&lGlyphara &fLe générateur de ton île passe au niveau 7.'
+    '7':
+      price: 100000.0
+      price-type: "Money"
+      generator-rates:
+        normal:
+          COBBLESTONE: 37
+          COAL_ORE: 9
+          COPPER_ORE: 3
+          IRON_ORE: 21
+          REDSTONE_ORE: 7
+          LAPIS_ORE: 6
+          GOLD_ORE: 12
+          DIAMOND_ORE: 4
+          EMERALD_ORE: 1
+      commands:
+        - 'island admin setupgrade %player% generator-rates 8'
+        - 'island admin msgall %player% &a&lGlyphara &fLe générateur de ton île passe au niveau 8.'
+    '8':
+      price: 0.0
+      price-type: "Money"
+      generator-rates:
+        normal:
+          COBBLESTONE: 30
+          COAL_ORE: 8
+          COPPER_ORE: 2
+          IRON_ORE: 22
+          REDSTONE_ORE: 8
+          LAPIS_ORE: 7
+          GOLD_ORE: 14
+          DIAMOND_ORE: 6
+          EMERALD_ORE: 3
+      commands: [ ]

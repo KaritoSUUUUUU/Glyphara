@@ -4,6 +4,9 @@ accueil:
   ouvrir-regles: true
   # Temps laisse au pack des menus pour se charger. Passe ce delai, les regles s'ouvrent en coffre.
   attente-pack-secondes: 12
+tutoriel:
+  # Argent donne une seule fois a la fin du tutoriel, y compris a ceux qui l'avaient deja fini. 500 = le niveau 2 du generateur. 0 : rien.
+  recompense: 500
 mort:
   # Decision 23 : une chute dans le vide ne fait rien perdre (mondes des iles et spawn).
   garder-inventaire: true

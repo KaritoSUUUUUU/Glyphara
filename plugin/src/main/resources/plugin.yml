@@ -18,13 +18,18 @@ commands:
     description: Les règles du serveur.
     usage: /regles
     permission: glyphara.regles
+  wiki:
+    description: Le wiki du serveur.
+    usage: /wiki [mot|coffre]
+    permission: glyphara.wiki
   glyphara:
     description: Administration de Glyphara.
     usage: /glyphara <recharger|stats|compteurs> [joueur]
     permission: glyphara.admin
 permissions:
-  # Ouvertes a tous, sans etre op. Le groupe default de LuckPerms les recoit aussi (lp import glyphara-droits-lot1).
+  # Ouvertes a tous, sans etre op. Le groupe default de LuckPerms les recoit aussi (lp import glyphara-droits-lotN).
   glyphara.menus: { default: true }
   glyphara.tutoriel: { default: true }
   glyphara.regles: { default: true }
+  glyphara.wiki: { default: true }
   glyphara.admin: { default: op }

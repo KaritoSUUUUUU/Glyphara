@@ -13,4 +13,23 @@ public interface Iles {
     void aller(Player p);
 
     boolean estMondeIle(World w);
+
+    /** Les niveaux du generateur, lus dans ce que le plugin d'iles applique. */
+    Generateur generateur();
+
+    /** Niveau du generateur de l'ile du joueur, 0 sans ile. */
+    int niveauGenerateur(Player p);
+
+    enum Amelioration { FAITE, TROP_CHER, SANS_DROIT, REFUSEE }
+
+    /** Achete le niveau suivant avec l'argent du joueur. */
+    Amelioration ameliorerGenerateur(Player p);
+
+    /** Le joueur et les membres de son ile connectes. */
+    java.util.List<Player> equipe(Player p);
+
+    long argent(Player p);
+
+    /** @return false si l'economie a refuse */
+    boolean donner(Player p, long montant);
 }
