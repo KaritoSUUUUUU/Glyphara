@@ -1,0 +1,21 @@
+# Genere par design/interface/charte.py. Fond du menu de creation d'ile, place dans le titre du coffre par le plugin Glyphara.
+glyphara_creation_0:
+  texture: glyphara:gui/creation_0
+  font: glyphara:gui
+  ascent: 13
+  height: 102
+glyphara_creation_1:
+  texture: glyphara:gui/creation_1
+  font: glyphara:gui
+  ascent: 13
+  height: 102
+glyphara_creation_2:
+  texture: glyphara:gui/creation_2
+  font: glyphara:gui
+  ascent: -89
+  height: 102
+glyphara_creation_3:
+  texture: glyphara:gui/creation_3
+  font: glyphara:gui
+  ascent: -89
+  height: 102

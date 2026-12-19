@@ -812,6 +812,7 @@ Les jars tiers ne vont pas dans git : seulement leur nom, leur version et leur S
 | **Lot 1** | **Déployé** le 2026-12-18 (`lot1-iles-menus`, plugin `Glyphara 1.0.0`). **Validé en jeu** le 2026-12-19 : tableaux des îles alignés, arrivée et générateur bons |
 | **Lot 2** | **En jeu et validé** le 2026-12-19 d'après l'utilisateur (`lot2-generateur-wiki`, plugin `Glyphara 1.1.0`) : `/menus` sur deux colonnes, menu du générateur, `/wiki`, `/wiki fer`. Aucun journal de `deploy.sh` trouvé pour ce lot |
 | **Lot 3** | **Aperçus prêts** le 2026-12-19 (`apercus/lot3/`), à valider par l'utilisateur. Aucun code de plugin écrit |
+| **Mise à jour automatique** (GitHub vers Pelican) | **Prête, pas installée** (branche `mise-a-jour-auto`, guide `maj/INSTALLER.md`). Essayée sur un Paper jetable derrière un faux panel Pelican. Une fusion dans `production` met à jour le plugin, ses réglages, Nexo et les générateurs. Les autres plugins et les mondes passent toujours par un lot et `deploy.sh` |
 | Refus du pack MC GUI (étape 5 du Lot 0b) | **Vu en jeu par l'utilisateur le 2026-12-19** : `/menus` s'ouvre bien en coffre. Le message qui explique pourquoi arrive avec le Lot 2 |
 | Sauvegarde hors du disque | À livrer au Lot 6 : **pas de bêta sans elle** |
 

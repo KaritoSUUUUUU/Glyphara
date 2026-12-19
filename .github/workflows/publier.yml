@@ -1,0 +1,23 @@
+# Une fusion dans « production » met le serveur a jour : ce travail compile, essaie, puis pousse le paquet sur « livraison ».
+# Le serveur vient le chercher lui-meme (maj/glyphara_maj.py). GitHub n'a aucun acces au serveur.
+name: Publier
+on:
+  push:
+    branches: [production]
+permissions:
+  contents: write
+concurrency: publier
+jobs:
+  publier:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with: {distribution: temurin, java-version: "21"}
+      - run: python3 -c 'import yaml' || sudo apt-get install -y python3-yaml
+      - run: outils/verifier.sh "$RUNNER_TEMP/paquet" "$GITHUB_SHA"
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          outils/publier.sh "$RUNNER_TEMP/paquet" "$GITHUB_SHA"
