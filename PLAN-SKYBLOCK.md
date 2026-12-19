@@ -259,6 +259,13 @@ Un niveau par île. Taux en % :
 - **Classements :** niveau, valeur, et un classement de la semaine remis à zéro, pour laisser une chance aux nouveaux.
 - **Récompenses :** cosmétiques et titres, pas de puissance.
 
+**Aperçus du Lot 3, à valider** (réglages dans `design/interface/lot3.yml`, images dans `apercus/lot3/`) **[proposition]** :
+
+- **100 points font un niveau.** Les blocs de l'île de départ ne comptent pas : tout le monde commence à 0.
+- **Rendement décroissant :** un même bloc compte plein jusqu'à 1 000, à moitié jusqu'à 5 000, puis plus du tout. SuperiorSkyblock2 ne sait pas le faire, notre plugin calcule le niveau à partir de son comptage des blocs.
+- **Valeurs alignées sur la vente :** environ 2 points par $1 de minerai, quel que soit le minerai. Minerais bruts, dalles et blocs absents de la liste valent 0.
+- **Deux classements au lieu de trois :** niveau d'île, et niveaux gagnés depuis lundi. « Valeur » donnerait le même ordre que « niveau ».
+
 ### 3.4 Quêtes et défis
 
 | Type | Exemple | Rôle |
@@ -510,6 +517,21 @@ Le bonus du palier 3 passe par le calculateur commun : il compte dans le plafond
 | 10 | Couronne | ensuite | Donjons extrêmes, décor d'île unique |
 
 Passer un palier demande un niveau d'île, une quête et de l'argent. Un système pas encore livré n'apparaît pas.
+
+**Table du Lot 3, à valider [proposition].** L'argent des paliers 2 à 8 est le prix du générateur : on ne paie pas deux fois. Le palier n autorise l'achat du générateur n + 1. La condition de quête arrive au Lot 5.
+
+| Palier | Niveau d'île | Générateur | Prix | Taille | Équipe | Arrive vers (`outils/simulation_paliers.py`) |
+|---|---|---|---|---|---|---|
+| 1 Éclat | 0 | 1 | | 51 × 51 | 4 | début |
+| 2 Fragment | 5 | 2 | | 61 × 61 | 4 | 0,3 h |
+| 3 Îlot | 12 | 3 | | 71 × 71 | 5 | 1,7 h |
+| 4 Veilleur | 25 | 4 | | 81 × 81 | 5 | 4 h |
+| 5 Autel | 45 | 5 | | 101 × 101 | 6 | 7,5 h |
+| 6 Sanctuaire | 80 | 6 | | 121 × 121 | 6 | 13 h |
+| 7 Bastion | 130 | 7 | | 141 × 141 | 7 | 22 h |
+| 8 Citadelle | 200 | 8 | | 161 × 161 | 7 | 35 h |
+| 9 Arche | 320 | 8 | $150 000 | 181 × 181 | 8 | 50 h |
+| 10 Couronne | 500 | 8 | $300 000 | 201 × 201 | 8 | 78 h |
 
 **Un invité ou un nouveau membre** profite du palier de l'île, mais doit avoir fini le tutoriel pour accéder à l'hôtel des ventes. Cela freine les doubles comptes.
 
@@ -789,6 +811,7 @@ Les jars tiers ne vont pas dans git : seulement leur nom, leur version et leur S
 | Version 4 du plan | **Validée** le 2026-12-18, décisions 20 à 26 comprises |
 | **Lot 1** | **Déployé** le 2026-12-18 (`lot1-iles-menus`, plugin `Glyphara 1.0.0`). **Validé en jeu** le 2026-12-19 : tableaux des îles alignés, arrivée et générateur bons |
 | **Lot 2** | **En jeu et validé** le 2026-12-19 d'après l'utilisateur (`lot2-generateur-wiki`, plugin `Glyphara 1.1.0`) : `/menus` sur deux colonnes, menu du générateur, `/wiki`, `/wiki fer`. Aucun journal de `deploy.sh` trouvé pour ce lot |
+| **Lot 3** | **Aperçus prêts** le 2026-12-19 (`apercus/lot3/`), à valider par l'utilisateur. Aucun code de plugin écrit |
 | Refus du pack MC GUI (étape 5 du Lot 0b) | **Vu en jeu par l'utilisateur le 2026-12-19** : `/menus` s'ouvre bien en coffre. Le message qui explique pourquoi arrive avec le Lot 2 |
 | Sauvegarde hors du disque | À livrer au Lot 6 : **pas de bêta sans elle** |
 
