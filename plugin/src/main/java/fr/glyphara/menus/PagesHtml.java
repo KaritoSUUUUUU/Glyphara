@@ -1,10 +1,36 @@
 package fr.glyphara.menus;
 
 import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+
+import fr.glyphara.noyau.Reglages;
+import fr.glyphara.wiki.Wiki;
 
 /** Dessine les menus en pages HTML pour MC GUI. Vue de 1024 x 576 ; couleurs et images viennent de design/interface/charte.py. */
 public final class PagesHtml {
     private PagesHtml() { }
+
+    /** Toutes nos pages, par nom. La sortie s'ajoute ici et nulle part ailleurs : aucune page ne peut l'oublier. */
+    public static Map<String, String> toutes(Reglages r, Wiki w) {
+        Map<String, String> pages = new TreeMap<>(PagesWiki.toutes(w));
+        pages.put(Menu.ACCUEIL, accueil(r.accueil()));
+        pages.put(Menu.TUTORIEL, tutoriel(r.tutoriel(), false));
+        pages.put(Menu.TUTORIEL + "-verifier", tutoriel(r.tutoriel(), true));
+        pages.put(Menu.REGLES, regles(r.regles()));
+        String sortie = sortie(r.accueil().mots());
+        pages.replaceAll((nom, page) -> page.replace("</body>", sortie + "</body>"));
+        return pages;
+    }
+
+    /**
+     * Echap ne previent pas le serveur : le bouton, sa touche et le rappel sont les seules sorties que le joueur peut deviner.
+     * MC GUI recoit des actions, pas des lettres : « q » est l'action jeter, donc A sur un clavier AZERTY. PagesMcgui.gauche s'occupe de l'autre Q.
+     */
+    private static String sortie(Map<String, String> mots) {
+        return "  <a class=\"quitter\" data-action=\"close\" data-key=\"q\">" + e(mots.get("fermer")) + "<span class=\"touche\">Q</span></a>\n  <p class=\"rappel\">"
+                + riche(mots.get("rappel")).replace("<code>", "<span class=\"touche\">").replace("</code>", "</span>") + "</p>\n";
+    }
 
     static String e(String t) {
         return t.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")
@@ -127,9 +153,9 @@ public final class PagesHtml {
 
     public static String regles(Menu m) {
         StringBuilder s = new StringBuilder(tete(m.titre(), """
-                .stele { left: 152px; top: 22px; width: 720px; height: 532px; padding: 24px 36px 22px; }
+                .stele { left: 152px; top: 34px; width: 720px; height: 508px; padding: 22px 36px 22px; }
                 header { display: flex; align-items: center; gap: 16px; padding-bottom: 14px; border-bottom: 4px solid var(--taille); box-shadow: 0 2px 0 var(--calcaire-clair); }
-                .regle { display: flex; gap: 16px; align-items: center; height: 60px; }
+                .regle { display: flex; gap: 16px; align-items: center; height: 56px; }
                 .regle .niche { font-style: normal; color: var(--jade-vif); width: 36px; height: 36px; }
                 .regle b { display: block; font-weight: 400; }
                 .regle span { color: var(--encre-douce); }

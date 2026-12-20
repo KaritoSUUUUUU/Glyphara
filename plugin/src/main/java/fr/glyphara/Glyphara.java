@@ -7,7 +7,6 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.time.ZoneId;
 import java.util.List;
-import java.util.Map;
 import java.util.logging.Level;
 
 import org.bukkit.Bukkit;
@@ -151,11 +150,8 @@ public final class Glyphara extends JavaPlugin implements Listener, PagesMcgui.E
     private void preparerWiki() {
         wiki = Wiki.faire(reglages, iles.generateur(), Glyphara::outil);
         if (!(pages instanceof PagesMcgui p)) return;
-        Map<String, String> m = new java.util.HashMap<>(PagesWiki.toutes(wiki));
-        m.putAll(Map.of(Menu.ACCUEIL, PagesHtml.accueil(reglages.accueil()), Menu.TUTORIEL, PagesHtml.tutoriel(reglages.tutoriel(), false),
-                Menu.TUTORIEL + "-verifier", PagesHtml.tutoriel(reglages.tutoriel(), true), Menu.REGLES, PagesHtml.regles(reglages.regles())));
         try {
-            p.ecrire(m, getFile());
+            p.ecrire(PagesHtml.toutes(reglages, wiki), getFile());
         } catch (IOException e) {
             getLogger().log(Level.SEVERE, "Pages impossibles a ecrire : menus en coffre", e);
             pages = Pages.AUCUNE;
