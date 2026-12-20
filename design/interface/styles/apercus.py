@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Apercus des trois styles de menus, dessines par le vrai moteur de MC GUI. Rien n'est integre au plugin.
+"""Apercus des styles de menus, dessines par le vrai moteur de MC GUI. Rien n'est integre au plugin.
 
-    python3 design/interface/styles/apercus.py [a|b|c ...]
+    python3 design/interface/styles/apercus.py [a|a2|a3|a4|b|c ...]
 """
 import importlib
 import shutil
@@ -11,9 +11,9 @@ from pathlib import Path
 
 from PIL import Image
 
-from commun import APERCUS, RACINE, monde, rendre
+from commun import APERCUS, ICI, RACINE, monde, rendre
 
-STYLES = {"a": "grimoire", "b": "cercle", "c": "monolithe"}
+STYLES = {"a": "grimoire", "a2": "nuit", "a3": "scelle", "a4": "carnet", "b": "cercle", "c": "monolithe"}
 
 
 def main(choix):
@@ -23,6 +23,8 @@ def main(choix):
         with tempfile.TemporaryDirectory() as t:
             t = Path(t)
             for f in (RACINE / "plugin/src/main/resources/pages").glob("o-*.png"):
+                shutil.copy(f, t)
+            for f in (ICI / "polices").glob("*.ttf"):
                 shutil.copy(f, t)
             for nom, im in s.images().items():
                 im.save(t / f"{nom}.png")
