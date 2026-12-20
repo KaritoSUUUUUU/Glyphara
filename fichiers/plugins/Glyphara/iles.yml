@@ -1,0 +1,26 @@
+# Les iles de depart, dans l'ordre du menu (3 exactement, le fond du menu a trois tableaux).
+# schema : fichier de plugins/SuperiorSkyblock2/schematics. coffre : position depuis le point d'arrivee (x, y, z).
+# Biomes : savane et foret sombre a la place de desert et champignon, qui priveraient l'ile de betail ou de monstres.
+coffre: [4, 0, 1]
+iles:
+  prairie:
+    nom: "Prairie"
+    texte: "Herbe, fleurs et un chêne. Le golem y dort sous la mousse."
+    schema: glyphara_prairie
+    biome: PLAINS
+    icone: GRASS_BLOCK
+    contenu: [LAVA_BUCKET 1, ICE 2, WHEAT_SEEDS 8, OAK_SAPLING 2, SUGAR_CANE 2, BREAD 8]
+  desert:
+    nom: "Désert"
+    texte: "Sable, cactus et un acacia. L'herbe se cache sous les dunes."
+    schema: glyphara_desert
+    biome: SAVANNA
+    icone: CACTUS
+    contenu: [LAVA_BUCKET 1, ICE 2, WHEAT_SEEDS 8, ACACIA_SAPLING 2, SUGAR_CANE 2, BREAD 8]
+  mycelium:
+    nom: "Mycélium"
+    texte: "Champignons, tuf et un bouleau. L'ombre y est plus longue."
+    schema: glyphara_mycelium
+    biome: DARK_FOREST
+    icone: RED_MUSHROOM
+    contenu: [LAVA_BUCKET 1, ICE 2, WHEAT_SEEDS 8, BIRCH_SAPLING 2, SUGAR_CANE 2, BREAD 8]
