@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Apercus des styles de menus, dessines par le vrai moteur de MC GUI. Rien n'est integre au plugin.
 
-    python3 design/interface/styles/apercus.py [a|a2|a3|a4|b|c ...]
+    python3 design/interface/styles/apercus.py [a|a2|a3|a4|b|c|d|e|f ...]
 """
 import importlib
 import shutil
@@ -13,7 +13,7 @@ from PIL import Image
 
 from commun import APERCUS, ICI, RACINE, monde, rendre
 
-STYLES = {"a": "grimoire", "a2": "nuit", "a3": "scelle", "a4": "carnet", "b": "cercle", "c": "monolithe"}
+STYLES = {"a": "grimoire", "a2": "nuit", "a3": "scelle", "a4": "carnet", "b": "cercle", "c": "monolithe", "d": "enchantement", "e": "progres", "f": "temple"}
 
 
 def main(choix):
