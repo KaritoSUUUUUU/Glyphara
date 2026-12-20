@@ -15,6 +15,8 @@ RACINE = Path(__file__).resolve().parent.parent
 VENTE = {"COBBLESTONE": .5, "COAL_ORE": 2, "COPPER_ORE": 2, "REDSTONE_ORE": 3, "LAPIS_ORE": 3, "IRON_ORE": 5, "GOLD_ORE": 8, "DIAMOND_ORE": 25, "EMERALD_ORE": 40}
 MINERAI = {"COAL_BLOCK": "COAL_ORE", "COPPER_BLOCK": "COPPER_ORE", "REDSTONE_BLOCK": "REDSTONE_ORE", "LAPIS_BLOCK": "LAPIS_ORE", "IRON_BLOCK": "IRON_ORE",
            "GOLD_BLOCK": "GOLD_ORE", "DIAMOND_BLOCK": "DIAMOND_ORE", "EMERALD_BLOCK": "EMERALD_ORE"}
+# objets donnes en moyenne par un minerai, sans Fortune : neuf objets font un bloc
+BUTIN = {"COPPER_ORE": 3.5, "REDSTONE_ORE": 4.5, "LAPIS_ORE": 6.5}
 PAR_HEURE, DEPART = 2000, 500
 
 
@@ -67,5 +69,5 @@ if __name__ == "__main__":
     print("\nPoints pour $1 de minerai vendu (doit rester voisin) :")
     v = r["familles"]["metaux"]["blocs"]
     for b, m in MINERAI.items():
-        print(f"  {b:15} {v[b] / (9 * VENTE[m]):.2f}")
+        print(f"  {b:15} {v[b] * BUTIN.get(m, 1) / (9 * VENTE[m]):.2f}")
     print(f"  {'COBBLESTONE':15} {r['familles']['pierre']['blocs']['COBBLESTONE'] / VENTE['COBBLESTONE']:.2f}")

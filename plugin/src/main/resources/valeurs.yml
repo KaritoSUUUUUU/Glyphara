@@ -6,6 +6,7 @@ points-par-niveau: 100
 seuils: [1000, 5000]
 
 # Repere : 1 point vaut environ $0,50 de vente, quel que soit le bloc. Personne ne gagne a empiler un seul minerai.
+# Un minerai de cuivre, de redstone ou de lapis donne plusieurs objets d'un coup : leurs blocs valent donc moins que celui de charbon.
 # Minerais bruts, dalles et blocs absents de cette liste : 0. Neuf blocs au plus par famille.
 familles:
   pierre:
@@ -27,7 +28,7 @@ familles:
     nom: "Métaux et gemmes"
     texte: "En blocs, posés sur ton île."
     icone: IRON_BLOCK
-    blocs: {COAL_BLOCK: 40, COPPER_BLOCK: 40, REDSTONE_BLOCK: 60, LAPIS_BLOCK: 60, IRON_BLOCK: 100, GOLD_BLOCK: 150, DIAMOND_BLOCK: 450, EMERALD_BLOCK: 700, NETHERITE_BLOCK: 4000}
+    blocs: {COAL_BLOCK: 40, COPPER_BLOCK: 12, REDSTONE_BLOCK: 14, LAPIS_BLOCK: 10, IRON_BLOCK: 100, GOLD_BLOCK: 150, DIAMOND_BLOCK: 450, EMERALD_BLOCK: 700, NETHERITE_BLOCK: 4000}
   machines:
     nom: "Machines"
     texte: "Utiles, et elles font monter ton île."
