@@ -1,0 +1,59 @@
+# Menu de creation d'ile de secours. Le plugin Glyphara ouvre le sien a la place ; celui-ci ne sert que si Glyphara est absent.
+# Les iles, elles, doivent rester declarees ici.
+title: '&8Choisis ton île'
+previous-menu: true
+
+pattern:
+  - '~ ~ ~ ~ ~ ~ ~ ~ ~'
+  - '~ ~ @ ~ ^ ~ $ ~ ~'
+  - '~ ~ ~ ~ ~ ~ ~ ~ ~'
+
+items:
+  '@':
+    schematic: 'glyphara_prairie'
+    biome: PLAINS
+    offset: true
+    spawn-offset: '0, 0, 0'
+    access:
+      type: GRASS_BLOCK
+      name: '&aPrairie'
+      lore:
+        - '&7Herbe, fleurs et un chêne.'
+    no-access:
+      type: GRASS_BLOCK
+      name: '&aPrairie'
+      lore:
+        - '&7Herbe, fleurs et un chêne.'
+  '^':
+    schematic: 'glyphara_desert'
+    biome: SAVANNA
+    offset: true
+    spawn-offset: '0, 0, 0'
+    access:
+      type: CACTUS
+      name: '&aDésert'
+      lore:
+        - '&7Sable, cactus et un acacia.'
+    no-access:
+      type: CACTUS
+      name: '&aDésert'
+      lore:
+        - '&7Sable, cactus et un acacia.'
+  '$':
+    schematic: 'glyphara_mycelium'
+    biome: DARK_FOREST
+    offset: true
+    spawn-offset: '0, 0, 0'
+    access:
+      type: RED_MUSHROOM
+      name: '&aMycélium'
+      lore:
+        - '&7Champignons, tuf et un bouleau.'
+    no-access:
+      type: RED_MUSHROOM
+      name: '&aMycélium'
+      lore:
+        - '&7Champignons, tuf et un bouleau.'
+  '~':
+    type: GRAY_STAINED_GLASS_PANE
+    name: '&f'
