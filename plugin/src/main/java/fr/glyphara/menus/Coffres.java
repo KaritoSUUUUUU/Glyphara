@@ -8,6 +8,7 @@ import java.util.function.BiConsumer;
 
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -30,6 +31,23 @@ public final class Coffres implements Listener {
         @Override
         public Inventory getInventory() {
             return vue;
+        }
+
+        /** @param action null pour un objet qui ne fait rien */
+        void poser(int ou, ItemStack objet, String action) {
+            vue.setItem(ou, objet);
+            if (action != null) actions.put(ou, action);
+        }
+
+        /** Derniere ligne d'un menu : retour a gauche, achat a droite. Avec un fond, les deux boutons y sont dessines et toutes leurs cases repondent. */
+        void pied(int debut, ItemStack retour, ItemStack achat, String action, boolean fond) {
+            if (!fond) {
+                poser(debut + 1, retour, "menus");
+                poser(debut + 5, achat, action);
+                return;
+            }
+            for (ItemStack o : List.of(retour, achat)) o.editMeta(m -> m.setItemModel(NamespacedKey.minecraft("air")));
+            for (int i = 0; i < 9; i++) poser(debut + i, i < 3 ? retour : achat, i < 3 ? "menus" : action);
         }
     }
 
@@ -58,11 +76,26 @@ public final class Coffres implements Listener {
         return r;
     }
 
-    public void ouvrir(Player p, Menu m) {
+    /** Cases des noeuds de l'arbre du menu principal, dessine dans un fond de cinq lignes : voir design/interface/fenetre.py. */
+    static List<Integer> arbre(int n) {
+        List<Integer> r = new ArrayList<>();
+        int branches = Fenetre.branches(n);
+        for (int b = 0; b < branches; b++) {
+            int ici = (n - r.size() + branches - b - 1) / (branches - b), ligne = branches == 1 ? 2 : branches == 2 ? 1 + 2 * b : 2 * b;
+            for (int k = 0; k < ici; k++) r.add(9 * ligne + 2 + 2 * k);
+        }
+        return r;
+    }
+
+    /** @param avecPack le joueur a nos images : le menu principal s'ouvre alors en arbre */
+    public void ouvrir(Player p, Menu m, boolean avecPack, java.util.logging.Logger log) {
         List<Entree> l = m.entrees().stream().filter(x -> x.visible("coffre")).toList();
-        List<Integer> cases = cases(l.size());
-        int lignes = cases.getLast() / 9 + 2;
-        Coffre c = creer(lignes, Component.text(m.titre(), Textes.ENCRE));
+        String fond = "glyphara_menus_" + l.size();
+        boolean arbre = m.id().equals(Menu.ACCUEIL) && avecPack && FondNexo.charge(fond, log);
+        List<Integer> cases = arbre ? arbre(l.size()) : cases(l.size());
+        int lignes = arbre ? 5 : cases.getLast() / 9 + 2;
+        Component nom = Component.text(m.titre(), Textes.ENCRE);
+        Coffre c = creer(lignes, arbre ? Component.text(FondNexo.balises(fond)).append(nom) : nom);
         for (int i = 0; i < l.size(); i++) {
             Entree x = l.get(i);
             String titre = m.id().equals(Menu.TUTORIEL) || m.id().equals(Menu.REGLES) ? (i + 1) + ". " + x.titre() : x.titre();
@@ -73,7 +106,7 @@ public final class Coffres implements Listener {
         switch (m.id()) {
             case Menu.REGLES -> bouton(c, pied, Material.LIME_DYE, m.mots().get("accepter"), "accepter");
             case Menu.TUTORIEL -> bouton(c, pied, Material.LIME_DYE, m.mots().get("fin"), "depart");
-            default -> bouton(c, pied, Material.BARRIER, m.mots().get("fermer"), "fermer");
+            default -> bouton(c, arbre ? pied - 4 : pied, Material.BARRIER, m.mots().get("fermer"), "fermer");
         }
         p.openInventory(c.vue);
     }
@@ -96,6 +129,18 @@ public final class Coffres implements Listener {
             m.addItemFlags(ItemFlag.values());
         });
         return i;
+    }
+
+    /** Une case de niveau. @param etat passe, actuel ou futur */
+    static ItemStack niveau(int n, String etat, String titre, String texte, boolean avecImages) {
+        ItemStack o = objet(etat.equals("passe") ? Material.GREEN_STAINED_GLASS_PANE : etat.equals("actuel") ? Material.LIME_STAINED_GLASS_PANE : Material.GRAY_STAINED_GLASS_PANE, titre, texte);
+        if (avecImages) modele(o, "menu/niveau_" + n + "_" + etat);
+        else o.setAmount(n);
+        return o;
+    }
+
+    private static void modele(ItemStack o, String nom) {
+        o.editMeta(m -> m.setItemModel(new NamespacedKey("glyphara", nom)));
     }
 
     /** Quantite affichee sur l'objet, jusqu'a 99. Le jeu n'ecrit rien pour 1. */

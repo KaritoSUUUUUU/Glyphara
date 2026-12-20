@@ -12,8 +12,11 @@ public interface Pages {
         return repli(p) == null;
     }
 
-    /** @return false si la page n'a pas pu s'ouvrir */
-    boolean ouvrir(Player p, String page);
+    /**
+     * @param valeurs ce que cette page affiche de personnel, par cle ; vide si elle est la meme pour tous
+     * @return pourquoi la page ne s'est pas ouverte, null si elle est ouverte
+     */
+    Repli ouvrir(Player p, String page, java.util.Map<String, String> valeurs);
 
     void fermer(Player p);
 
@@ -24,8 +27,8 @@ public interface Pages {
         }
 
         @Override
-        public boolean ouvrir(Player p, String page) {
-            return false;
+        public Repli ouvrir(Player p, String page, java.util.Map<String, String> valeurs) {
+            return Repli.SERVEUR;
         }
 
         @Override

@@ -4,7 +4,7 @@ main: fr.glyphara.Glyphara
 api-version: '1.21.11'
 description: Skyblock Glyphara. Menus vitrine affiches par MC GUI (https://github.com/resourcepack-ai/mcgui), plugin separe et non modifie.
 depend: [SuperiorSkyblock2]
-softdepend: [MCGUI, Nexo, LuckPerms]
+softdepend: [MCGUI, Nexo, LuckPerms, PlaceholderAPI]
 commands:
   menus:
     description: Ouvre le menu principal, ou choisit son affichage.
@@ -22,14 +22,24 @@ commands:
     description: Le wiki du serveur.
     usage: /wiki [mot|coffre]
     permission: glyphara.wiki
+  palier:
+    description: Le palier de ton île.
+    usage: /palier
+    permission: glyphara.palier
+  classement:
+    description: Les plus hautes îles.
+    usage: /classement
+    permission: glyphara.classement
   glyphara:
     description: Administration de Glyphara.
     usage: /glyphara <recharger|stats|compteurs> [joueur]
     permission: glyphara.admin
 permissions:
-  # Ouvertes a tous, sans etre op. Le groupe default de LuckPerms les recoit aussi (lp import glyphara-droits-lotN).
+  # Ouvertes a tous, sans etre op.
   glyphara.menus: { default: true }
   glyphara.tutoriel: { default: true }
   glyphara.regles: { default: true }
   glyphara.wiki: { default: true }
+  glyphara.palier: { default: true }
+  glyphara.classement: { default: true }
   glyphara.admin: { default: op }

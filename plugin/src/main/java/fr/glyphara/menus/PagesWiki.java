@@ -1,34 +1,49 @@
 package fr.glyphara.menus;
 
-import static fr.glyphara.menus.PagesHtml.*;
+import static fr.glyphara.menus.Fenetre.*;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 import fr.glyphara.noyau.Textes;
 import fr.glyphara.wiki.Fiche;
 import fr.glyphara.wiki.Wiki;
 
-/** Dessine le wiki en pages : accueil, une page par categorie, une page par fiche. */
+/**
+ * Dessine le wiki en pages : accueil en arbre, une page par categorie, une page par fiche. Les categories sont des onglets en haut de la fenetre,
+ * comme dans l'ecran des progres ; les fiches forment un arbre a gauche, celle choisie s'ouvre a droite.
+ */
 public final class PagesWiki {
-    private static final String CARTE = "background: var(--calcaire-clair); border: 2px solid var(--taille); box-shadow: inset -2px -2px 0 var(--calcaire-ombre); cursor: pointer;",
-            VOLET = """
-                .stele { left: 52px; top: 34px; width: 920px; height: 508px; display: flex; }
-                nav { width: 216px; flex: none; padding: 26px 0 0 28px; }
-                nav h1 { margin: 0 0 14px 4px; }
-                .rub { display: flex; align-items: center; gap: 12px; height: 48px; padding-left: 4px; cursor: pointer; }
-                .rub:hover { color: var(--jade); }
-                .rub .niche { width: 36px; height: 36px; }
-                .rub .niche img { width: 18px; height: 18px; }
-                .actif { color: #0F6A4B; }
-                nav .bouton { width: 172px; margin: 22px 0 0 4px; }
-                .volet { position: absolute; left: 252px; top: 26px; width: 632px; height: 446px; display: flex; flex-direction: column; }
-                .grille { display: flex; flex-wrap: wrap; gap: 12px; }
-                .carte { display: flex; align-items: center; gap: 12px; padding: 0 12px; %s }
-                .carte:hover { background: #EDE7D8; border-color: var(--jade); }
-                .carte .doux { display: block; }
-                .carte > img { width: 48px; height: 48px; image-rendering: auto; }
-                """.formatted(CARTE);
+    private static final String STYLE = """
+            .cat { position: absolute; top: 4px; width: 56px; height: 42px; background: #8E8E8E; border: 2px solid #000000; border-bottom: none; border-radius: 4px 4px 0 0; box-shadow: inset 2px 2px 0 #C6C6C6, inset -2px 0 0 #4A4A4A; }
+            .cat img { position: absolute; left: 10px; top: 4px; width: 32px; height: 32px; }
+            .cat:hover { background: #E4E4E4; }
+            .cat.ici { height: 48px; z-index: 2; background: #C6C6C6; box-shadow: inset 2px 2px 0 #FFFFFF, inset -2px 0 0 #555555; }
+            .n { display: block; }
+            .n .med { position: absolute; left: 36px; top: 0; }
+            .n .nom { position: absolute; left: 0; width: 124px; top: 54px; text-align: center; line-height: 18px; }
+            .n:hover .nom, .actif .nom { color: #FFD45A; }
+            .tete { display: flex; align-items: center; gap: 12px; height: 60px; padding: 0 14px 0 10px; border-bottom: 2px solid #000000; }
+            .tete .med { margin: -10px 0; }
+            .dedans { position: absolute; left: 16px; right: 16px; top: 70px; bottom: 12px; display: flex; flex-direction: column; }
+            .dedans p { margin-bottom: 8px; }
+            .scene { width: 338px; height: 220px; margin: 0 auto 6px; image-rendering: auto; }
+            .barres { display: flex; align-items: flex-end; justify-content: space-between; height: 116px; border-bottom: 2px solid #FFFFFF; }
+            .barres a { width: 50px; text-align: center; }
+            .barre { margin: 0 auto; width: 30px; background: #1F9E5A; border: 2px solid #000000; border-bottom: none; box-shadow: inset 6px 0 0 #7BF0A8, inset -4px 0 0 #0F5E34, inset 0 2px 0 #C9FFDD; }
+            .barres a:hover .barre { background: #D99A1C; box-shadow: inset 6px 0 0 #FFE58A, inset -4px 0 0 #7E4C08; }
+            .pieds { display: flex; justify-content: space-between; margin-bottom: 6px; }
+            .pieds span { width: 50px; text-align: center; color: #A8A8A8; }
+            .objets { display: flex; flex-wrap: wrap; justify-content: space-between; margin-bottom: 6px; }
+            .o { display: flex; align-items: center; gap: 8px; width: 206px; height: 34px; border-bottom: 2px solid #3C3C48; }
+            .un .o { width: 430px; }
+            .o img { flex: none; width: 32px; height: 32px; }
+            .o b { flex: 1; line-height: 16px; }
+            .o span { white-space: nowrap; }
+            a.o:hover b { color: #FFD45A; }
+            .liens { margin-top: auto; display: flex; justify-content: space-between; white-space: nowrap; }
+            """;
 
     private PagesWiki() { }
 
@@ -37,12 +52,13 @@ public final class PagesWiki {
         return cle.isEmpty() ? "wiki" : "wiki-" + cle;
     }
 
-    public static Map<String, String> toutes(Wiki w) {
+    /** @param menus texte de l'onglet qui ramene au menu principal */
+    public static Map<String, String> toutes(Wiki w, String menus) {
         Map<String, String> r = new LinkedHashMap<>();
-        r.put(nom(""), accueil(w));
+        r.put(nom(""), accueil(w, menus));
         for (Wiki.Categorie c : w.categories()) {
-            r.put(nom(c.cle()), categorie(w, c));
-            for (Fiche f : c.fiches()) r.put(nom(f.cle()), fiche(w, c, f));
+            r.put(nom(c.cle()), page(w, c, null, menus));
+            for (Fiche f : c.fiches()) r.put(nom(f.cle()), page(w, c, f, menus));
         }
         return r;
     }
@@ -51,116 +67,76 @@ public final class PagesWiki {
         return action("wiki:" + cle);
     }
 
-    private static String niche(String image) {
-        return "<span class=\"niche\">" + image("", image) + "</span>";
+    static String accueil(Wiki w, String menus) {
+        List<Noeud> l = w.categories().stream().map(c -> new Noeud(c.rubrique().nom(), c.rubrique().texte(), c.rubrique().icone(), "tache", "wiki:" + c.cle())).toList();
+        return new Fenetre(w.mot("titre"), riche(w.mot("chercher-texte")).replace("<code>", "<code style=\"color: #0B5C87;\">")).arbre("logo-wiki", "grand-knowledge_book", l).page(true, menus);
     }
 
-    static String accueil(Wiki w) {
-        StringBuilder s = new StringBuilder(tete(w.mot("titre"), """
-                .stele { left: 52px; top: 62px; width: 920px; height: 452px; padding: 24px 28px; }
-                %s.grille { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 18px; }
-                .carte { width: 276px; height: 136px; padding: 16px; %s }
-                .carte:hover { background: #EDE7D8; border-color: var(--jade); }
-                .haut { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
-                .haut .doux { display: block; }
-                .cherche, .cherche:hover { background: none; border-color: var(--calcaire-ombre); box-shadow: none; cursor: default; }
-                """.formatted(ENTETE, CARTE)));
-        s.append("  <div class=\"stele\">\n").append(entete("wiki", w.mot("titre"), Textes.remplir(w.mot("sous-titre"), "nombre", w.nombre()))).append("    <div class=\"grille\">\n");
-        for (Wiki.Categorie c : w.categories()) {
-            s.append("      <a class=\"carte\" ").append(vers(c.cle())).append("><div class=\"haut\">").append(niche("g-" + c.rubrique().glyphe() + "-jade")).append("<div>")
-                    .append(e(c.rubrique().nom())).append("<span class=\"doux\">").append(e(Textes.remplir(w.mot("nombre"), "nombre", c.fiches().size())))
-                    .append("</span></div></div><p>").append(e(c.rubrique().texte())).append("</p></a>\n");
+    /** Une categorie, avec une de ses fiches ouverte, ou son introduction. */
+    static String page(Wiki w, Wiki.Categorie c, Fiche ici, String menus) {
+        Fenetre f = new Fenetre(w.mot("titre") + ", " + c.rubrique().nom(), e(Textes.remplir(w.mot("nombre"), "nombre", c.fiches().size()))).css(STYLE);
+        int n = w.categories().size(), x = 190 + (626 - 62 * n) / 2;
+        for (Wiki.Categorie k : w.categories()) {
+            f.html("<a class=\"cat", k == c ? " ici" : "", "\" style=\"left: ", x + "px;\" ", vers(k.cle()), ">", objet(k.rubrique().icone(), 26), "</a>");
+            x += 62;
         }
-        s.append("      <div class=\"carte cherche\"><div class=\"haut\">").append(niche("g-chercher-craie")).append("<div>").append(e(w.mot("chercher"))).append("</div></div><p>")
-                .append(riche(w.mot("chercher-texte"))).append("</p></div>\n    </div>\n");
-        return fin(s);
-    }
-
-    private static void nav(StringBuilder s, Wiki w, Wiki.Categorie ici) {
-        s.append("  <div class=\"stele\">\n    <nav>\n      <h1>").append(e(w.mot("titre"))).append("</h1>\n");
-        for (Wiki.Categorie c : w.categories()) {
-            boolean la = c == ici;
-            s.append("      <a class=\"rub").append(la ? " actif" : "").append("\" ").append(vers(c.cle())).append(">").append(niche("g-" + c.rubrique().glyphe() + (la ? "-jade" : "-craie")))
-                    .append("<span>").append(e(c.rubrique().nom())).append("</span></a>\n");
+        int nf = c.fiches().size(), rangs = (nf + 2) / 3, pas = rangs > 3 ? 50 : 58, y0 = 66;
+        f.trait(37, 42, 37, y0 + pas * (rangs - 1), false);
+        for (int r = 0; r < rangs; r++) f.trait(37, y0 + pas * r, 70 + 62 * (Math.min(3, nf - 3 * r) - 1), y0 + pas * r, false);
+        for (int i = 0; i < nf; i++) {
+            Fiche k = c.fiches().get(i);
+            f.html("<a class=\"n", k == ici ? " actif" : "", "\" ", vers(k.cle()), " style=\"", a(70 + 62 * (i % 3) - 31, y0 + pas * (i / 3) - 13, 62, 46), "\">", cadre("tache", "gris", 26, signe(k, 26)),
+                    "<span class=\"nom\">", e(k.titre()), "</span></a>");
         }
-        s.append("      <a class=\"bouton\" ").append(vers("")).append(">").append(e(w.mot("accueil"))).append("</a>\n    </nav>\n    <section class=\"volet\">\n");
+        StringBuilder s = new StringBuilder();
+        if (ici == null) tete(s, objet(c.rubrique().icone(), 36), c.rubrique().nom()).append("<p>").append(e(c.rubrique().intro())).append("</p><p class=\"doux\">").append(e(w.mot("choisir"))).append("</p></div>");
+        else fiche(s, c, ici);
+        return f.html("<div class=\"panneau\" style=\"", a(240, 48, 233, 207), "\">", s.toString(), "</div>").page(true, menus);
     }
 
-    static String categorie(Wiki w, Wiki.Categorie c) {
-        int n = c.fiches().size();
-        // trois colonnes pour les noms courts, deux pour les autres : la place ne manque jamais avec 12 fiches au plus
-        boolean trois = c.fiches().stream().allMatch(f -> f.titre().length() <= 9 && f.court().length() <= 10);
-        int rangs = trois ? (n + 2) / 3 : (n + 1) / 2, h = Math.min(104, (370 - 12 * (rangs - 1)) / rangs);
-        StringBuilder s = new StringBuilder(tete(c.rubrique().nom(), VOLET + ".grille { margin-top: 18px; }\n.volet .carte { width: " + (trois ? 202 : 310) + "px; height: " + h + "px; }\n"));
-        nav(s, w, c);
-        s.append("      <h2>").append(e(c.rubrique().nom())).append("</h2>\n      <p class=\"doux\">").append(e(c.rubrique().intro())).append("</p>\n      <div class=\"grille\">\n");
-        for (Fiche f : c.fiches()) {
-            s.append("        <a class=\"carte\" ").append(vers(f.cle())).append(">").append(f.image().startsWith("g-") ? niche(f.image()) : image("", f.image()))
-                    .append("<div>").append(e(f.titre())).append("<span class=\"doux\">").append(e(f.court())).append("</span></div></a>\n");
-        }
-        return fin(s.append("      </div>\n    </section>\n"));
+    /** Numero pour les niveaux et les paliers, objet pour le reste. */
+    private static String signe(Fiche f, int cadre) {
+        return f.numero() > 0 ? numero(f.numero()) : objet(f.icone(), cadre);
     }
 
-    static String fiche(Wiki w, Wiki.Categorie c, Fiche f) {
-        StringBuilder s = new StringBuilder(tete(f.titre(), VOLET + """
-                .titre { display: flex; align-items: center; gap: 18px; }
-                .titre .niche { width: 76px; height: 76px; }
-                .titre .niche img { width: 54px; height: 54px; }
-                .titre .niche .objet { width: 56px; height: 56px; image-rendering: auto; }
-                .titre div { flex: 1; }
-                .scene { position: relative; flex: none; height: 246px; margin-bottom: 14px; background: #B9CFC9; box-shadow: inset 4px 4px 0 var(--taille), inset -4px -4px 0 var(--calcaire-clair); }
-                .scene img { position: absolute; left: 132px; top: 4px; width: 366px; height: 238px; image-rendering: auto; }
-                .detail { margin: 20px 0 10px; }
-                .barres { display: flex; gap: 8px; align-items: flex-end; height: 144px; border-bottom: 4px solid var(--taille); }
-                .col { width: 72px; text-align: center; cursor: pointer; }
-                .col:hover { color: #0F6A4B; }
-                .barre { background: var(--jade); box-shadow: inset 2px 2px 0 #45B68D, inset -2px 0 0 #0E5A41; }
-                .pieds { display: flex; gap: 8px; margin-top: 4px; }
-                .pieds span { width: 72px; text-align: center; color: var(--encre-douce); }
-                .volet .objets .carte { width: 202px; height: 56px; }
-                .volet .larges .carte { width: 310px; }
-                .volet .objets .carte img { width: 36px; height: 36px; }
-                .fixe, .fixe:hover { cursor: default; background: var(--calcaire-clair); border-color: var(--taille); }
-                .fait { margin-top: 14px; }
-                .bas { margin-top: auto; display: flex; gap: 12px; }
-                .bas .bouton { white-space: nowrap; }
-                .bas .fin { margin-left: auto; }
-                """));
-        nav(s, w, c);
-        if (!f.scene().isEmpty()) s.append("      <div class=\"scene\">").append(image("", "scene-" + f.scene())).append("</div>\n");
-        s.append("      <div class=\"titre\"><span class=\"niche\">").append(image(f.image().startsWith("o-") ? "objet" : "", f.image())).append("</span><div><h2>").append(e(f.titre()))
-                .append("</h2><p>").append(riche(f.texte())).append("</p></div></div>\n");
-        if (!f.detail().isEmpty()) s.append("      <p class=\"detail\">").append(e(f.detail())).append("</p>\n");
+    private static StringBuilder tete(StringBuilder s, String signe, String titre) {
+        return s.append("<div class=\"tete bleu\">").append(cadre("but", "or", 36, signe)).append("<h1").append(titre.length() > 13 ? " class=\"long\"" : "").append(">").append(e(titre)).append("</h1></div><div class=\"dedans\">");
+    }
+
+    private static void fiche(StringBuilder s, Wiki.Categorie c, Fiche f) {
+        tete(s, signe(f, 36), f.titre());
+        if (!f.scene().isEmpty()) s.append(image("scene", "scene-" + f.scene()));
+        s.append("<p>").append(riche(f.texte())).append("</p>");
+        if (!f.detail().isEmpty()) s.append("<p class=\"vert\">").append(e(f.detail())).append("</p>");
         if (!f.barres().isEmpty()) barres(s, f);
         if (!f.objets().isEmpty()) {
-            boolean trois = f.objets().size() > 6 || f.objets().stream().allMatch(o -> o.nom().length() <= 11);
-            s.append("      <div class=\"grille objets").append(trois ? "" : " larges").append("\">\n");
+            s.append("<div class=\"objets").append(f.objets().size() <= 5 ? " un" : "").append("\">");
             for (Fiche.Objet o : f.objets()) {
-                s.append(o.lien().isEmpty() ? "        <div class=\"carte fixe\">" : "        <a class=\"carte\" " + vers(o.lien()) + ">").append(image("", Wiki.image(o.matiere())))
-                        .append("<div>").append(e(o.nom())).append("<span class=\"doux\">").append(e(o.valeur())).append("</span></div>").append(o.lien().isEmpty() ? "</div>\n" : "</a>\n");
+                boolean lien = !o.lien().isEmpty();
+                s.append(lien ? "<a class=\"o\" " + vers(o.lien()) + ">" : "<div class=\"o\">").append(objet(o.matiere(), 26)).append("<b>").append(e(o.nom())).append("</b><span class=\"vert\">").append(e(o.valeur()))
+                        .append("</span>").append(lien ? "</a>" : "</div>");
             }
-            s.append("      </div>\n");
+            s.append("</div>");
         }
-        for (String x : f.faits()) s.append("      <p class=\"fait\">").append(riche(x)).append("</p>\n");
-        s.append("      <div class=\"bas\"><a class=\"bouton\" ").append(vers(c.cle())).append(">").append(e(c.rubrique().toutes())).append("</a>");
+        for (String x : f.faits()) s.append("<p>").append(riche(x)).append("</p>");
+        s.append("<div class=\"liens\">");
         if (c.fiches().size() > 1) {
             Fiche avant = Wiki.voisine(c, f, -1), apres = Wiki.voisine(c, f, 1);
-            boolean noms = c.rubrique().toutes().length() + avant.titre().length() + apres.titre().length() <= 37;      // sinon les trois boutons debordent
-            s.append("<a class=\"bouton fin\" ").append(vers(avant.cle())).append(">←").append(noms ? " " + e(avant.titre()) : "").append("</a><a class=\"bouton\" ").append(vers(apres.cle()))
-                    .append(">").append(noms ? e(apres.titre()) + " " : "").append("→</a>");
+            s.append("<a class=\"lien\" ").append(vers(avant.cle())).append(">← ").append(e(avant.titre())).append("</a><a class=\"lien\" ").append(vers(apres.cle())).append(">").append(e(apres.titre())).append(" →</a>");
         }
-        return fin(s.append("</div>\n    </section>\n"));
+        s.append("</div></div>");
     }
 
     private static void barres(StringBuilder s, Fiche f) {
         int haut = Math.max(1, f.barres().stream().mapToInt(Fiche.Barre::valeur).max().orElse(1));
-        s.append("      <div class=\"barres\">");
+        s.append("<div class=\"barres\">");
         for (Fiche.Barre b : f.barres()) {
-            s.append("<a class=\"col\" ").append(vers(b.lien())).append(">").append(b.valeur() == 0 ? "<span class=\"doux\">0\u00a0%</span>" : b.valeur() + "\u00a0%")
-                    .append("<div class=\"barre\" style=\"height: ").append(Math.round(112f * b.valeur() / haut)).append("px\"></div></a>");
+            s.append("<a ").append(vers(b.lien())).append(">").append(b.valeur() == 0 ? "<span class=\"doux\">0\u00a0%</span>" : b.valeur() + "\u00a0%");
+            if (b.valeur() > 0) s.append("<div class=\"barre\" style=\"height: ").append(Math.max(6, Math.round(90f * b.valeur() / haut))).append("px\"></div>");
+            s.append("</a>");
         }
-        s.append("</div>\n      <div class=\"pieds\">");
+        s.append("</div><div class=\"pieds\">");
         for (Fiche.Barre b : f.barres()) s.append("<span>").append(e(b.nom())).append("</span>");
-        s.append("</div>\n");
+        s.append("</div>");
     }
 }

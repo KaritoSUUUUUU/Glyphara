@@ -1,0 +1,21 @@
+# Genere par design/interface/fenetre.py. Fond du menu principal en coffre. Le nombre est celui des entrees de textes/menus.yml.
+glyphara_menus_8_0:
+  texture: glyphara:gui/menus_8_0
+  font: glyphara:gui
+  ascent: 13
+  height: 102
+glyphara_menus_8_1:
+  texture: glyphara:gui/menus_8_1
+  font: glyphara:gui
+  ascent: 13
+  height: 102
+glyphara_menus_8_2:
+  texture: glyphara:gui/menus_8_2
+  font: glyphara:gui
+  ascent: -89
+  height: 102
+glyphara_menus_8_3:
+  texture: glyphara:gui/menus_8_3
+  font: glyphara:gui
+  ascent: -89
+  height: 102

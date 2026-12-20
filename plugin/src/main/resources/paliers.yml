@@ -1,0 +1,21 @@
+# Les 10 paliers d'ile, dans l'ordre. /glyphara recharger les relit.
+# niveau : niveau d'ile demande (valeurs.yml). generateur : niveau de generateur demande.
+# prix : seulement quand aucun nouveau generateur n'accompagne le palier, pour ne pas payer deux fois.
+# rayon : 25 donne une ile de 51 x 51 blocs, 100 au plus. membres : 8 au plus.
+# Le palier n autorise l'achat du generateur n + 1.
+# Temps de jeu estime de chaque palier : python3 outils/simulation_paliers.py
+paliers:
+  - {nom: "Éclat",      niveau: 0,   generateur: 1, prix: 0,      rayon: 25,  membres: 4}
+  - {nom: "Fragment",   niveau: 5,   generateur: 2, prix: 0,      rayon: 30,  membres: 4}
+  - {nom: "Îlot",       niveau: 12,  generateur: 3, prix: 0,      rayon: 35,  membres: 5}
+  - {nom: "Veilleur",   niveau: 25,  generateur: 4, prix: 0,      rayon: 40,  membres: 5}
+  - {nom: "Autel",      niveau: 45,  generateur: 5, prix: 0,      rayon: 50,  membres: 6}
+  - {nom: "Sanctuaire", niveau: 80,  generateur: 6, prix: 0,      rayon: 60,  membres: 6}
+  - {nom: "Bastion",    niveau: 130, generateur: 7, prix: 0,      rayon: 70,  membres: 7}
+  - {nom: "Citadelle",  niveau: 200, generateur: 8, prix: 0,      rayon: 80,  membres: 7}
+  - {nom: "Arche",      niveau: 320, generateur: 8, prix: 150000, rayon: 90,  membres: 8}
+  - {nom: "Couronne",   niveau: 500, generateur: 8, prix: 300000, rayon: 100, membres: 8}
+
+classement:
+  # Les niveaux de toutes les iles sont relus a ce rythme.
+  minutes: 5

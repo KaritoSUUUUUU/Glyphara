@@ -1,23 +1,38 @@
 package fr.glyphara.menus;
 
+import static fr.glyphara.menus.Fenetre.*;
+
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 
+import org.bukkit.Material;
+
+import fr.glyphara.iles.Generateur;
 import fr.glyphara.noyau.Reglages;
+import fr.glyphara.noyau.Textes;
+import fr.glyphara.paliers.Paliers.Rang;
+import fr.glyphara.paliers.ReglagesPaliers;
+import fr.glyphara.paliers.ReglagesPaliers.Palier;
+import fr.glyphara.wiki.ReglagesWiki.Minerai;
 import fr.glyphara.wiki.Wiki;
 
-/** Dessine les menus en pages HTML pour MC GUI. Vue de 1024 x 576 ; couleurs et images viennent de design/interface/charte.py. */
+/** Dessine les menus en pages HTML pour MC GUI. Les mots sont dans les YAML, le dessin dans Fenetre, les chiffres du joueur dans Valeurs. */
 public final class PagesHtml {
     private PagesHtml() { }
 
     /** Toutes nos pages, par nom. La sortie s'ajoute ici et nulle part ailleurs : aucune page ne peut l'oublier. */
-    public static Map<String, String> toutes(Reglages r, Wiki w) {
-        Map<String, String> pages = new TreeMap<>(PagesWiki.toutes(w));
+    public static Map<String, String> toutes(Reglages r, Wiki w, Generateur g) {
+        String menus = r.accueil().mots().get("revenir");
+        Map<String, String> pages = new TreeMap<>(PagesWiki.toutes(w, menus));
         pages.put(Menu.ACCUEIL, accueil(r.accueil()));
-        pages.put(Menu.TUTORIEL, tutoriel(r.tutoriel(), false));
-        pages.put(Menu.TUTORIEL + "-verifier", tutoriel(r.tutoriel(), true));
+        pages.put(Menu.TUTORIEL, tutoriel(r.tutoriel(), false, menus));
+        pages.put(Menu.TUTORIEL + "-verifier", tutoriel(r.tutoriel(), true, menus));
         pages.put(Menu.REGLES, regles(r.regles()));
+        for (Generateur.Niveau n : g.niveaux()) pages.put("generateur-" + n.numero(), generateur(g, n.numero(), r.wiki().minerais(), r.generateur(), menus));
+        for (Palier p : r.paliers().paliers()) pages.put("palier-" + p.numero(), palier(r, p, menus));
+        pages.put("classement", classement(r.classement(), menus));
         String sortie = sortie(r.accueil().mots());
         pages.replaceAll((nom, page) -> page.replace("</body>", sortie + "</body>"));
         return pages;
@@ -28,156 +43,212 @@ public final class PagesHtml {
      * MC GUI recoit des actions, pas des lettres : « q » est l'action jeter, donc A sur un clavier AZERTY. PagesMcgui.gauche s'occupe de l'autre Q.
      */
     private static String sortie(Map<String, String> mots) {
-        return "  <a class=\"quitter\" data-action=\"close\" data-key=\"q\">" + e(mots.get("fermer")) + "<span class=\"touche\">Q</span></a>\n  <p class=\"rappel\">"
+        return "<a class=\"onglet quitter\" data-action=\"close\" data-key=\"q\">" + e(mots.get("fermer")) + "<span class=\"touche\">Q</span></a>\n<p class=\"rappel\">"
                 + riche(mots.get("rappel")).replace("<code>", "<span class=\"touche\">").replace("</code>", "</span>") + "</p>\n";
     }
 
-    static String e(String t) {
-        return t.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")
-                // MC GUI remplace {..} et %..% par les valeurs du joueur : nos textes n'en contiennent pas
-                .replace("{", "&#123;").replace(" :", "\u00a0:").replace(" !", "\u00a0!").replace(" ?", "\u00a0?").replace(" %", "\u00a0%");
-    }
-
-    /** `commande` devient une plaque. */
-    static String riche(String t) {
-        String[] m = e(t).split("`", -1);
-        StringBuilder s = new StringBuilder();
-        for (int i = 0; i < m.length; i++) s.append(i % 2 == 0 ? m[i] : "<code>" + m[i] + "</code>");
-        return s.toString();
-    }
-
-    static String tete(String titre, String style) {
-        return """
-                <!doctype html>
-                <html lang="fr">
-                <head>
-                <meta charset="utf-8">
-                <title>%s</title>
-                <!-- Ecrit par le plugin Glyphara a partir de plugins/Glyphara/textes : toute modification ici sera perdue. -->
-                <meta name="ui:overlay" content="rgba(20, 22, 18, 0.45)">
-                <meta name="ui:open-sound" content="block.stone.place 0.7 0.7">
-                <link rel="stylesheet" href="style.css">
-                <style>
-                %s</style>
-                </head>
-                <body>
-                """.formatted(e(titre), style);
-    }
-
-    static String action(String nom) {
-        return "data-event=\"glyphara\" data-faire=\"" + nom + "\"";
-    }
-
-    static String image(String classe, String fichier) {
-        return "<img class=\"" + classe + "\" src=\"" + fichier + ".png\" alt=\"\">";
-    }
-
-    static final String ENTETE = "header { display: flex; align-items: center; gap: 16px; padding-bottom: 14px; border-bottom: 4px solid var(--taille); box-shadow: 0 2px 0 var(--calcaire-clair); }\n";
-
-    static String entete(String glyphe, String titre, String sousTitre) {
-        return "    <header><span class=\"niche\">" + image("", "g-" + glyphe + "-jade") + "</span><div><h1>" + e(titre) + "</h1><p class=\"doux\">" + e(sousTitre) + "</p></div></header>\n";
-    }
-
-    static String fin(StringBuilder s) {
-        return s.append("    ").append(image("mousse-b", "mousse-bas")).append("\n  </div>\n</body>\n</html>\n").toString();
-    }
-
-    /** Deux colonnes, 8 entrees au plus. */
     public static String accueil(Menu m) {
-        List<Entree> l = m.entrees().stream().filter(x -> x.visible("page")).toList();
-        int h = 144 + 80 * ((l.size() + 1) / 2);
-        StringBuilder s = new StringBuilder(tete(m.titre(), """
-                .stele { left: 52px; top: %dpx; width: 920px; height: %dpx; padding: 24px 28px; }
-                %s.grille { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 14px; }
-                .choix { display: flex; align-items: center; gap: 16px; width: 422px; height: 68px; padding: 0 12px; cursor: pointer;
-                  background: var(--calcaire-clair); border: 2px solid var(--taille); box-shadow: inset -2px -2px 0 var(--calcaire-ombre); }
-                .choix:hover { background: #EDE7D8; border-color: var(--jade); }
-                .choix div { flex: 1; }
-                .choix .doux { display: block; }
-                """.formatted((576 - h) / 2, h, ENTETE)));
-        s.append("  <div class=\"stele\">\n").append(entete("glyphara", m.titre(), m.sousTitre())).append("    <div class=\"grille\">\n");
-        for (Entree x : l) {
-            s.append("      <a class=\"choix\" ").append(action(x.action())).append("><span class=\"niche\">").append(image("", "g-" + x.glyphe() + "-jade"))
-                    .append("</span><div>").append(e(x.titre())).append("<span class=\"doux\">").append(e(x.texte())).append("</span></div></a>\n");
-        }
-        return fin(s.append("    </div>\n"));
+        return new Fenetre(m.titre(), e(m.sousTitre())).arbre("logo", "rune",
+                m.entrees().stream().filter(x -> x.visible("page")).map(x -> new Noeud(x.titre(), x.texte(), x.icone(), x.cadre(), x.action())).toList()).page(false, "");
     }
 
-    /** @param verifier montre « Je vois bien cette page » sur la premiere etape */
-    public static String tutoriel(Menu m, boolean verifier) {
+    /** Les etapes en chaine, celle choisie ouverte dessous. @param verifier montre « Je vois bien cette page » sur la premiere */
+    public static String tutoriel(Menu m, boolean verifier, String menus) {
         List<Entree> l = m.entrees();
-        int n = l.size();
-        StringBuilder style = new StringBuilder("""
-                .stele { left: 52px; top: 34px; width: 920px; height: 508px; display: flex; }
-                nav { width: 296px; flex: none; padding: 26px 0 0 28px; }
-                nav h1 { margin-left: 4px; }
-                nav p { margin: 2px 0 14px 4px; }
-                .etape { position: relative; display: flex; align-items: center; gap: 12px; height: 46px; padding-left: 4px; cursor: pointer; }
-                .etape .niche { width: 36px; height: 36px; }
-                .etape .niche img { width: 18px; height: 18px; }
-                .etape::before { content: ""; position: absolute; left: 20px; top: 41px; width: 4px; height: 10px; background: var(--taille); }
-                .etape:last-child::before { display: none; }
-                .etape:hover { color: var(--jade); }
-                .etape .jade { display: none; }
-                .volet { display: none; position: absolute; left: 332px; top: 26px; width: 556px; height: 446px; flex-direction: column; }
-                .scene { position: relative; height: 270px; background: #B9CFC9; box-shadow: inset 4px 4px 0 var(--taille), inset -4px -4px 0 var(--calcaire-clair); }
-                .scene img { position: absolute; left: 74px; top: 7px; width: 400px; height: 260px; image-rendering: auto; }
-                .volet h2 { margin-top: 16px; }
-                .volet p { margin-top: 6px; }
-                .bas { margin-top: auto; display: flex; gap: 12px; justify-content: flex-end; }
+        int n = l.size(), pas = Math.min(55, 400 / Math.max(1, n - 1)), x0 = 256 - pas * (n - 1) / 2;
+        Fenetre f = new Fenetre(m.titre(), e(m.sousTitre())).css("""
+                .volet { display: none; }
+                .scene { position: absolute; left: 16px; top: 10px; width: 400px; height: 260px; }
+                .suite { position: absolute; left: 436px; right: 18px; top: 54px; bottom: 16px; display: flex; flex-direction: column; }
+                .suite .bas { margin-top: auto; display: flex; justify-content: flex-end; gap: 12px; }
                 """);
         for (int i = 1; i <= n; i++) {
-            style.append("#e%1$d:checked ~ .stele .v%1$d { display: flex; } #e%1$d:checked ~ .stele .n%1$d .jade { display: block; } #e%1$d:checked ~ .stele .n%1$d .eteint { display: none; } #e%1$d:checked ~ .stele .n%1$d { color: #0F6A4B; }\n".formatted(i));
+            f.avant("<input type=\"radio\" name=\"etape\" id=\"e" + i + (i == 1 ? "\" checked>\n" : "\">\n"));
+            f.css("#e%1$d:checked ~ .v%1$d { display: block; } #e%1$d:checked ~ .n%1$d .vise { opacity: 1; }\n".formatted(i));
         }
-        StringBuilder s = new StringBuilder(tete(m.titre(), style.toString()));
-        for (int i = 1; i <= n; i++) s.append("  <input type=\"radio\" name=\"etape\" id=\"e").append(i).append(i == 1 ? "\" checked>\n" : "\">\n");
-        s.append("  <div class=\"stele\">\n    <nav>\n      <h1>").append(e(m.titre())).append("</h1>\n      <p class=\"doux\">").append(e(m.sousTitre())).append("</p>\n");
+        f.trait(x0, 64, x0 + pas * (n - 1), 64, false);
         for (int i = 1; i <= n; i++) {
             Entree x = l.get(i - 1);
-            s.append("      <label class=\"etape n").append(i).append("\" for=\"e").append(i).append("\" data-key=\"").append(i).append("\"><span class=\"niche\">")
-                    .append(image("eteint", "g-" + x.glyphe() + "-craie")).append(image("jade", "g-" + x.glyphe() + "-jade")).append("</span><span>")
-                    .append(e(x.court())).append("</span></label>\n");
+            f.html("<label class=\"n", "" + i, "\" for=\"e", "" + i, "\" data-key=\"", "" + i, "\" style=\"", a(x0 + pas * (i - 1) - 18, 46, 36, 36), "\">", cadre("tache", "gris", 36, objet(x.icone(), 36)), "</label>");
         }
-        s.append("    </nav>\n");
         for (int i = 1; i <= n; i++) {
             Entree x = l.get(i - 1);
-            s.append("    <section class=\"volet v").append(i).append("\">\n      <div class=\"scene\">").append(image("", "scene-" + x.scene())).append("</div>\n      <h2>")
-                    .append(e(x.titre())).append("</h2>\n      <p>").append(riche(x.texte())).append("</p>\n      <div class=\"bas\">");
-            if (i == 1 && verifier) s.append("<a class=\"bouton principal\" ").append(action("page-vue")).append(">").append(e(m.mots().get("page-vue"))).append("</a>");
-            if (i < n) s.append("<label class=\"bouton\" for=\"e").append(i + 1).append("\">").append(e(m.mots().get("suivant"))).append("</label>");
-            else s.append("<a class=\"bouton principal\" ").append(action("depart")).append(">").append(e(m.mots().get("fin"))).append("</a>");
-            s.append("</div>\n    </section>\n");
+            StringBuilder bas = new StringBuilder();
+            if (i == 1 && verifier) bas.append("<a class=\"bouton principal\" ").append(action("page-vue")).append(">").append(e(m.mots().get("page-vue"))).append("</a>");
+            if (i < n) bas.append("<label class=\"bouton\" for=\"e").append(i + 1).append("\">").append(e(m.mots().get("suivant"))).append("</label>");
+            else bas.append("<a class=\"bouton principal\" ").append(action("depart")).append(">").append(e(m.mots().get("fin"))).append("</a>");
+            f.html("<div class=\"panneau volet v", "" + i, "\" style=\"", a(40, 92, 432, 163), "\"><div class=\"bandeau bleu\">", i + ". " + e(x.titre()), "</div><div class=\"scene\">", "<img style=\"width: 400px; height: 260px; position: absolute; left: 0; top: 34px; image-rendering: auto;\" src=\"scene-" + x.scene() + ".png\" alt=\"\">",
+                    "</div><div class=\"suite\"><p>", riche(x.texte()), "</p><div class=\"bas\">", bas.toString(), "</div></div></div>");
         }
-        return s.append("    ").append(image("mousse-h", "mousse-haut")).append(image("mousse-b", "mousse-bas")).append("\n  </div>\n</body>\n</html>\n").toString();
+        return f.page(true, menus);
     }
 
+    /** Deux colonnes de trois regles, puis l'accord. Sans onglet « Menus » : a la premiere connexion, cette page vient avant tout. */
     public static String regles(Menu m) {
-        StringBuilder s = new StringBuilder(tete(m.titre(), """
-                .stele { left: 152px; top: 34px; width: 720px; height: 508px; padding: 22px 36px 22px; }
-                header { display: flex; align-items: center; gap: 16px; padding-bottom: 14px; border-bottom: 4px solid var(--taille); box-shadow: 0 2px 0 var(--calcaire-clair); }
-                .regle { display: flex; gap: 16px; align-items: center; height: 56px; }
-                .regle .niche { font-style: normal; color: var(--jade-vif); width: 36px; height: 36px; }
-                .regle b { display: block; font-weight: 400; }
-                .regle span { color: var(--encre-douce); }
-                .liste { margin-top: 8px; }
-                .accord { position: absolute; left: 36px; right: 36px; bottom: 24px; display: flex; align-items: center; justify-content: space-between; }
-                .coche { display: flex; align-items: center; gap: 12px; cursor: pointer; height: 44px; }
-                .coche i { width: 28px; height: 28px; display: grid; place-items: center; background: var(--basalte); box-shadow: inset 4px 4px 0 #1F1C17, inset -2px -2px 0 var(--basalte-clair); }
-                .coche i img { display: none; width: 18px; height: 18px; }
-                .coche:hover { color: #0F6A4B; }
+        Fenetre f = new Fenetre(m.titre(), "").css("""
+                .regle { display: flex; gap: 14px; align-items: flex-start; }
+                .regle div { flex: 1; padding-top: 4px; }
+                .regle b { display: block; margin-bottom: 2px; }
+                .coche { display: flex; align-items: center; gap: 12px; cursor: pointer; }
+                .coche i { position: relative; width: 32px; height: 32px; background: #14141A; border: 2px solid #000000; box-shadow: inset 2px 2px 0 #373737, inset -2px -2px 0 #8B8B8B; }
+                .coche i img { display: none; position: absolute; left: 4px; top: 4px; width: 20px; height: 20px; }
+                .coche:hover { color: #7BF0A8; }
                 .oui { display: none; }
-                #lu:checked ~ .stele .coche i img, #lu:checked ~ .stele .oui { display: flex; }
-                #lu:checked ~ .stele .non { display: none; }
-                """));
-        s.append("  <input type=\"checkbox\" id=\"lu\">\n  <div class=\"stele\">\n    <header><span class=\"niche\">").append(image("", "g-regle-jade"))
-                .append("</span><div><h1>").append(e(m.titre())).append("</h1></div></header>\n    <div class=\"liste\">\n");
+                .eteint { color: #8B8B8B; cursor: default; }
+                .eteint:hover { background: #6E6E6E; }
+                #lu:checked ~ .accord .coche i img, #lu:checked ~ .accord .oui { display: flex; }
+                #lu:checked ~ .accord .non { display: none; }
+                .accord { display: flex; align-items: center; justify-content: space-between; }
+                """).avant("<input type=\"checkbox\" id=\"lu\">\n");
         int i = 0;
+        f.trait(61, 50, 277, 50, false);
+        for (int c = 0; c < 2; c++) f.trait(61 + 216 * c, 50, 61 + 216 * c, 70 + 50 * ((m.entrees().size() - c - 1) / 2), false);
         for (Entree x : m.entrees()) {
-            s.append("      <div class=\"regle\"><i class=\"niche\">").append(++i).append("</i><div><b>").append(e(x.titre())).append("</b><span>").append(e(x.texte())).append("</span></div></div>\n");
+            f.html("<div class=\"regle\" style=\"", a(48 + 216 * (i % 2), 57 + 50 * (i / 2), 206, 44), "\">", cadre("tache", "gris", 26, objet(x.icone(), 26)), "<div><b>", e(x.titre()), "</b><span class=\"doux\">", e(x.texte()), "</span></div></div>");
+            i++;
         }
         String accepter = e(m.mots().get("accepter"));
-        return s.append("    </div>\n    <div class=\"accord\"><label class=\"coche\" for=\"lu\"><i>").append(image("", "g-valide-jade")).append("</i>").append(e(m.mots().get("coche")))
-                .append("</label><span class=\"bouton eteint non\">").append(accepter).append("</span><a class=\"bouton principal oui\" ").append(action("accepter")).append(">").append(accepter)
-                .append("</a></div>\n    ").append(image("mousse-b", "mousse-bas")).append("\n  </div>\n</body>\n</html>\n").toString();
+        return f.html("<div class=\"accord\" style=\"", a(48, 226, 416, 24), "\"><label class=\"coche\" for=\"lu\"><i>", image("", "coche"), "</i>", e(m.mots().get("coche")),
+                "</label><span class=\"bouton eteint non\">", accepter, "</span><a class=\"bouton principal oui\" ", action("accepter"), ">", accepter, "</a></div>").page(false, "");
+    }
+
+    // ------------------------------------------------------------------------------------------ generateur
+    private static final String LIGNES = """
+            .l { display: flex; align-items: center; gap: 12px; height: 38px; margin: 0 14px; border-bottom: 2px solid #3C3C48; }
+            .l img { flex: none; width: 32px; height: 32px; }
+            .l b { flex: 1; }
+            .lueur { image-rendering: pixelated; }
+            .pied { position: absolute; left: 14px; right: 14px; bottom: 12px; }
+            .paire { display: flex; justify-content: space-between; height: 22px; }
+            .pied .bouton { margin-top: 8px; }
+            """;
+
+    static String generateur(Generateur g, int niveau, Map<Material, Minerai> minerais, Map<String, String> mots, String menus) {
+        Generateur.Niveau ici = g.niveau(niveau), suivant = g.niveau(niveau + 1);
+        int n = g.niveaux().size();
+        int[] x = new int[n];
+        for (int i = 0; i < n; i++) x[i] = 64 + i * 385 / Math.max(1, n - 1);
+        Fenetre f = new Fenetre(mots.get("page"), e(Textes.remplir(mots.get("page-niveau"), "niveau", niveau, "dernier", n))).css(LIGNES);
+        if (suivant != null) f.trait(x[niveau], 64, x[niveau], 92, false);
+        f.trait(x[niveau - 1], 64, x[niveau - 1], 86, true).trait(134, 86, x[niveau - 1], 86, true).trait(134, 86, 134, 92, true);
+        f.chaine(x, 64, niveau, i -> "wiki:niveau-" + i);
+        StringBuilder a = new StringBuilder(), b = new StringBuilder();
+        minerais.forEach((m, o) -> {
+            int t = ici.taux(m), s = suivant == null ? 0 : suivant.taux(m);
+            if (t > 0) a.append("<div class=\"l\">").append(objet(m, 26)).append("<b>").append(e(o.nom())).append("</b>").append(t).append("</div>");
+            if (s > t) b.append("<div class=\"l\">").append(objet(m, 26)).append("<b>").append(e(o.nom())).append(t == 0 ? " <span class=\"or\">" + e(mots.get("page-nouveau")) + "</span>" : "").append("</b>")
+                    .append(t == 0 ? "" : "<span class=\"doux\">" + t + " →</span>").append("<span class=\"vert\">").append(s).append("</span></div>");
+        });
+        long hausses = suivant == null ? 0 : minerais.keySet().stream().filter(m -> suivant.taux(m) > ici.taux(m)).count();
+        f.css(".serre .l { height: " + Math.min(38, 282 / Math.max(1, minerais.size())) + "px; } .hausses .l { height: " + Math.min(34, 168 / Math.max(1, hausses)) + "px; }\n");
+        f.panneau(40, 92, 188, 163, "dore", e(mots.get("page-maintenant")), "<div class=\"serre\">" + a + "</div>");
+        if (suivant == null) return f.panneau(240, 92, 233, 163, "bleu", e(mots.get("maximum")), "<p style=\"padding: 14px;\">" + e(mots.get("page-dernier")) + "</p>").page(true, menus);
+        return f.panneau(240, 92, 233, 163, "bleu", e(Textes.remplir(mots.get("page-ensuite"), "niveau", niveau + 1)), "<div class=\"hausses\">" + b + "</div><div class=\"pied\"><div class=\"paire\"><span>"
+                + e(mots.get("page-prix")) + "</span><span class=\"or\">" + e(Textes.argent(ici.prixSuivant())) + "</span></div><div class=\"paire doux\"><span>" + e(mots.get("page-argent")) + "</span><span>" + v("argent")
+                + "</span></div><a class=\"bouton " + v("etat") + "\" " + action("ameliorer:" + niveau) + ">" + v("bouton") + "</a></div>").page(true, menus);
+    }
+
+    // ------------------------------------------------------------------------------------------ palier
+    static String palier(Reglages r, Palier ici, String menus) {
+        Map<String, String> mots = r.palier();
+        Palier suivant = r.paliers().palier(ici.numero() + 1);
+        int n = r.paliers().paliers().size();
+        int[] x = new int[n];
+        for (int i = 0; i < n; i++) x[i] = 58 + i * 396 / Math.max(1, n - 1);
+        Fenetre f = new Fenetre(mots.get("titre"), v("niveau")).css(LIGNES + """
+                .k { display: flex; align-items: center; gap: 14px; height: 62px; padding: 0 14px; }
+                .k div { flex: 1; }
+                .k span { display: block; }
+                .manque .vert-si, .ok .gris-si { display: none; }
+                .jauge { height: 14px; margin: 4px 14px 0; background: #14141A; border: 2px solid #000000; }
+                .jauge i { display: block; height: 100%; background: #1F9E5A; box-shadow: inset 0 2px 0 #7BF0A8; }
+                .liens { display: flex; justify-content: space-between; }
+                """);
+        StringBuilder crans = new StringBuilder();
+        for (int i = 0; i <= 20; i++) crans.append(".p").append(i).append(" { width: ").append(5 * i).append("%; } ");
+        f.css(crans + "\n");
+        if (suivant != null) f.trait(x[ici.numero()], 64, x[ici.numero()], 86, false).trait(134, 86, 356, 86, false).trait(134, 86, 134, 92, false).trait(356, 86, 356, 92, false)
+                .trait(Math.min(134, x[ici.numero()]), 86, Math.max(356, x[ici.numero()]), 86, false);
+        f.chaine(x, 64, ici.numero(), i -> "wiki:" + Wiki.cle(r.paliers().palier(i).nom()));
+        String liens = "<a class=\"lien\" " + action("wiki:valeurs") + ">" + e(mots.get("valeurs")) + "</a><a class=\"lien\" " + action("classement") + ">" + e(mots.get("classement")) + " →</a>";
+        if (suivant == null) {
+            return f.panneau(140, 110, 232, 120, "dore", e(Textes.remplir(mots.get("dernier"), "palier", ici.numero(), "nom", ici.nom())),
+                    "<p style=\"padding: 14px;\">" + e(mots.get("dernier-texte")) + "</p><div class=\"pied liens\">" + liens + "</div>").page(true, menus);
+        }
+        StringBuilder c = new StringBuilder();
+        condition(c, "generateur", Material.LAVA_BUCKET, Textes.remplir(mots.get("condition-generateur"), "niveau", suivant.generateur()), "ameliorations");
+        condition(c, "niveau", Material.GRASS_BLOCK, Textes.remplir(mots.get("condition-niveau"), "niveau", suivant.niveau()), "wiki:valeurs");
+        c.append("<div class=\"jauge\"><i class=\"").append(v("avance")).append("\"></i></div>");
+        if (suivant.prix() > 0) condition(c, "prix", Material.GOLD_INGOT, Textes.remplir(mots.get("condition-prix"), "prix", Textes.argent(suivant.prix())), "");
+        f.panneau(40, 92, 216, 163, "dore", e(Textes.remplir(mots.get("pour"), "palier", suivant.numero(), "nom", suivant.nom())), c + "<div class=\"pied liens\">" + liens + "</div>");
+        StringBuilder g = new StringBuilder();
+        for (Gain x1 : gains(mots, ici, suivant)) {
+            g.append("<div class=\"k\">").append(cadre("but", "vert", 26, objet(x1.icone(), 26))).append("<div>").append(e(x1.titre())).append("<span class=\"doux\">").append(e(x1.avant())).append("</span></div></div>");
+        }
+        return f.panneau(264, 92, 209, 163, "bleu", e(mots.get("gains")), g + "<div class=\"pied\"><a class=\"bouton " + v("etat") + "\" " + action("passer:" + ici.numero()) + ">"
+                + e(Textes.remplir(mots.get("passer"), "palier", suivant.numero())) + "</a></div>").page(true, menus);
+    }
+
+    private static void condition(StringBuilder s, String cle, Material icone, String titre, String faire) {
+        String dedans = "<span class=\"vert-si\">" + cadre("tache", "vert", 26, objet(icone, 26)) + "</span><span class=\"gris-si\">" + cadre("tache", "gris", 26, objet(icone, 26)) + "</span><div>" + e(titre)
+                + "<span class=\"etat\">" + v("t_" + cle) + "</span></div>";
+        s.append(faire.isEmpty() ? "<div class=\"k " + v("c_" + cle) + "\">" + dedans + "</div>" : "<a class=\"k " + v("c_" + cle) + "\" " + action(faire) + ">" + dedans + "</a>");
+    }
+
+    /** Ce qu'un palier ajoute au precedent. */
+    record Gain(Material icone, String titre, String avant) { }
+
+    static List<Gain> gains(Map<String, String> mots, Palier ici, Palier suivant) {
+        List<Gain> r = new ArrayList<>();
+        if (suivant.rayon() > ici.rayon()) r.add(new Gain(Material.GRASS_BLOCK, Textes.remplir(mots.get("gain-taille"), "cote", suivant.cote()), Textes.remplir(mots.get("avant-taille"), "cote", ici.cote())));
+        if (suivant.membres() > ici.membres()) r.add(new Gain(Material.PLAYER_HEAD, Textes.remplir(mots.get("gain-membres"), "membres", suivant.membres()), Textes.remplir(mots.get("avant-membres"), "membres", ici.membres())));
+        int g = ReglagesPaliers.generateurMax(suivant.numero());
+        if (g <= ReglagesPaliers.GENERATEURS) r.add(new Gain(Material.LAVA_BUCKET, Textes.remplir(mots.get("gain-generateur"), "niveau", g), mots.get("avant-generateur")));
+        return r;
+    }
+
+    // ------------------------------------------------------------------------------------------ classement
+    private static final String RANGS = """
+            .r { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px 0 10px; border-bottom: 2px solid #3C3C48; }
+            .r i { flex: none; width: 26px; text-align: right; color: #A8A8A8; }
+            .r b { flex: 1; min-width: 0; white-space: nowrap; }
+            .r span { white-space: nowrap; }
+            .r em { flex: none; min-width: 54px; text-align: right; font-style: normal; color: #7BF0A8; }
+            .r:nth-child(-n+3) i { color: #FFD45A; }
+            .r.moi { background: #3A3320; }
+            .r.moi b { color: #FFD45A; }
+            .r.vide * { opacity: .4; }
+            """;
+
+    static String classement(Map<String, String> mots, String menus) {
+        Fenetre f = new Fenetre(mots.get("titre"), v("mon_ile")).css(RANGS);
+        for (int c = 0; c < 2; c++) {
+            String s = c == 0 ? "n" : "s";
+            StringBuilder l = new StringBuilder("<div>");
+            for (int i = 1; i <= 10; i++) {
+                l.append("<div class=\"r ").append(v(s + i)).append("\"><i>").append(i).append("</i><b>").append(v(s + i + "_nom")).append("</b><span class=\"doux\">").append(v(s + i + "_palier")).append("</span><em>")
+                        .append(v(s + i + "_valeur")).append("</em></div>");
+            }
+            f.panneau(c == 0 ? 40 : 262, 48, 211, 207, c == 0 ? "bleu" : "dore", e(mots.get(c == 0 ? "niveau" : "semaine")), l + "</div>");
+        }
+        return f.page(true, menus);
+    }
+
+    /** Un mur du spawn, 4 x 4 cartes : memes rangs, ecrits en dur. La page est reecrite quand le classement change, et MC GUI la recharge. */
+    public static String mur(Map<String, String> mots, boolean semaine, List<Rang> rangs) {
+        StringBuilder s = new StringBuilder(entete(mots.get(semaine ? "mur-semaine" : "mur-niveau"), RANGS + """
+                body { background: #262630; border: 4px solid #000000; box-shadow: inset 2px 2px 0 #5C5C6A, inset -2px -2px 0 #14141A; }
+                .haut { height: 84px; padding: 12px 18px; border-bottom: 4px solid #000000; }
+                .haut h1 { white-space: nowrap; }
+                .r { height: 41px; padding: 0 18px; }
+                """)).append("<div class=\"haut ").append(semaine ? "dore" : "bleu").append("\"><h1>").append(e(mots.get(semaine ? "mur-semaine" : "mur-niveau"))).append("</h1><p>")
+                .append(e(mots.get(semaine ? "semaine" : "niveau"))).append("</p></div>\n<div>");
+        if (rangs.isEmpty()) s.append("<p style=\"padding: 18px;\">").append(e(mots.get("vide"))).append("</p>");
+        for (int i = 0; i < Math.min(10, rangs.size()); i++) {
+            var r = rangs.get(i);
+            s.append("<div class=\"r\"><i>").append(i + 1).append("</i><b>").append(e(r.chef())).append("</b><span class=\"doux\">").append(e(Textes.remplir(mots.get("palier"), "palier", r.palier()))).append("</span><em>")
+                    .append(semaine ? "+" : "").append(r.valeur()).append("</em></div>");
+        }
+        return s.append("</div>\n</body>\n</html>\n").toString();
     }
 }

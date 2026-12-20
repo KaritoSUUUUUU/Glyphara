@@ -1,4 +1,4 @@
-# Genere par design/interface/charte.py. Fonds du menu du generateur, places dans le titre du coffre par le plugin Glyphara.
+# Genere par design/interface/fenetre.py. Fonds du menu du generateur.
 glyphara_generateur_0:
   texture: glyphara:gui/generateur_0
   font: glyphara:gui

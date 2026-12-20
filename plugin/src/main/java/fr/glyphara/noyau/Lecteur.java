@@ -60,13 +60,6 @@ public final class Lecteur {
         return s.contains(cle) ? entier(cle, min, max) : defaut;
     }
 
-    /** Nom d'un glyphe livre avec le plugin. */
-    public String glyphe(String cle) {
-        String g = texte(cle);
-        if (Lecteur.class.getResource("/pages/g-" + g + "-jade.png") == null) erreur(cle, "inconnu : " + g);
-        return g;
-    }
-
     public boolean ouiNon(String cle) {
         if (!s.isBoolean(cle)) erreur(cle, "true ou false attendu");
         return s.getBoolean(cle);
@@ -85,6 +78,16 @@ public final class Lecteur {
     public List<String> liste(String cle) {
         if (!s.isList(cle)) erreur(cle, "liste attendue");
         return s.getStringList(cle);
+    }
+
+    /** Noms des cles d'une section, dans l'ordre du fichier. */
+    public List<String> cles(String cle) {
+        ConfigurationSection c = s.getConfigurationSection(cle);
+        if (c == null) {
+            erreur(cle, "section manquante");
+            return List.of();
+        }
+        return List.copyOf(c.getKeys(false));
     }
 
     public List<Integer> entiers(String cle, int combien) {

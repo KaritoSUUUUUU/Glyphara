@@ -6,7 +6,6 @@ import java.util.Map;
 import java.util.logging.Logger;
 
 import org.bukkit.Material;
-import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
@@ -35,37 +34,15 @@ public final class MenuGenerateur {
         for (Generateur.Niveau n : g.niveaux()) {
             if (n.numero() > 8) break;
             String etat = n.numero() < niveau ? "passe" : n.numero() == niveau ? "actuel" : "futur";
-            ItemStack o = Coffres.objet(etat.equals("passe") ? Material.GREEN_STAINED_GLASS_PANE : etat.equals("actuel") ? Material.LIME_STAINED_GLASS_PANE : Material.GRAY_STAINED_GLASS_PANE,
-                    Textes.remplir(mots.get("niveau"), "niveau", n.numero()), mots.get("niveau-" + etat));
-            if (fond) modele(o, "menu/niveau_" + n.numero() + "_" + etat);
-            else o.setAmount(n.numero());
-            c.vue.setItem(n.numero() - 1, o);
+            c.poser(n.numero() - 1, Coffres.niveau(n.numero(), etat, Textes.remplir(mots.get("niveau"), "niveau", n.numero()), mots.get("niveau-" + etat), fond), "wiki:niveau-" + n.numero());
         }
-        ItemStack wiki = Coffres.objet(Material.BOOK, mots.get("wiki"), mots.get("wiki-texte"));
-        if (fond) modele(wiki, "menu/wiki");
-        placer(c, 8, wiki, "wiki:generateur");
+        c.poser(8, Coffres.objet(Material.KNOWLEDGE_BOOK, mots.get("wiki"), mots.get("wiki-texte")), "wiki:generateur");
         taux(c, MAINTENANT, ici, minerais, mots);
         if (suivant != null) taux(c, ENSUITE, suivant, minerais, mots);
         ItemStack retour = Coffres.objet(Material.ARROW, mots.get("retour"), ""), monter = suivant == null ? Coffres.objet(Material.GRAY_DYE, mots.get("maximum"), "")
                 : Coffres.objet(Material.LIME_DYE, Textes.remplir(mots.get("ameliorer"), "niveau", niveau + 1), gains(ici, suivant, argent, minerais, mots));
-        String action = suivant == null ? null : "ameliorer:" + niveau;
-        if (!fond) {
-            placer(c, PIED + 1, retour, "menus");
-            placer(c, PIED + 5, monter, action);
-        } else {
-            for (ItemStack o : List.of(retour, monter)) o.editMeta(m -> m.setItemModel(NamespacedKey.minecraft("air")));     // le bouton est dans le fond
-            for (int i = 0; i < 9; i++) placer(c, PIED + i, i < 3 ? retour : monter, i < 3 ? "menus" : action);
-        }
+        c.pied(PIED, retour, monter, suivant == null ? null : "ameliorer:" + niveau, fond);
         p.openInventory(c.vue);
-    }
-
-    private static void modele(ItemStack o, String nom) {
-        o.editMeta(m -> m.setItemModel(new NamespacedKey("glyphara", nom)));
-    }
-
-    private static void placer(Coffres.Coffre c, int ou, ItemStack o, String action) {
-        c.vue.setItem(ou, o);
-        if (action != null) c.actions.put(ou, action);
     }
 
     private static void taux(Coffres.Coffre c, int debut, Generateur.Niveau n, Map<Material, Minerai> minerais, Map<String, String> mots) {

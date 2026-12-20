@@ -51,7 +51,7 @@ public final class CoffresWiki {
         for (int i = 0; i < k.fiches().size(); i++) {
             Fiche f = k.fiches().get(i);
             ItemStack o = Coffres.objet(f.icone(), f.titre(), f.court());
-            if (f.cle().equals("niveau-" + (i + 1))) o.setAmount(i + 1);
+            if (f.numero() > 0) o.setAmount(f.numero());
             poser(c, cases.get(i), o, f.cle());
         }
         poser(c, c.vue.getSize() - 5, Coffres.objet(Material.ARROW, w.mot("accueil"), ""), "");
@@ -70,7 +70,7 @@ public final class CoffresWiki {
             ItemStack o = b.valeur() == 0 ? Coffres.objet(Material.GRAY_STAINED_GLASS_PANE, b.nom() + " : 0 %", "") : Coffres.nombre(Coffres.objet(f.icone(), b.nom() + " : " + b.valeur() + " %", ""), b.valeur());
             poser(c, ou++, o, b.lien());
         }
-        for (Fiche.Objet o : f.objets()) poser(c, ou++, Coffres.nombre(Coffres.objet(o.matiere(), o.nom() + " : " + o.valeur().replace("× ", ""), ""), o.nombre()), o.lien().isEmpty() ? null : o.lien());
+        for (Fiche.Objet o : f.objets()) poser(c, ou++, Coffres.nombre(Coffres.objet(o.matiere(), o.nom() + " : " + o.valeur().replace("× ", ""), ""), o.valeur().endsWith("pt") ? 1 : o.nombre()), o.lien().isEmpty() ? null : o.lien());
         int pied = c.vue.getSize() - 5;
         poser(c, pied, Coffres.objet(Material.BOOK, k.rubrique().toutes(), ""), k.cle());
         if (k.fiches().size() > 1) {

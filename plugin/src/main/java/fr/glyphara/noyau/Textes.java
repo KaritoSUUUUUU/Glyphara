@@ -47,7 +47,12 @@ public final class Textes {
 
     /** 20000 donne $20 000 */
     public static String argent(long n) {
-        return "$" + String.format(java.util.Locale.ROOT, "%,d", n).replace(',', ' ');
+        return "$" + milliers(n);
+    }
+
+    /** 20000 donne 20 000 */
+    public static String milliers(long n) {
+        return String.format(java.util.Locale.ROOT, "%,d", n).replace(',', ' ');
     }
 
     /** Texte d'objet : sans l'italique que le jeu ajoute aux noms. */

@@ -7,6 +7,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 import java.util.logging.Level;
 
 import org.bukkit.Bukkit;
@@ -36,21 +38,25 @@ import fr.glyphara.menus.CoffresWiki;
 import fr.glyphara.menus.CreationIle;
 import fr.glyphara.menus.Menu;
 import fr.glyphara.menus.MenuGenerateur;
+import fr.glyphara.menus.MenuPalier;
 import fr.glyphara.menus.Pages;
 import fr.glyphara.menus.PagesHtml;
 import fr.glyphara.menus.PagesMcgui;
 import fr.glyphara.menus.PagesWiki;
 import fr.glyphara.menus.Repli;
+import fr.glyphara.menus.Valeurs;
 import fr.glyphara.noyau.ErreurReglages;
 import fr.glyphara.noyau.Reglages;
 import fr.glyphara.noyau.Textes;
+import fr.glyphara.paliers.Paliers;
+import fr.glyphara.paliers.ReglagesPaliers;
 import fr.glyphara.wiki.Fiche;
 import fr.glyphara.wiki.Wiki;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 
 /** Branche les modules entre eux. Les regles de jeu sont dans les modules et les YAML, pas ici. */
-public final class Glyphara extends JavaPlugin implements Listener, PagesMcgui.Ecoute {
+public final class Glyphara extends JavaPlugin implements Listener, PagesMcgui.Ecoute, IlesSuperior.Ecoute {
     /** Etapes du parcours d'un nouveau joueur, dans l'ordre : /glyphara stats montre ou les joueurs s'arretent. */
     private static final List<String> PARCOURS = List.of("arrivee", "regles", "tutoriel", "ile", "premier-bloc", "premiere-recolte");
 
@@ -62,6 +68,8 @@ public final class Glyphara extends JavaPlugin implements Listener, PagesMcgui.E
     private Coffres coffres;
     private Pages pages = Pages.AUCUNE;
     private Wiki wiki;
+    private Paliers paliers;
+    private long prochainClassement;
 
     // ------------------------------------------------------------------------------------------ demarrage et arret
     @Override
@@ -86,7 +94,8 @@ public final class Glyphara extends JavaPlugin implements Listener, PagesMcgui.E
             return;
         }
         joueurs = new Joueurs(this, donnees, this::fichePrete);
-        iles = new IlesSuperior(this, () -> reglages.iles(), () -> reglages.coffre(), this::choisirIle, this::ouvrirGenerateur, this::ileCreee);
+        iles = new IlesSuperior(this, () -> reglages.iles(), () -> reglages.coffre(), this);
+        paliers = new Paliers(() -> reglages.paliers(), () -> reglages.valeurs(), iles, donnees, ZoneId.systemDefault(), getLogger());
         compteurs = new Compteurs(new NamespacedKey(this, "poses"), () -> reglages.compteurs(), joueurs, iles);
         coffres = new Coffres(this::faire);
         for (Listener l : List.of(this, joueurs, iles, compteurs, coffres)) getServer().getPluginManager().registerEvents(l, this);
@@ -106,7 +115,8 @@ public final class Glyphara extends JavaPlugin implements Listener, PagesMcgui.E
             preparerWiki();
             List<String> p = problemes();
             p.forEach(x -> getLogger().severe(x));
-            if (p.isEmpty()) getLogger().info("Pret : " + reglages.iles().size() + " iles de depart, " + iles.generateur().niveaux().size() + " niveaux de generateur, " + wiki.nombre() + " fiches de wiki, menus en " + (pages == Pages.AUCUNE ? "coffre" : "page et en coffre") + ".");
+            Bukkit.getScheduler().runTaskTimer(this, this::classer, 100, 20 * 20);      // SuperiorSkyblock2 rend les blocs des iles un peu apres elles
+            if (p.isEmpty()) getLogger().info("Pret : " + reglages.iles().size() + " iles de depart, " + iles.generateur().niveaux().size() + " niveaux de generateur, " + reglages.paliers().paliers().size() + " paliers, " + wiki.nombre() + " fiches de wiki, menus en " + (pages == Pages.AUCUNE ? "coffre" : "page et en coffre") + ".");
         });
         Bukkit.getOnlinePlayers().forEach(joueurs::charger);
     }
@@ -138,7 +148,22 @@ public final class Glyphara extends JavaPlugin implements Listener, PagesMcgui.E
         List<String> r = new java.util.ArrayList<>(iles.problemes());
         r.addAll(iles.generateur().problemes());
         r.addAll(wiki.problemes());
+        if (iles.generateur().niveaux().size() != ReglagesPaliers.GENERATEURS) r.add("paliers.yml compte sur " + ReglagesPaliers.GENERATEURS + " niveaux de generateur, SuperiorSkyblock2 en a " + iles.generateur().niveaux().size());
         return r;
+    }
+
+    /** Relit les niveaux au rythme de paliers.yml, puis les murs du spawn s'ils ont change. */
+    private void classer() {
+        long t = System.currentTimeMillis();
+        if (t < prochainClassement) return;
+        prochainClassement = t + reglages.paliers().minutes() * 60_000L - 5_000;
+        paliers.rafraichir(t);
+        if (!(pages instanceof PagesMcgui p)) return;
+        try {
+            p.ecrire(Map.of("mur-niveau", PagesHtml.mur(reglages.classement(), false, paliers.classement().niveaux()), "mur-semaine", PagesHtml.mur(reglages.classement(), true, paliers.classement().semaine())));
+        } catch (IOException e) {
+            getLogger().log(Level.WARNING, "Murs du classement pas ecrits", e);
+        }
     }
 
     /** L'outil qu'il faut pour recolter un bloc, d'apres le jeu. */
@@ -151,7 +176,7 @@ public final class Glyphara extends JavaPlugin implements Listener, PagesMcgui.E
         wiki = Wiki.faire(reglages, iles.generateur(), Glyphara::outil);
         if (!(pages instanceof PagesMcgui p)) return;
         try {
-            p.ecrire(PagesHtml.toutes(reglages, wiki), getFile());
+            p.ecrire(PagesHtml.toutes(reglages, wiki, iles.generateur()), getFile());
         } catch (IOException e) {
             getLogger().log(Level.SEVERE, "Pages impossibles a ecrire : menus en coffre", e);
             pages = Pages.AUCUNE;
@@ -182,17 +207,20 @@ public final class Glyphara extends JavaPlugin implements Listener, PagesMcgui.E
     // ------------------------------------------------------------------------------------------ menus
     private void ouvrir(Player p, Menu m) {
         Joueur j = joueurs.de(p);
-        if (j != null && enPage(p, j, m.id().equals(Menu.TUTORIEL) && !j.pageVue() ? m.id() + "-verifier" : m.id())) return;
-        enCoffre(p, () -> coffres.ouvrir(p, m));
+        if (j != null && enPage(p, j, m.id().equals(Menu.TUTORIEL) && !j.pageVue() ? m.id() + "-verifier" : m.id(), Map.of())) return;
+        enCoffre(p, () -> coffres.ouvrir(p, m, pages.peut(p), getLogger()));
     }
 
-    /** Ouvre la page, ou explique au joueur pourquoi il aura le coffre. @return false s'il faut ouvrir le coffre */
-    private boolean enPage(Player p, Joueur j, String page) {
+    /**
+     * Ouvre la page, ou explique au joueur pourquoi il aura le coffre.
+     *
+     * @param valeurs ce qu'elle affiche de personnel, voir Valeurs
+     * @return false s'il faut ouvrir le coffre
+     */
+    private boolean enPage(Player p, Joueur j, String page, Map<String, String> valeurs) {
         Repli r = j.enCoffre() ? Repli.CHOIX : pages.repli(p);
-        if (r == null) {
-            if (pages.ouvrir(p, page)) return true;
-            r = Repli.PAGE;
-        }
+        if (r == null) r = pages.ouvrir(p, page, valeurs);
+        if (r == null) return true;
         // une fois par raison et par connexion : repete a chaque menu, le message lasserait
         if (j.dire(r.message)) reglages.textes().envoyer(p, r.message);
         return false;
@@ -209,11 +237,13 @@ public final class Glyphara extends JavaPlugin implements Listener, PagesMcgui.E
     private void ouvrirGenerateur(Player p) {
         int niveau = iles.niveauGenerateur(p);
         Generateur g = iles.generateur();
+        Joueur j = joueurs.de(p);
+        if (j == null) return;
         if (!iles.aUneIle(p)) {
             choisirIle(p);
         } else if (g.niveau(niveau) == null) {
             reglages.textes().envoyer(p, "generateur-absent");
-        } else {
+        } else if (!enPage(p, j, "generateur-" + niveau, Valeurs.generateur(g, niveau, iles.argent(p), paliers.palier(iles.etat(p).id()), reglages.generateur()))) {
             enCoffre(p, () -> MenuGenerateur.ouvrir(p, g, niveau, iles.argent(p), wiki.nomsDesMinerais(), reglages.generateur(), pages.peut(p), getLogger()));
         }
     }
@@ -221,6 +251,7 @@ public final class Glyphara extends JavaPlugin implements Listener, PagesMcgui.E
     /** @param vu niveau affiche quand le joueur a clique : si un membre l'a change entre-temps, rien n'est achete */
     private void ameliorer(Player p, int vu) {
         if (iles.niveauGenerateur(p) == vu) {
+            if (!peutAcheter(p, iles.etat(p).id(), vu + 1)) return;
             switch (iles.ameliorerGenerateur(p)) {
                 case FAITE -> {
                     for (Player x : iles.equipe(p)) x.playSound(x, Sound.BLOCK_BEACON_POWER_SELECT, .7f, 1.2f);
@@ -242,12 +273,82 @@ public final class Glyphara extends JavaPlugin implements Listener, PagesMcgui.E
         ouvrirGenerateur(p);
     }
 
+    /** Le palier n ouvre le generateur n + 1. SuperiorSkyblock2 pose la meme question pour /is rankup. */
+    @Override
+    public boolean peutAcheter(Player p, UUID ile, int niveau) {
+        if (niveau <= ReglagesPaliers.generateurMax(paliers.palier(ile))) return true;
+        reglages.textes().envoyer(p, "generateur-palier", "palier", niveau - 1);
+        return false;
+    }
+
+    private void ouvrirPalier(Player p) {
+        Paliers.Vue v = paliers.vue(p);
+        Joueur j = joueurs.de(p);
+        if (j == null) return;
+        if (v == null) choisirIle(p);
+        else if (!enPage(p, j, "palier-" + v.palier().numero(), Valeurs.palier(v, reglages.palier()))) {
+            enCoffre(p, () -> MenuPalier.ouvrir(p, v, reglages.paliers(), reglages.palier(), pages.peut(p), getLogger()));
+        }
+    }
+
+    /** @param vu palier affiche quand le joueur a clique : si un membre l'a change entre-temps, rien n'est achete */
+    private void passerPalier(Player p, int vu) {
+        Paliers.Vue v = paliers.vue(p);
+        if (v != null && v.palier().numero() == vu) {
+            switch (paliers.passer(p)) {
+                case FAIT -> {
+                    ReglagesPaliers.Palier n = v.suivant();
+                    for (Player x : iles.equipe(p)) {
+                        reglages.textes().envoyer(x, "palier-passe", "palier", n.numero(), "nom", n.nom(), "cote", n.cote(), "membres", n.membres());
+                        x.playSound(x, Sound.UI_TOAST_CHALLENGE_COMPLETE, .8f, 1f);
+                        x.spawnParticle(Particle.TOTEM_OF_UNDYING, x.getLocation().add(0, 1, 0), 60, .6, 1, .6, .2);
+                    }
+                }
+                case PAS_PRET -> {
+                    reglages.textes().envoyer(p, "palier-pas-pret", "manques", String.join(", ", v.manques().stream().map(m -> Valeurs.condition(v, m, reglages.palier())).toList()));
+                    return;
+                }
+                case SANS_DROIT -> {
+                    reglages.textes().envoyer(p, "palier-droit");
+                    return;
+                }
+                case SANS_ILE -> { }
+            }
+        }
+        ouvrirPalier(p);
+    }
+
+    private void ouvrirClassement(Player p) {
+        Joueur j = joueurs.de(p);
+        if (j == null) return;
+        paliers.aJour(System.currentTimeMillis());
+        Paliers.Vue v = paliers.vue(p);
+        Map<String, String> m = Valeurs.classement(paliers.classement(), v == null ? null : v.ile(), v == null ? 0 : v.niveau(), reglages.classement());
+        if (!enPage(p, j, "classement", m)) enCoffre(p, () -> MenuPalier.classement(p, paliers.classement(), m.get("mon_ile"), reglages.classement()));
+    }
+
+    /** SuperiorSkyblock2 allait ouvrir un de ses menus. */
+    @Override
+    public void menu(Player p, IlesSuperior.Ecran e) {
+        switch (e) {
+            case CREATION -> choisirIle(p);
+            case AMELIORATIONS -> ouvrirGenerateur(p);
+            case CLASSEMENT -> ouvrirClassement(p);
+            case VALEURS -> ouvrirWiki(p, "valeurs", false);
+        }
+    }
+
+    @Override
+    public void supprimee(UUID ile) {
+        paliers.supprimee(ile);
+    }
+
     /** @param enCoffre reste en coffre, quel que soit l'affichage choisi par le joueur */
     private void ouvrirWiki(Player p, String cle, boolean enCoffre) {
         Joueur j = joueurs.de(p);
         Wiki.Endroit ou = wiki.aller(cle);
         if (j == null || ou == null) return;
-        if (!enCoffre && enPage(p, j, PagesWiki.nom(cle))) return;
+        if (!enCoffre && enPage(p, j, PagesWiki.nom(cle), Map.of())) return;
         enCoffre(p, () -> CoffresWiki.ouvrir(p, wiki, ou));
     }
 
@@ -294,7 +395,9 @@ public final class Glyphara extends JavaPlugin implements Listener, PagesMcgui.E
         }
     }
 
-    private void ileCreee(Player p, IleDepart d) {
+    @Override
+    public void creee(Player p, IleDepart d) {
+        paliers.creee(p);
         Joueur j = joueurs.de(p);
         if (j != null) j.etape("ile");
     }
@@ -313,6 +416,10 @@ public final class Glyphara extends JavaPlugin implements Listener, PagesMcgui.E
             ameliorer(p, Integer.parseInt(action.substring("ameliorer:".length())));
             return;
         }
+        if (action.startsWith("passer:")) {
+            passerPalier(p, Integer.parseInt(action.substring("passer:".length())));
+            return;
+        }
         if (action.startsWith("wiki:") || action.startsWith("wiki-coffre:")) {
             ouvrirWiki(p, action.substring(action.indexOf(':') + 1), action.startsWith("wiki-coffre:"));
             return;
@@ -320,6 +427,8 @@ public final class Glyphara extends JavaPlugin implements Listener, PagesMcgui.E
         switch (action) {
             case "menus" -> ouvrir(p, reglages.accueil());
             case "ameliorations" -> ouvrirGenerateur(p);
+            case "palier" -> ouvrirPalier(p);
+            case "classement" -> ouvrirClassement(p);
             case "wiki" -> ouvrirWiki(p, "", false);
             case "tutoriel" -> ouvrir(p, reglages.tutoriel());
             case "regles" -> ouvrir(p, reglages.regles());
@@ -405,6 +514,8 @@ public final class Glyphara extends JavaPlugin implements Listener, PagesMcgui.E
         switch (c.getName()) {
             case "tutoriel" -> ouvrir(p, reglages.tutoriel());
             case "regles" -> ouvrir(p, reglages.regles());
+            case "palier" -> ouvrirPalier(p);
+            case "classement" -> ouvrirClassement(p);
             case "wiki" -> {
                 if (a.length == 0) ouvrirWiki(p, "", false);
                 else chercherWiki(p, String.join(" ", a));

@@ -1,10 +1,10 @@
 # Le wiki en jeu, /wiki. Les fiches se font toutes seules : iles.yml, tutoriel.yml et les niveaux de generateur de SuperiorSkyblock2.
 # Ici : les titres, les descriptions et les noms francais. Un minerai ou un objet sans nom ici est signale au demarrage.
 titre: "Wiki"
-sous-titre: "{nombre} fiches, tirées des réglages du serveur."
 nombre: "{nombre} fiches"
 chercher: "Chercher"
 chercher-texte: "Tape `/wiki fer` dans le chat."
+choisir: "Choisis une fiche à gauche."
 accueil: "Accueil"
 fermer: "Fermer"
 categories:
@@ -13,35 +13,42 @@ categories:
     texte: "Les trois ruines de départ."
     intro: "Trois décors, les mêmes chances de départ."
     toutes: "Toutes les îles"
-    glyphe: prairie
     icone: GRASS_BLOCK
+  paliers:
+    nom: "Paliers"
+    texte: "Conditions et gains."
+    intro: "Dix étapes pour ton île. Chacune l'agrandit."
+    toutes: "Tous les paliers"
+    icone: BEACON
   generateur:
     nom: "Générateur"
     texte: "Ses huit niveaux, leurs taux."
     intro: "Et le prix de chaque niveau."
     toutes: "Tous les niveaux"
-    glyphe: generateur
     icone: LAVA_BUCKET
   minerais:
     nom: "Minerais"
     texte: "Où les trouver, et quand."
     intro: "Et le niveau de générateur où chacun apparaît."
     toutes: "Tous les minerais"
-    glyphe: minerai
     icone: IRON_ORE
+  valeurs:
+    nom: "Valeurs"
+    texte: "Ce que rapporte chaque bloc."
+    intro: "Les blocs posés font monter le niveau de ton île."
+    toutes: "Toutes les valeurs"
+    icone: GOLD_BLOCK
   premiers-pas:
     nom: "Premiers pas"
     texte: "Le tutoriel, étape par étape."
     intro: "Les étapes du tutoriel, à relire quand tu veux."
     toutes: "Toutes les étapes"
-    glyphe: pioche
     icone: WOODEN_PICKAXE
   commandes:
     nom: "Commandes"
     texte: "Celles qui te serviront."
     intro: "À taper dans le chat."
     toutes: "Toutes les commandes"
-    glyphe: commande
     icone: WRITABLE_BOOK
 phrases:
   ile: "Île de départ"
@@ -57,6 +64,17 @@ phrases:
   minerai-niveau: "Niv. {niveau}"
   minerai-outil: "Se mine avec une {outil}."
   etape: "Étape {niveau}"
+  palier: "Palier {palier}"
+  palier-depart: "Ton île commence ici. Le palier suivant s'achète avec `/palier`."
+  palier-texte: "Il demande une île niveau {niveau} et un générateur niveau {generateur}."
+  palier-prix: "Il demande une île niveau {niveau}, un générateur niveau {generateur} et {prix}."
+  palier-taille: "Île de {cote} × {cote} blocs."
+  palier-membres: "Jusqu'à {membres} membres."
+  palier-generateur: "Le générateur niveau {generateur} devient achetable."
+  valeur-detail: "Points par bloc posé"
+  valeur-points: "{n} pt"
+  valeur-niveau: "{n} points font un niveau d'île."
+  valeur-seuils: "Un même bloc compte à moitié après {plein}, et plus du tout après {demi}."
 outils:
   bois: "pioche, même en bois"
   pierre: "pioche en pierre ou mieux"
@@ -101,55 +119,53 @@ objets:
   BIRCH_SAPLING: "Pousse de bouleau"
   SUGAR_CANE: "Canne à sucre"
   BREAD: "Pain"
-# Liste choisie : les commandes d'administration n'ont rien a faire ici. 10 au plus.
+# Liste choisie : les commandes d'administration n'ont rien a faire ici. 12 au plus.
 commandes:
   - commande: "/is"
     court: "Ton île"
     texte: "Te ramène sur ton île, ou t'en fait choisir une si tu n'en as pas."
-    glyphe: prairie
     icone: GRASS_BLOCK
   - commande: "/is upgrade"
     court: "Le générateur"
     texte: "Ouvre le menu du générateur : tes taux, ceux du niveau suivant et son prix."
-    glyphe: generateur
     icone: LAVA_BUCKET
+  - commande: "/palier"
+    court: "Agrandir l'île"
+    texte: "Ce qu'il faut pour le palier suivant, et ce qu'il donne."
+    icone: BEACON
+  - commande: "/classement"
+    court: "Les îles"
+    texte: "Les plus hautes îles, et celles qui ont le plus monté depuis lundi."
+    icone: GOLD_BLOCK
   - commande: "/is invite"
     court: "Inviter"
-    texte: "Tape `/is invite` suivi d'un pseudo pour l'inviter sur ton île. Vous êtes quatre au plus pour l'instant."
-    glyphe: ami
+    texte: "Tape `/is invite` suivi d'un pseudo pour l'inviter sur ton île. Le nombre de places dépend de ton palier."
     icone: PLAYER_HEAD
   - commande: "/is accept"
     court: "Rejoindre"
     texte: "Accepte une invitation : `/is accept` suivi du pseudo de celui qui t'invite."
-    glyphe: valide
     icone: LIME_DYE
   - commande: "/is kick"
     court: "Exclure"
     texte: "Retire un membre de ton île : `/is kick` suivi de son pseudo."
-    glyphe: ami
     icone: IRON_DOOR
   - commande: "/is leave"
     court: "Partir"
     texte: "Quitte l'île où l'on t'a invité. Tes objets posés là-bas y restent."
-    glyphe: air
     icone: OAK_BOAT
   - commande: "/menus"
     court: "Tout au même endroit"
     texte: "Le menu principal. `/menus coffre` et `/menus page` changent son affichage."
-    glyphe: glyphara
     icone: NETHER_STAR
   - commande: "/wiki"
     court: "Ce wiki"
     texte: "Ajoute un mot pour aller droit à une fiche, par exemple `/wiki fer`. Avec un shader : `/wiki coffre`."
-    glyphe: wiki
     icone: BOOK
   - commande: "/balance"
     court: "Ton argent"
     texte: "Affiche l'argent que tu as."
-    glyphe: regle
     icone: GOLD_INGOT
   - commande: "/pay"
     court: "Payer"
     texte: "Donne de l'argent à un joueur : `/pay` suivi de son pseudo et du montant."
-    glyphe: ami
     icone: GOLD_NUGGET

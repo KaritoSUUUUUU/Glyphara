@@ -62,8 +62,8 @@ public class WikiTest {
     void leWikiEstComplet() throws Exception {
         Wiki w = wiki();
         assertEquals(List.of(), w.problemes());
-        assertEquals(List.of("iles", "generateur", "minerais", "premiers-pas", "commandes"), w.categories().stream().map(Wiki.Categorie::cle).toList());
-        assertEquals(List.of(3, 8, 9, 8, 10), w.categories().stream().map(c -> c.fiches().size()).toList());
+        assertEquals(List.of("iles", "paliers", "generateur", "minerais", "valeurs", "premiers-pas", "commandes"), w.categories().stream().map(Wiki.Categorie::cle).toList());
+        assertEquals(List.of(3, 10, 8, 9, 5, 8, 12), w.categories().stream().map(c -> c.fiches().size()).toList());
     }
 
     @Test
@@ -76,7 +76,7 @@ public class WikiTest {
     @Test
     void sansGenerateurLeResteDuWikiMarche() throws Exception {
         Wiki w = Wiki.faire(Reglages.lire(ReglagesTest::jar), new Generateur(List.of()), m -> "bois");
-        assertEquals(List.of("iles", "premiers-pas", "commandes"), w.categories().stream().map(Wiki.Categorie::cle).toList());
+        assertEquals(List.of("iles", "paliers", "valeurs", "premiers-pas", "commandes"), w.categories().stream().map(Wiki.Categorie::cle).toList());
     }
 
     @Test

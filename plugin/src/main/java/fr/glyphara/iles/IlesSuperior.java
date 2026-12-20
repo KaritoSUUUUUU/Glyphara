@@ -2,8 +2,7 @@ package fr.glyphara.iles;
 
 import java.math.BigDecimal;
 import java.util.List;
-import java.util.function.BiConsumer;
-import java.util.function.Consumer;
+import java.util.UUID;
 import java.util.function.Supplier;
 
 import org.bukkit.Bukkit;
@@ -16,11 +15,14 @@ import org.bukkit.block.Biome;
 import org.bukkit.block.Container;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.Plugin;
 
 import com.bgsoftware.superiorskyblock.api.SuperiorSkyblockAPI;
+import com.bgsoftware.superiorskyblock.api.events.IslandDisbandEvent;
+import com.bgsoftware.superiorskyblock.api.events.IslandUpgradeEvent;
 import com.bgsoftware.superiorskyblock.api.events.PlayerOpenMenuEvent;
 import com.bgsoftware.superiorskyblock.api.events.PostIslandCreateEvent;
 import com.bgsoftware.superiorskyblock.api.island.Island;
@@ -37,23 +39,29 @@ public final class IlesSuperior implements Iles, Listener {
     private final Plugin plugin;
     private final Supplier<List<IleDepart>> iles;
     private final Supplier<int[]> coffre;
-    private final Consumer<Player> choisir;
-    private final Consumer<Player> ameliorer;
-    private final BiConsumer<Player, IleDepart> creee;
+    private final Ecoute ecoute;
 
-    /**
-     * @param choisir remplace le menu de creation de SuperiorSkyblock2 (/is sans ile, /is create)
-     * @param ameliorer remplace son menu d'ameliorations (/is upgrade)
-     * @param creee   appele quand l'ile d'un joueur vient d'etre posee
-     */
-    public IlesSuperior(Plugin plugin, Supplier<List<IleDepart>> iles, Supplier<int[]> coffre, Consumer<Player> choisir, Consumer<Player> ameliorer,
-                        BiConsumer<Player, IleDepart> creee) {
+    /** Ce que le plugin d'iles nous fait savoir. */
+    public interface Ecoute {
+        /** Il allait ouvrir un de ses menus : le notre le remplace. */
+        void menu(Player p, Ecran ecran);
+
+        /** L'ile d'un joueur vient d'etre posee. */
+        void creee(Player p, IleDepart d);
+
+        void supprimee(UUID ile);
+
+        /** @return false pour empecher un joueur d'acheter ce niveau de generateur, y compris avec /is rankup */
+        boolean peutAcheter(Player p, UUID ile, int niveau);
+    }
+
+    public enum Ecran { CREATION, AMELIORATIONS, CLASSEMENT, VALEURS }
+
+    public IlesSuperior(Plugin plugin, Supplier<List<IleDepart>> iles, Supplier<int[]> coffre, Ecoute ecoute) {
         this.plugin = plugin;
         this.iles = iles;
         this.coffre = coffre;
-        this.choisir = choisir;
-        this.ameliorer = ameliorer;
-        this.creee = creee;
+        this.ecoute = ecoute;
     }
 
     public static Biome biome(String nom) {
@@ -134,7 +142,7 @@ public final class IlesSuperior implements Iles, Listener {
         SuperiorPlayer sp = SuperiorSkyblockAPI.getPlayer(p);
         int avant = niveauGenerateur(p);
         if (avant == 0 || avant >= amelioration().getMaxUpgradeLevel()) return Amelioration.REFUSEE;
-        if (!sp.getIsland().hasPermission(sp, IslandPrivilege.getByName("RANKUP"))) return Amelioration.SANS_DROIT;
+        if (!peutAmeliorer(p)) return Amelioration.SANS_DROIT;
         if (!sp.getIsland().getUpgradeLevel(amelioration()).getCosts().stream().allMatch(c -> c.hasEnoughBalance(sp))) return Amelioration.TROP_CHER;
         p.performCommand("is rankup " + GENERATEUR);
         return niveauGenerateur(p) > avant ? Amelioration.FAITE : Amelioration.REFUSEE;
@@ -144,6 +152,64 @@ public final class IlesSuperior implements Iles, Listener {
     public List<Player> equipe(Player p) {
         Island ile = SuperiorSkyblockAPI.getPlayer(p).getIsland();
         return ile == null ? List.of(p) : ile.getIslandMembers(true).stream().map(SuperiorPlayer::asPlayer).filter(java.util.Objects::nonNull).toList();
+    }
+
+    // ------------------------------------------------------------------------------------------ blocs, taille et equipe
+    /** Blocs par matiere. SuperiorSkyblock2 compte aussi ceux de l'ile de depart : on les retire ici. */
+    private static Etat etat(Island i) {
+        java.util.Map<Material, Long> m = new java.util.EnumMap<>(Material.class);
+        i.getBlockCountsAsBigInteger().forEach((k, n) -> {
+            Material b = Material.getMaterial(k.getGlobalKey());
+            if (b != null) m.merge(b, n.longValue(), Long::sum);
+        });
+        var schema = SuperiorSkyblockAPI.getSchematics().getSchematic(i.getSchematicName());
+        if (schema != null) schema.getBlockCounts().forEach((k, n) -> {
+            Material b = Material.getMaterial(k.getGlobalKey());
+            if (b != null) m.computeIfPresent(b, (x, v) -> Math.max(0, v - n));
+        });
+        return new Etat(i.getUniqueId(), i.getOwner().getName(), m, i.getIslandMembers(true).size());
+    }
+
+    @Override
+    public Etat etat(Player p) {
+        Island i = SuperiorSkyblockAPI.getPlayer(p).getIsland();
+        return i == null ? null : etat(i);
+    }
+
+    @Override
+    public List<Etat> toutes() {
+        return SuperiorSkyblockAPI.getGrid().getIslands().stream().map(IlesSuperior::etat).toList();
+    }
+
+    @Override
+    public void agrandir(UUID ile, int rayon, int membres) {
+        Island i = SuperiorSkyblockAPI.getGrid().getIslandByUUID(ile);
+        if (i == null) return;
+        if (i.getIslandSize() < rayon) i.setIslandSize(rayon);
+        if (i.getTeamLimit() < membres) i.setTeamLimit(membres);
+    }
+
+    @Override
+    public void recompter(UUID ile, Runnable fini) {
+        Island i = SuperiorSkyblockAPI.getGrid().getIslandByUUID(ile);
+        if (i != null) i.calcIslandWorth(null, () -> {
+            if (plugin.isEnabled()) Bukkit.getScheduler().runTask(plugin, fini);
+        });
+    }
+
+    @Override
+    public boolean peutAmeliorer(Player p) {
+        SuperiorPlayer sp = SuperiorSkyblockAPI.getPlayer(p);
+        return sp.hasIsland() && sp.getIsland().hasPermission(sp, IslandPrivilege.getByName("RANKUP"));
+    }
+
+    @Override
+    public boolean prendre(Player p, long montant) {
+        if (montant < 0 || argent(p) < montant) return false;
+        if (montant == 0) return true;
+        var r = SuperiorSkyblockAPI.getProviders().getEconomyProvider().withdrawMoney(SuperiorSkyblockAPI.getPlayer(p), montant);
+        if (r.hasFailed()) plugin.getLogger().severe(montant + " non preleves a " + p.getName() + " : " + r.getErrorMessage());
+        return !r.hasFailed();
     }
 
     @Override
@@ -159,22 +225,35 @@ public final class IlesSuperior implements Iles, Listener {
     }
 
     // ------------------------------------------------------------------------------------------ evenements
-    /** /is sans ile et /is upgrade ouvrent nos menus. */
+    /** /is sans ile, /is upgrade, /is top, /is values et /is counts ouvrent nos menus. */
     @EventHandler(ignoreCancelled = true)
     public void menu(PlayerOpenMenuEvent e) {
-        String menu = e.getMenuView() == null ? "" : e.getMenuView().getMenu().getIdentifier();
-        Consumer<Player> suite = switch (menu) {
-            case "MenuIslandCreation" -> choisir;
-            case "MenuIslandUpgrades" -> ameliorer;
+        Ecran ecran = switch (e.getMenuView() == null ? "" : e.getMenuView().getMenu().getIdentifier()) {
+            case "MenuIslandCreation" -> Ecran.CREATION;
+            case "MenuIslandUpgrades" -> Ecran.AMELIORATIONS;
+            case "MenuTopIslands" -> Ecran.CLASSEMENT;
+            case "MenuIslandValues", "MenuCounts" -> Ecran.VALEURS;
             default -> null;
         };
-        if (suite == null) return;
+        if (ecran == null) return;
         Player p = e.getPlayer().asPlayer();
         if (p == null) return;
         e.setCancelled(true);
         Bukkit.getScheduler().runTask(plugin, () -> {
-            if (p.isConnected()) suite.accept(p);
+            if (p.isConnected()) ecoute.menu(p, ecran);
         });
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void achat(IslandUpgradeEvent e) {
+        Player p = e.getPlayer() == null ? null : e.getPlayer().asPlayer();
+        if (p == null || e.getCause() != IslandUpgradeEvent.Cause.PLAYER_RANKUP || !GENERATEUR.equals(e.getUpgradeName())) return;
+        if (!ecoute.peutAcheter(p, e.getIsland().getUniqueId(), e.getIsland().getUpgradeLevel(e.getUpgrade()).getLevel() + 1)) e.setCancelled(true);
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void dissoute(IslandDisbandEvent e) {
+        ecoute.supprimee(e.getIsland().getUniqueId());
     }
 
     @EventHandler
@@ -185,7 +264,7 @@ public final class IlesSuperior implements Iles, Listener {
         if (d == null) return;
         Bukkit.getScheduler().runTask(plugin, () -> {
             remplir(ile, d);
-            if (p != null && p.isConnected()) creee.accept(p, d);
+            if (p != null && p.isConnected()) ecoute.creee(p, d);
         });
     }
 

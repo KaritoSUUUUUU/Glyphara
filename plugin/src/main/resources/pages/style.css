@@ -1,40 +1,58 @@
-/* Charte Glyphara pour MC GUI : stele de calcaire, texte grave, jade pour ce qui est vivant ou actif.
-   Vue de 1024 x 576. Une seule police, celle du jeu, aux tailles 16 et 32 (nettes), 48 pour le titre. Aucun flou. */
-@import url("palette.css");
+/* Style « arbre de progres » : la fenetre des progres du jeu. Images : design/interface/fenetre.py. Pages : Fenetre.java.
+   Vue de 1024 x 576 : un pixel d'interface du jeu vaut 2 pixels ici. Une seule police, aux tailles 16 et 32 (nettes). Aucun flou. */
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { width: 100%; height: 100%; overflow: hidden; background: transparent; }
-body { font-family: Minecraft, monospace; font-size: 16px; line-height: 22px; color: var(--encre); }
+body { font-family: Minecraft, monospace; font-size: 16px; line-height: 20px; color: #FFFFFF; text-shadow: 2px 2px 0 #000000; }
 input { display: none; }
 img { image-rendering: pixelated; }
-a { color: inherit; text-decoration: none; }
+a { color: inherit; text-decoration: none; cursor: pointer; }
+b, i { font-weight: 400; font-style: normal; }
+h1 { font-size: 32px; line-height: 36px; font-weight: 400; }
+h1.long { font-size: 16px; line-height: 20px; }
+code { font-family: Minecraft, monospace; color: #FFD45A; }
 
-.stele { position: absolute; background: var(--calcaire) url("pierre.png"); border: 4px solid var(--encre);
-  box-shadow: inset 4px 4px 0 var(--calcaire-clair), inset -4px -4px 0 var(--taille);
-  clip-path: polygon(0 4px, 4px 4px, 4px 0, calc(100% - 4px) 0, calc(100% - 4px) 4px, 100% 4px, 100% calc(100% - 4px),
-    calc(100% - 4px) calc(100% - 4px), calc(100% - 4px) 100%, 4px 100%, 4px calc(100% - 4px), 0 calc(100% - 4px)); }
-.mousse-h { position: absolute; left: 12px; top: 4px; }
-.mousse-b { position: absolute; right: 12px; bottom: 4px; }
+.fond { position: absolute; left: 0; top: 0; width: 1024px; height: 576px; }
+.titre { position: absolute; left: 64px; top: 58px; color: #404040; text-shadow: none; }
+.droite { position: absolute; right: 64px; top: 58px; color: #6A6A6A; text-shadow: none; }
+.bord { position: absolute; background: #000000; }
+.trait { position: absolute; background: #FFFFFF; }
+.trait.dore { background: #FFD45A; }
 
-h1 { font-size: 32px; line-height: 36px; font-weight: 400; text-shadow: 2px 2px 0 var(--calcaire-clair); }
-h2 { font-size: 32px; line-height: 36px; font-weight: 400; }
-.doux { color: var(--encre-douce); }
-code { font-family: Minecraft, monospace; color: var(--craie); background: var(--basalte); padding: 1px 6px 2px; }
+/* sortie, ajoutee a toutes les pages hors de la fenetre */
+.onglet { position: absolute; top: 4px; height: 42px; display: flex; align-items: center; gap: 8px; padding: 0 14px 2px; color: #404040; text-shadow: none;
+  background: #C6C6C6; border: 2px solid #000000; border-bottom: none; border-radius: 4px 4px 0 0; box-shadow: inset 2px 2px 0 #FFFFFF, inset -2px 0 0 #555555; }
+.onglet:hover { background: #E4E4E4; }
+.quitter { right: 64px; }
+.revenir { left: 64px; }
+.touche { padding: 0 6px; color: #FFFFFF; text-shadow: none; background: #404040; }
+.rappel { position: absolute; left: 0; right: 0; bottom: 5px; text-align: center; }
 
-/* case creusee : un glyphe eteint, ou allume en jade */
-.niche { flex: none; width: 44px; height: 44px; display: grid; place-items: center; background: var(--basalte) url("basalte.png");
-  box-shadow: inset 4px 4px 0 #1F1C17, inset -2px -2px 0 var(--basalte-clair); }
-.niche img { width: 27px; height: 27px; }
+/* cadre d'un progres : gris, dore quand il est vise ou actif */
+.med { position: relative; flex: none; display: block; }
+.med img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.med .vise { opacity: 0; }
+a:hover .vise, label:hover .vise, .actif .vise { opacity: 1; }
+.med b { position: absolute; left: 0; right: 0; text-align: center; }
+.c26 { width: 52px; height: 52px; }
+.c26 .objet { left: 10px; top: 10px; width: 32px; height: 32px; }
+.c26 b { top: 16px; }
+.c36 { width: 72px; height: 72px; }
+.c36 .objet { left: 12px; top: 12px; width: 48px; height: 48px; }
+.c36 b { top: 26px; }
 
-.bouton { display: flex; align-items: center; justify-content: center; gap: 12px; height: 44px; padding: 0 20px; cursor: pointer; color: var(--craie);
-  background: var(--basalte) url("basalte.png"); border: 2px solid var(--encre); box-shadow: inset 2px 2px 0 #6A6353, inset -2px -2px 0 #1F1C17; }
-.bouton:hover { background: var(--jade); box-shadow: inset 2px 2px 0 var(--jade-vif), inset -2px -2px 0 #0E5A41; }
-.bouton.principal { background: var(--jade); box-shadow: inset 2px 2px 0 #45B68D, inset -2px -2px 0 #0E5A41; }
-.bouton.principal:hover { background: #23A67B; }
-.bouton.eteint, .bouton.eteint:hover { cursor: default; color: var(--encre-douce); background: var(--calcaire-ombre); box-shadow: inset 2px 2px 0 var(--taille); border-color: var(--taille); }
+.panneau { position: absolute; background: #262630; border: 2px solid #000000; box-shadow: inset 2px 2px 0 #5C5C6A, inset -2px -2px 0 #14141A; }
+.bandeau { display: flex; align-items: center; height: 36px; padding: 0 12px; border-bottom: 2px solid #000000; }
+.bleu { background: #0B6FA4; box-shadow: inset 2px 2px 0 #4FB4E6, inset -2px -2px 0 #063F5E; }
+.dore { background: #B57A12; box-shadow: inset 2px 2px 0 #FFE58A, inset -2px -2px 0 #7E4C08; }
+.trait.dore { box-shadow: none; }
+.doux { color: #A8A8A8; }
+.vert, .ok .etat { color: #7BF0A8; }
+.or, .manque .etat { color: #FFD45A; }
+.lien { color: #6FD0FF; }
+.lien:hover { color: #C5ECFF; }
 
-/* sortie, ajoutee a toutes les pages hors de la stele : elles laissent 34 px libres en haut et en bas */
-.quitter { position: absolute; right: 52px; top: 2px; display: flex; align-items: center; gap: 10px; height: 30px; padding: 0 6px 0 12px; cursor: pointer; color: var(--craie);
-  background: var(--basalte) url("basalte.png"); border: 2px solid var(--encre); box-shadow: inset 2px 2px 0 #6A6353, inset -2px -2px 0 #1F1C17; }
-.quitter:hover { background: var(--rouille); box-shadow: inset 2px 2px 0 #D0705A, inset -2px -2px 0 #6E2A1C; }
-.touche { line-height: 18px; padding: 0 5px; text-shadow: none; color: var(--encre); background: var(--calcaire-clair); box-shadow: 0 2px 0 var(--taille); }
-.rappel { position: absolute; left: 0; right: 0; bottom: 7px; text-align: center; color: var(--craie); text-shadow: 2px 2px 0 #1F1C17; }
+.bouton { display: flex; align-items: center; justify-content: center; height: 44px; padding: 0 18px; white-space: nowrap;
+  background: #6E6E6E; border: 2px solid #000000; box-shadow: inset 2px 2px 0 #AFAFAF, inset -2px -2px 0 #3F3F3F; }
+.bouton:hover { background: #858585; }
+.bouton.principal, .bouton.pret { background: #1F9E5A; box-shadow: inset 2px 2px 0 #7BF0A8, inset -2px -2px 0 #0F5E34; }
+.bouton.principal:hover, .bouton.pret:hover { background: #27B869; }

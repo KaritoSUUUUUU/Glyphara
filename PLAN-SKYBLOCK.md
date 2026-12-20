@@ -270,12 +270,14 @@ Un niveau par île. Taux en % :
 - **Classements :** niveau, valeur, et un classement de la semaine remis à zéro, pour laisser une chance aux nouveaux.
 - **Récompenses :** cosmétiques et titres, pas de puissance.
 
-**Aperçus du Lot 3, à valider** (réglages dans `design/interface/lot3.yml`, images dans `apercus/lot3/`) **[proposition]** :
+**Réglages du Lot 3** (`valeurs.yml` et `paliers.yml` du plugin, images dans `apercus/lot3/`) **[validé le 2026-12-20]** :
 
 - **100 points font un niveau.** Les blocs de l'île de départ ne comptent pas : tout le monde commence à 0.
 - **Rendement décroissant :** un même bloc compte plein jusqu'à 1 000, à moitié jusqu'à 5 000, puis plus du tout. SuperiorSkyblock2 ne sait pas le faire, notre plugin calcule le niveau à partir de son comptage des blocs.
 - **Valeurs alignées sur la vente :** environ 2 points par $1 de minerai, quel que soit le minerai. Minerais bruts, dalles et blocs absents de la liste valent 0.
 - **Deux classements au lieu de trois :** niveau d'île, et niveaux gagnés depuis lundi. « Valeur » donnerait le même ordre que « niveau ».
+- **La semaine se compte depuis le plus haut niveau déjà atteint :** casser ses blocs le dimanche et les reposer le lundi ne fait rien gagner.
+- **SuperiorSkyblock2 ne compte que les blocs de `block-values/worth.yml`**, écrit par `outils/valeurs_superior.py` à partir de `valeurs.yml`. Si la liste change, chaque île est recomptée une fois, l'une après l'autre.
 
 ### 3.4 Quêtes et défis
 
@@ -529,7 +531,7 @@ Le bonus du palier 3 passe par le calculateur commun : il compte dans le plafond
 
 Passer un palier demande un niveau d'île, une quête et de l'argent. Un système pas encore livré n'apparaît pas.
 
-**Table du Lot 3, à valider [proposition].** L'argent des paliers 2 à 8 est le prix du générateur : on ne paie pas deux fois. Le palier n autorise l'achat du générateur n + 1. La condition de quête arrive au Lot 5.
+**Table du Lot 3 [validé le 2026-12-20]**, dans `paliers.yml`. L'argent des paliers 2 à 8 est le prix du générateur : on ne paie pas deux fois. Le palier n autorise l'achat du générateur n + 1. La condition de quête arrive au Lot 5.
 
 | Palier | Niveau d'île | Générateur | Prix | Taille | Équipe | Arrive vers (`outils/simulation_paliers.py`) |
 |---|---|---|---|---|---|---|
@@ -718,7 +720,7 @@ Même méthode que SAO : aperçus, ton accord, code et tests, répétition sur f
 | **0. Socle** (**déployé** le 2026-12-18) | Plugins de base, spawn vide, scripts | **Lot 0b** (**déployé**) : MC GUI seul | Essai avec un vrai client : **bon** | |
 | **1. Style, île de départ, noyau** (**déployé** le 2026-12-18) | Charte graphique, 3 îles, menu de création, textes français. **Compteurs, données joueur, mesure de rétention** | Menus à deux afficheurs, `/menus`, tutoriel, règles | Planche de style, vues 3D des îles, 2 pages | 0b |
 | **2. Générateurs** (**en jeu** le 2026-12-19) | 8 niveaux, menu, $500 à la fin du tutoriel. **`/wiki`, première version** (section 3.16) | Page améliorations, accueil, catégories et fiches du wiki | Table de la section 3.2, menu, 3 pages types du wiki | 1 |
-| **3. Niveau et paliers d'île** | Valeurs des blocs, classements, **10 paliers**. Équipe jusqu'à 8, taille de l'île | Murs de classement | Valeurs, table des paliers | 2 |
+| **3. Niveau et paliers d'île** (**codé** le 2026-12-20) | **Menus au style « Arbre de progrès »**, sortie des pages. Valeurs des blocs, classements, **10 paliers**. Équipe jusqu'à 8, taille de l'île | Murs de classement | Valeurs, table des paliers | 2 |
 | **4. Boutique** | Prix, `/vendre`, PNJ marchand et guide | Page boutique (achat) | Prix, simulation d'économie | 1 |
 | **5. Quêtes** | Tutoriel, 5 branches, **jour, semaine, série, boîte de récompenses** | Page quêtes | Liste des quêtes | 2, 3, 4 |
 | **6. Wiki et advancements** | **`/wiki` complet** : fenêtre de recherche, « Nouveautés », liens croisés. **Environ 20 advancements** (Débuts, Île). **Sauvegarde hors du disque** | Recherche et nouveautés du wiki | Aperçu de l'arbre, pages nouveautés et recherche | 5 |
@@ -824,7 +826,7 @@ Les jars tiers ne vont pas dans git : seulement leur nom, leur version et leur S
 | Version 4 du plan | **Validée** le 2026-12-18, décisions 20 à 26 comprises |
 | **Lot 1** | **Déployé** le 2026-12-18 (`lot1-iles-menus`, plugin `Glyphara 1.0.0`). **Validé en jeu** le 2026-12-19 : tableaux des îles alignés, arrivée et générateur bons |
 | **Lot 2** | **Déployé** le 2026-12-20 à 14:41 (`lot2-generateur-wiki`, plugin `Glyphara 1.1.0`, journal TERMINE) : `/menus` sur deux colonnes, menu du générateur, `/wiki`, `/wiki fer` |
-| **Lot 3** | **Aperçus prêts** le 2026-12-19 (`apercus/lot3/`), à valider par l'utilisateur. Aucun code de plugin écrit |
+| **Lot 3** | **Codé et essayé sur le Paper jetable** le 2026-12-20 (plugin `Glyphara 1.2.0`, branche `lot3-paliers`) : 10 paliers, valeur des blocs, classements, murs du spawn, tous les menus au style « Arbre de progrès », bouton Fermer, touche et rappel Shift. Passe par GitHub, plus par `deploy.sh` |
 | **Mise à jour automatique** (GitHub vers Pelican) | **Prête, pas installée** (branche `mise-a-jour-auto`, guide `maj/INSTALLER.md`). Essayée sur un Paper jetable derrière un faux panel Pelican. Une fusion dans `production` met à jour le plugin, ses réglages, Nexo et les générateurs. Les autres plugins et les mondes passent toujours par un lot et `deploy.sh` |
 | Refus du pack MC GUI (étape 5 du Lot 0b) | **Vu en jeu par l'utilisateur le 2026-12-19** : `/menus` s'ouvre bien en coffre. Le message qui explique pourquoi arrive avec le Lot 2 |
 | Sauvegarde hors du disque | À livrer au Lot 6 : **pas de bêta sans elle** |
@@ -875,6 +877,14 @@ Validés aussi : le facteur par ressource des collections, la recherche du wiki 
 | 16 | Combien de joueurs en même temps ? | Toi seul le sais. Le chiffre fixe les limites par île et la mémoire | Je dimensionne pour 30 |
 | 14 | Des saisons avec remise à zéro ? | Elles relancent l'intérêt mais effacent le travail des joueurs. À annoncer avant l'ouverture, pas après | Pas de saison, classement hebdomadaire. Autre piste : la renaissance d'île, volontaire (section 3.17) |
 | 18 | Boutique en argent réel ? | Je n'ai pas pu lire les règles de Mojang : leur page n'a pas répondu | Aucune boutique |
+
+**Prises le 2026-12-20 :**
+
+| N° | Sujet | Décision |
+|---|---|---|
+| 27 | Style des menus | **E, « Arbre de progrès »**, comme l'écran des advancements. Les autres essais restent dans `apercus/styles/` |
+| 28 | Paliers, valeur des blocs, classements | Les tables proposées au Lot 3 |
+| 29 | Livraison | Par GitHub : une branche par lot, pull request vers `main`, puis `main` vers `production` |
 
 ## 10. Sources
 

@@ -26,6 +26,10 @@ import java.util.concurrent.TimeUnit;
  * ce que son depart vient d'ecrire. Les compteurs s'ecrivent en gains (total = total + n), jamais en totaux.
  */
 public final class Donnees implements AutoCloseable {
+    /**
+     * Ne change que si une version plus ancienne du plugin ne peut plus lire la base : elle refuserait alors de demarrer, et le retour
+     * arriere automatique avec elle. Une table de plus n'est pas une raison.
+     */
     private static final int VERSION = 1;
     private final Connection base;
     private final ZoneId zone;
@@ -49,6 +53,7 @@ public final class Donnees implements AutoCloseable {
             s.execute("CREATE TABLE IF NOT EXISTS etapes (uuid TEXT NOT NULL, etape TEXT NOT NULL, moment INTEGER NOT NULL, PRIMARY KEY (uuid, etape)) WITHOUT ROWID");
             s.execute("CREATE TABLE IF NOT EXISTS sessions (id INTEGER PRIMARY KEY, uuid TEXT NOT NULL, jour INTEGER NOT NULL, debut INTEGER NOT NULL, fin INTEGER NOT NULL)");
             s.execute("CREATE INDEX IF NOT EXISTS sessions_joueur ON sessions (uuid, jour)");
+            s.execute("CREATE TABLE IF NOT EXISTS iles (uuid TEXT PRIMARY KEY, palier INTEGER NOT NULL, semaine INTEGER NOT NULL, lundi INTEGER NOT NULL, record INTEGER NOT NULL, compte INTEGER NOT NULL) WITHOUT ROWID");
             s.execute("PRAGMA user_version=" + VERSION);
         } catch (SQLException e) {
             fil.shutdown();
@@ -151,6 +156,35 @@ public final class Donnees implements AutoCloseable {
                     p.executeBatch();
                 }
             }
+            return null;
+        });
+    }
+
+    /** Toutes les iles connues. */
+    public CompletableFuture<Map<UUID, FicheIle>> iles() {
+        return demander(() -> {
+            Map<UUID, FicheIle> m = new java.util.HashMap<>();
+            try (Statement s = base.createStatement(); ResultSet r = s.executeQuery("SELECT uuid, palier, semaine, lundi, record, compte FROM iles")) {
+                while (r.next()) {
+                    UUID u = UUID.fromString(r.getString(1));
+                    m.put(u, new FicheIle(u, r.getInt(2), r.getLong(3), r.getInt(4), r.getInt(5), r.getInt(6)));
+                }
+            }
+            return m;
+        });
+    }
+
+    public CompletableFuture<Void> ecrireIles(Collection<FicheIle> l) {
+        return demander(() -> {
+            for (FicheIle f : l) executer("INSERT OR REPLACE INTO iles VALUES (?, ?, ?, ?, ?, ?)", f.ile().toString(), f.palier(), f.semaine(), f.lundi(), f.record(), f.compte());
+            return null;
+        });
+    }
+
+    /** L'ile n'existe plus. */
+    public CompletableFuture<Void> oublierIle(UUID ile) {
+        return demander(() -> {
+            executer("DELETE FROM iles WHERE uuid = ?", ile.toString());
             return null;
         });
     }

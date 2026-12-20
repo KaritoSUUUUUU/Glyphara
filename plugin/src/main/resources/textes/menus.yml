@@ -1,45 +1,53 @@
-# Menu principal, /menus. Actions : ile, ameliorations, wiki, tutoriel, regles, affichage-coffre, affichage-page, fermer.
-# texte : 34 caracteres au plus en page. 8 entrees au plus, sur deux colonnes. affichage : page ou coffre limite l'entree a cette version du menu.
+# Menu principal, /menus. Actions : ile, palier, ameliorations, classement, wiki, tutoriel, regles, affichage-coffre, affichage-page, fermer.
+# texte : 34 caracteres au plus en page. 12 entrees au plus ; jusqu'a 8, les textes sont toujours affiches, au-dela ils s'ouvrent sous la souris.
+# cadre : tache (carre), but (rond) ou defi (etoile), comme dans l'ecran des progres. affichage : page ou coffre limite l'entree a cette version.
+# Apres un ajout ou un retrait : python3 design/interface/fenetre.py redessine l'arbre de la version coffre.
 titre: "Glyphara"
 sous-titre: "Que veux-tu faire ?"
 # Sur toutes les pages : le bouton en haut a droite (touche Q) et le rappel en bas.
 fermer: "Fermer"
 rappel: "`Shift` pour quitter"
+# Sur les autres pages : l'onglet en haut a gauche.
+revenir: "Menus"
 entrees:
   - titre: "Mon île"
     texte: "Y retourner, ou la créer."
-    glyphe: prairie
     icone: GRASS_BLOCK
+    cadre: but
     action: ile
+  - titre: "Palier d'île"
+    texte: "Plus de place, plus d'amis."
+    icone: BEACON
+    cadre: defi
+    action: palier
   - titre: "Améliorations"
     texte: "Ton générateur, niveau 1 à 8."
-    glyphe: generateur
     icone: LAVA_BUCKET
+    cadre: but
     action: ameliorations
+  - titre: "Classement"
+    texte: "Les îles les plus hautes."
+    icone: GOLD_BLOCK
+    action: classement
   - titre: "Premiers pas"
     texte: "Le tutoriel, en 8 étapes."
-    glyphe: pioche
     icone: WOODEN_PICKAXE
     action: tutoriel
   - titre: "Le wiki"
     texte: "Zeub"
-    glyphe: wiki
     icone: KNOWLEDGE_BOOK
     action: wiki
   - titre: "Les règles"
     texte: "Six règles, une minute."
-    glyphe: regle
     icone: BOOK
     action: regles
   - titre: "Menus en coffre"
     texte: "Pour jouer avec un shader."
-    glyphe: coffre
     icone: CHEST
     action: affichage-coffre
     affichage: page
   - titre: "Menus en page"
     texte: "Les pages en plein écran. Sans shader seulement."
-    glyphe: glyphara
     icone: FILLED_MAP
     action: affichage-page
     affichage: coffre

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Charte graphique de Glyphara : palette, glyphes, pierre, scenes du tutoriel. Tout est dessine ici, rien n'est repris de SAO.
 
-    python3 design/interface/charte.py     ecrit les images des pages (plugin/src/main/resources/pages), les fonds et les icones Nexo des menus
+    python3 design/interface/charte.py     ecrit les scenes du tutoriel (plugin/src/main/resources/pages)
 """
 import json
 import random
@@ -366,35 +366,12 @@ def tuiles(im, nom):
 
 def declarer(fichier, titre, glyphes):
     (NEXO / "glyphs").mkdir(exist_ok=True)
-    (NEXO / "glyphs" / fichier).write_text(f"# Genere par design/interface/charte.py. {titre}\n{glyphes}")
+    (NEXO / "glyphs" / fichier).write_text(f"# Genere par design/interface/fenetre.py. {titre}\n{glyphes}")
 
 
 def main():
-    SORTIE.mkdir(parents=True, exist_ok=True)
-    (SORTIE / "palette.css").write_text("/* Genere par design/interface/charte.py : ne pas modifier a la main. */\n:root {\n" +
-                                        "".join(f"  --{k}: {v};\n" for k, v in PALETTE.items()) + "}\n")
-    for nom in GLYPHES:
-        for suffixe, c in (("jade", "jade-vif"), ("craie", "craie")):
-            glyphe(nom, PALETTE[c], 4).save(SORTIE / f"g-{nom}-{suffixe}.png")
-    x2 = lambda im: im.resize((im.width * 2, im.height * 2), Image.NEAREST)
-    x2(pierre(64, (PALETTE["calcaire"], "#BCB49E", "#CDC6B2"), 4, 9, .8)).save(SORTIE / "pierre.png")
-    x2(pierre(64, (PALETTE["basalte"], "#2F2B24", "#3E3A31"), 9, 12)).save(SORTIE / "basalte.png")
-    x2(mousse(46, 12, 3, 1)).save(SORTIE / "mousse-haut.png")
-    x2(mousse(60, 10, 8, -1)).save(SORTIE / "mousse-bas.png")
     dessiner_scenes()
-    coffre_creation()
-    menu_generateur()
-    for nom in OBJETS:
-        objet(nom, 112).save(SORTIE / f"o-{nom}.png")
-    for n in range(1, 9):
-        tuile_niveau(n, "passe").save(SORTIE / f"n-{n}.png")
-    vus = {}
-    for nom, g in GLYPHES.items():
-        l = g.split("|")
-        assert len(l) == 9 and all(len(x) == 9 for x in l), nom
-        assert g not in vus, f"{nom} et {vus.get(g)} identiques"
-        vus[g] = nom
-    print(f"{len(PALETTE)} couleurs, {len(GLYPHES)} glyphes, scenes et fond de coffre ecrits")
+    print("scenes du tutoriel ecrites. Le reste (fenetre, cadres, icones, fonds de coffre) : python3 design/interface/fenetre.py")
 
 
 if __name__ == "__main__":

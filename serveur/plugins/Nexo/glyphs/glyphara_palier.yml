@@ -1,0 +1,41 @@
+# Genere par design/interface/fenetre.py. Fonds du menu du palier.
+glyphara_palier_0:
+  texture: glyphara:gui/palier_0
+  font: glyphara:gui
+  ascent: 13
+  height: 111
+glyphara_palier_1:
+  texture: glyphara:gui/palier_1
+  font: glyphara:gui
+  ascent: 13
+  height: 111
+glyphara_palier_2:
+  texture: glyphara:gui/palier_2
+  font: glyphara:gui
+  ascent: -98
+  height: 111
+glyphara_palier_3:
+  texture: glyphara:gui/palier_3
+  font: glyphara:gui
+  ascent: -98
+  height: 111
+glyphara_palier_max_0:
+  texture: glyphara:gui/palier_max_0
+  font: glyphara:gui
+  ascent: 13
+  height: 111
+glyphara_palier_max_1:
+  texture: glyphara:gui/palier_max_1
+  font: glyphara:gui
+  ascent: 13
+  height: 111
+glyphara_palier_max_2:
+  texture: glyphara:gui/palier_max_2
+  font: glyphara:gui
+  ascent: -98
+  height: 111
+glyphara_palier_max_3:
+  texture: glyphara:gui/palier_max_3
+  font: glyphara:gui
+  ascent: -98
+  height: 111

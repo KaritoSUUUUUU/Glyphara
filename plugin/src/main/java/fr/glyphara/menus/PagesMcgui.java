@@ -49,6 +49,9 @@ public final class PagesMcgui implements Pages, Listener {
     private final Path dossier;
     /** Joueur, puis pack, puis derniere reponse : MC GUI dit si le pack est charge, pas pourquoi il ne l'est pas. */
     private final Map<UUID, Map<UUID, PlayerResourcePackStatusEvent.Status>> reponses = new HashMap<>();
+    /** Ce que les pages affichent de personnel. Lu par MC GUI a travers PlaceholderAPI. */
+    private final Map<UUID, Map<String, String>> valeurs = new java.util.concurrent.ConcurrentHashMap<>();
+    private final boolean personnelles;
     /** Tick du dernier « Fermer » de chaque joueur. */
     private final Map<UUID, Integer> sorties = new HashMap<>();
 
@@ -57,6 +60,8 @@ public final class PagesMcgui implements Pages, Listener {
         this.ecoute = ecoute;
         Plugin mcgui = Bukkit.getPluginManager().getPlugin("MCGUI");
         this.dossier = mcgui.getDataFolder().toPath().resolve(mcgui.getConfig().getString("pages-folder", "pages")).resolve(DOSSIER);
+        this.personnelles = Bukkit.getPluginManager().isPluginEnabled("PlaceholderAPI") && new Expansion(plugin.getPluginMeta().getVersion(), valeurs).register();
+        if (!personnelles) plugin.getLogger().severe("PlaceholderAPI absent : palier, classement et generateur s'ouvrent en coffre.");
     }
 
     /** Ecrit nos pages et leurs images. Un fichier identique n'est pas touche : MC GUI recharge tout fichier qui change. */
@@ -71,6 +76,10 @@ public final class PagesMcgui implements Pages, Listener {
                 }
             }
         }
+        ecrire(pages);
+    }
+
+    public void ecrire(Map<String, String> pages) throws IOException {
         for (var p : pages.entrySet()) poser(p.getKey() + ".html", p.getValue().getBytes(StandardCharsets.UTF_8));
     }
 
@@ -93,16 +102,19 @@ public final class PagesMcgui implements Pages, Listener {
     @EventHandler
     public void depart(PlayerQuitEvent e) {
         reponses.remove(e.getPlayer().getUniqueId());
+        valeurs.remove(e.getPlayer().getUniqueId());
         sorties.remove(e.getPlayer().getUniqueId());
     }
 
     @Override
-    public boolean ouvrir(Player p, String page) {
+    public Repli ouvrir(Player p, String page, Map<String, String> v) {
+        if (!v.isEmpty() && !personnelles) return Repli.SERVEUR;
+        valeurs.put(p.getUniqueId(), Map.copyOf(v));
         try {
-            return MCGUI.open(p, DOSSIER + page);
+            return MCGUI.open(p, DOSSIER + page) ? null : Repli.PAGE;
         } catch (IllegalStateException e) {     // pas la place de s'asseoir ici, ou pack perdu : le coffre prend le relais
             plugin.getLogger().info("Page " + page + " impossible pour " + p.getName() + " : " + e.getMessage());
-            return false;
+            return Repli.PAGE;
         }
     }
 
