@@ -40,6 +40,7 @@ JAR_PRESENT = re.compile(r"Glyphara([-_ ].*)?\.jar", re.I)
 PERMIS = re.compile(r"plugins/(Glyphara|Nexo|SuperiorSkyblock2|MCGUI|LuckPerms)/(?:[A-Za-z0-9_.-]+/)*[A-Za-z0-9_.-]+"
                     r"\.(yml|json|json\.gz|png|mcmeta|ogg|ttf|html|css|schematic)")
 A_CHAUD = re.compile(r"plugins/Glyphara/.*\.yml")
+GLYPHES = re.compile(r"plugins/Nexo/glyphs/.*\.yml")
 LECTURE_MAX = 4 * 1024 * 1024 - 1           # au-dela, le panel refuse files/contents : on passe par files/download
 
 
@@ -57,12 +58,19 @@ def somme(octets):
     return hashlib.sha256(octets).hexdigest()
 
 
-def sens(chemin, octets):
-    """Un YAML reecrit par son plugin (commentaires, ordre) garde le meme sens. None pour tout autre fichier."""
+def sens(chemin, octets, livre=b""):
+    """Un YAML reecrit par son plugin (commentaires, ordre) garde le meme sens. None pour tout autre fichier.
+
+    Nexo enregistre un « char » dans chaque glyphe qui n'en a pas : il ne compte pas, sauf si notre version (livre) en fixe un."""
     if not chemin.endswith(".yml"):
         return None
     try:
-        return somme(json.dumps(yaml.safe_load(octets), sort_keys=True, default=str).encode())
+        v = yaml.safe_load(octets)
+        if GLYPHES.fullmatch(chemin) and isinstance(v, dict):
+            fixes = yaml.safe_load(livre)
+            fixes = {n for n, g in fixes.items() if isinstance(g, dict) and "char" in g} if isinstance(fixes, dict) else ()
+            v = {n: {k: x for k, x in g.items() if k != "char"} if isinstance(g, dict) and n not in fixes else g for n, g in v.items()}
+        return somme(json.dumps(v, sort_keys=True, default=str).encode())
     except yaml.YAMLError:
         return None
 
@@ -327,8 +335,8 @@ class MiseAJour:
                     plan["poser"].append(c)
                 continue
             octets = p.lire(c, la[c])
-            s, v = somme(octets), sens(c, octets)
-            if c in paquet.sommes and (s == paquet.sommes[c] or (v and v == sens(c, paquet.contenus[c]))):
+            s, v, livre = somme(octets), sens(c, octets), paquet.contenus.get(c, b"")
+            if c in paquet.sommes and (s == paquet.sommes[c] or (v and sens(c, octets, livre) == sens(c, livre, livre))):
                 plan["identiques"].append(c)
             elif s == base.get(c) or (v and v == self.etat["sens"].get(c)) or c in self.etat["ecraser"]:
                 plan["poser" if c in paquet.sommes else "retirer"].append(c)
