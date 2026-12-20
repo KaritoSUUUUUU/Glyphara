@@ -167,6 +167,22 @@ class Maj(unittest.TestCase):
         self.assertEqual(self.faire(), 0)
         self.assertEqual(self.lire(CONFIG), b"a: 2\n")
 
+    def test_char_ajoute_par_nexo(self):
+        g = "plugins/Nexo/glyphs/g.yml"
+        nu, nexo = b"# note\na:\n  texture: x\n  ascent: 1\n", "a:\n  texture: x\n  ascent: 1\n  char: \ua410\n".encode()
+        self.livrer(base(**{g: nu}))
+        self.ecrire(self.v, {g: nexo})
+        self.heure = NUIT
+        self.assertEqual((self.faire(), self.lire(g), self.outil().etat["gardes"]), (0, nexo, []))      # rien a changer
+        fixe = nu + "  char: \ua411\n".encode()
+        for neuf in (nu.replace(b"1", b"2"), fixe):         # notre changement passe, meme s'il ne fixe que le char
+            self.livrer(base(**{g: neuf}))
+            self.assertEqual((self.faire(), self.lire(g)), (0, neuf))
+            self.ecrire(self.v, {g: neuf if neuf == fixe else neuf + "  char: \ua410\n".encode()})
+        self.ecrire(self.v, {g: nexo.replace(b"x", b"y")})  # une vraie retouche reste gardee
+        self.livrer(base(**{g: nu.replace(b"1", b"3")}))
+        self.assertEqual((self.faire(), self.outil().etat["gardes"]), (0, [g]))
+
     def test_fichier_retire(self):
         self.faire()
         sans = base()

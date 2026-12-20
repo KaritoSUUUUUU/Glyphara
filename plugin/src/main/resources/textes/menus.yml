@@ -20,7 +20,7 @@ entrees:
     icone: WOODEN_PICKAXE
     action: tutoriel
   - titre: "Le wiki"
-    texte: "Minerais, îles, commandes."
+    texte: "Zeub"
     glyphe: wiki
     icone: KNOWLEDGE_BOOK
     action: wiki
