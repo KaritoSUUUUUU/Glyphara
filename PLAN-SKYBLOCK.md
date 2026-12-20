@@ -146,6 +146,17 @@ Un client ne dit jamais au serveur qu'un shader est actif. MC GUI affiche seulem
 
 **Pack refusé : `/mcgui pack` ne suffit pas.** Le réglage « Packs de ressources : Désactivés » est gardé par le jeu, sur chaque PC et pour chaque serveur : le client refuse alors tout seul, sans rien demander. Répondre « Non » à la proposition du pack le met aussi sur Désactivés. Seul remède : Multijoueur, Modifier, Packs de ressources : Activés, puis se reconnecter.
 
+**Sortir d'une page (plugin 1.1.1).** Échap ouvre le menu pause par-dessus la page, et le client n'en dit rien au serveur : **ni l'ouverture ni le retour du menu pause ne sont détectables**. `PagesHtml.toutes` ajoute donc les mêmes sorties à toutes les pages, sans exception **[vérifié]** sur Paper jetable :
+
+| Sortie | Détail |
+|---|---|
+| Bouton « Fermer », en haut à droite | `data-action="close"` |
+| Touche Q | Le serveur reçoit des actions, pas des lettres. « Jeter » (Q en QWERTY, A en AZERTY) passe par `data-key="q"` ; « aller à gauche » (A en QWERTY, Q en AZERTY) est lu par notre plugin, car MC GUI ignore toujours le premier appui de déplacement après l'ouverture. La touche marquée Q ferme donc sur les deux claviers. Le jeu jette aussi l'objet tenu : le plugin annule ce jet pendant 5 ticks |
+| Shift | Ferme toujours, MC GUI le fait lui-même. Rappel en bas de chaque page |
+| Inventaire ouvert (E) puis refermé (E ou Échap) | Le client prévient quand l'inventaire se referme : le plugin ferme la page à ce moment-là |
+
+MC GUI ne peut pas capter E. F ferme aussi la page, sans que nous l'ayons demandé.
+
 **Limites à respecter dans nos pages :**
 
 - **Pas de saisie de texte.** Quantités par boutons, nom d'île par le chat.
@@ -595,7 +606,8 @@ YAML chargés + recettes du serveur + commandes
 | **Une page par élément** | Oui, avec liens croisés : la fiche d'un minerai mène à ses recettes, son prix et sa collection |
 | **Recherche** | MC GUI ne permet pas de taper du texte **[vérifié]**. Le bouton ferme la page et ouvre une fenêtre de saisie vanilla, disponible dans l'API Paper 1.21.11 **[API vérifiée, rendu à tester]**. `/wiki pioche` marche aussi, avec complétion. Accents et fautes simples tolérés |
 | **Nouveautés** | Comparaison automatique avec la version précédente : ajouts, retraits, valeurs changées (« 500 → 650 »). Une phrase écrite à la main peut s'y ajouter |
-| **Mise à jour automatique** | MC GUI recharge une page modifiée en une seconde environ, sous-dossiers compris **[vérifié]** |
+| **Mise à jour automatique** (GitHub vers Pelican) | **Active** depuis le 2026-12-20. Un texte changé sur GitHub est arrivé en jeu sans redémarrage. Une mise à jour **avec** redémarrage (plugin, textures) n'a encore jamais tourné sur le vrai serveur. Les autres plugins et les mondes passent toujours par un lot et `deploy.sh` |
+| **Sortie des pages** (plugin 1.1.1) | **Prête** le 2026-12-20, branche `sortie-des-pages`. Essayée sur un Paper jetable (8 pages, 5 façons de sortir), pas encore avec un vrai client |
 | **Joueurs sous shader** | Version coffre, selon leur choix `/menus coffre`, ou directement `/wiki coffre` |
 
 **Livré en deux temps** (décidé le 2026-12-18) :
@@ -810,7 +822,7 @@ Les jars tiers ne vont pas dans git : seulement leur nom, leur version et leur S
 | Essai de MC GUI avec un vrai client | **Bon** le 2026-12-18 : sans shader, et avec shader sous Lunar |
 | Version 4 du plan | **Validée** le 2026-12-18, décisions 20 à 26 comprises |
 | **Lot 1** | **Déployé** le 2026-12-18 (`lot1-iles-menus`, plugin `Glyphara 1.0.0`). **Validé en jeu** le 2026-12-19 : tableaux des îles alignés, arrivée et générateur bons |
-| **Lot 2** | **En jeu et validé** le 2026-12-19 d'après l'utilisateur (`lot2-generateur-wiki`, plugin `Glyphara 1.1.0`) : `/menus` sur deux colonnes, menu du générateur, `/wiki`, `/wiki fer`. Aucun journal de `deploy.sh` trouvé pour ce lot |
+| **Lot 2** | **Déployé** le 2026-12-20 à 14:41 (`lot2-generateur-wiki`, plugin `Glyphara 1.1.0`, journal TERMINE) : `/menus` sur deux colonnes, menu du générateur, `/wiki`, `/wiki fer` |
 | **Lot 3** | **Aperçus prêts** le 2026-12-19 (`apercus/lot3/`), à valider par l'utilisateur. Aucun code de plugin écrit |
 | **Mise à jour automatique** (GitHub vers Pelican) | **Prête, pas installée** (branche `mise-a-jour-auto`, guide `maj/INSTALLER.md`). Essayée sur un Paper jetable derrière un faux panel Pelican. Une fusion dans `production` met à jour le plugin, ses réglages, Nexo et les générateurs. Les autres plugins et les mondes passent toujours par un lot et `deploy.sh` |
 | Refus du pack MC GUI (étape 5 du Lot 0b) | **Vu en jeu par l'utilisateur le 2026-12-19** : `/menus` s'ouvre bien en coffre. Le message qui explique pourquoi arrive avec le Lot 2 |
