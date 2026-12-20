@@ -1,13 +1,13 @@
 {
  "version": "1.1.0",
- "source": "8a376f5398df841c7db21173b17561f3c2d59b1b",
+ "source": "10a483f1da2790ffc1a7db96a39af5e43d091706",
  "fichiers": {
-  "plugins/Glyphara-1.1.0.jar": "00260cbf7980abb5a7a63a5d4ff1a7e8645ace27e6d3c3ba1b994c5c08bc4580",
+  "plugins/Glyphara-1.1.0.jar": "fc1d85ada8b9d7089229b57ba268bedbb523c66a678a9a534c7bb7fe7f2d0eea",
   "plugins/Glyphara/compteurs.yml": "bfff7558b33d5f8ef892bca948d9b32073e64b59fde939829d950960b720d332",
   "plugins/Glyphara/config.yml": "a07798bdadb985e1e0987f7198d5da1345735104e1ee3f05ab6c6ecc0f8aef0d",
   "plugins/Glyphara/iles.yml": "3e9f7eff7ba80702c18e187ae446f10190ba0d3d7676bde9a710e7f278bda3ed",
   "plugins/Glyphara/textes/generateur.yml": "a6cb9822e15919b3875b33861daf52e1eaddda87a15fdb3a51477ae3ddaf774c",
-  "plugins/Glyphara/textes/menus.yml": "c3998ec97e415efdeed97c5ddfebc4f8db4af5747e3d80946d6d8281d5a1634f",
+  "plugins/Glyphara/textes/menus.yml": "6c5fc647be96950d5d0b1964d195d88557dd0149d39439b47387f2a29089f306",
   "plugins/Glyphara/textes/messages.yml": "777cae57f8a9d7816481fd959438ef45762a26db973dd9c7a3d94a4cc6624cc3",
   "plugins/Glyphara/textes/regles.yml": "a922acbd5e056e9433a9d1f1ec8e876e293ee378cc59ce22c122109179e480cc",
   "plugins/Glyphara/textes/tutoriel.yml": "5ab272177dfbea7a944d0cc0ebd9e39eb2819956c58ddc4d680636e0ce34d5da",
