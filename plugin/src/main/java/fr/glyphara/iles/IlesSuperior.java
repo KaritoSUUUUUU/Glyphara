@@ -146,6 +146,15 @@ public final class IlesSuperior implements Iles, Listener {
         return ile == null ? List.of(p) : ile.getIslandMembers(true).stream().map(SuperiorPlayer::asPlayer).filter(java.util.Objects::nonNull).toList();
     }
 
+    /** Le niveau de SuperiorSkyblock2, le meme que /is level, dont les decimales font l'XP. Le Lot 3 le remplacera par notre calcul, sur la meme echelle. */
+    @Override
+    public Progres progres(Player p) {
+        Island ile = SuperiorSkyblockAPI.getPlayer(p).getIsland();
+        if (ile == null) return null;
+        long points = ile.getIslandLevel().max(BigDecimal.ZERO).movePointRight(2).longValue();
+        return new Progres(points / Progres.XP_PAR_NIVEAU, (int) (points % Progres.XP_PAR_NIVEAU));
+    }
+
     @Override
     public long argent(Player p) {
         return SuperiorSkyblockAPI.getProviders().getEconomyProvider().getBalance(SuperiorSkyblockAPI.getPlayer(p)).longValue();

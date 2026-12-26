@@ -2,8 +2,9 @@
 # texte : 34 caracteres au plus en page. 8 entrees au plus, sur deux colonnes. affichage : page ou coffre limite l'entree a cette version du menu.
 titre: "Glyphara"
 sous-titre: "Que veux-tu faire ?"
-# Sur toutes les pages : le bouton en haut a droite (touche Q) et le rappel en bas.
+# Sur toutes les pages. Le bouton en haut a droite (touche Q) remonte d'un niveau, ou ferme quand il n'y a rien au-dessus ; Shift ferme tout.
 fermer: "Fermer"
+retour: "Retour"
 rappel: "`Shift` pour quitter"
 entrees:
   - titre: "Mon île"

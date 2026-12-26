@@ -72,6 +72,11 @@ public final class Lecteur {
         return s.getBoolean(cle);
     }
 
+    /** Pour un reglage ajoute apres coup : un fichier plus ancien reste valide. */
+    public boolean ouiNon(String cle, boolean defaut) {
+        return s.contains(cle) ? ouiNon(cle) : defaut;
+    }
+
     public Material matiere(String cle) {
         return matiere(cle, s.getString(cle));
     }
