@@ -1,8 +1,8 @@
 # Plan : Glyphara, serveur Skyblock
 
-**Version 5, proposée le 2026-12-26, à valider.** Elle place l'histoire au centre : 35 chapitres, 4 hubs, groupes de 1 à 4 (sections 3.18 à 3.21), et revoit l'ordre des lots (section 5). Tout le reste vient de la version 4, validée le 2026-12-18.
+**Version 5, validée le 2026-12-26** (décisions 31 à 37, section 9). Elle place l'histoire au centre : 35 chapitres, 4 hubs, groupes de 1 à 4 (sections 3.18 à 3.21), et revoit l'ordre des lots (section 5). Tout le reste vient de la version 4, validée le 2026-12-18.
 
-L'univers est écrit dans `HISTOIRE.md`, l'état du projet dans `SUIVI.md`. Les questions à trancher sont en section 9.
+L'univers est écrit dans `HISTOIRE.md`, l'état du projet dans `SUIVI.md`. Les décisions et les questions encore ouvertes sont en section 9.
 
 Légende : **[vérifié]** = lu à la source (code, jar, API publique). **[à tester]** = à confirmer sur un Paper jetable ou en jeu. **[proposition]** = mon choix, modifiable.
 
@@ -545,7 +545,7 @@ Le bonus du palier 3 passe par le calculateur commun : il compte dans le plafond
 | 9 | Arche | 25 | Cendrefort | Défenses avancées |
 | 10 | Couronne | 30 | Le Seuil | Biome des Terres Noires, autel de glyphe |
 
-**Un palier demande trois choses :** un niveau d'île, un générateur ou de l'argent (table ci-dessous, inchangée), et maintenant **un chapitre terminé** **[proposition]**.
+**Un palier demande trois choses :** un niveau d'île, un générateur ou de l'argent (table ci-dessous, inchangée), et maintenant **un chapitre terminé** **[validé]**.
 
 - **Un chapitre pas encore sorti ne bloque rien.** Le palier s'ouvre alors sans lui. Sinon, après l'ouverture, un joueur atteindrait le palier 8 vers 35 heures et devrait attendre la sortie de Cendrefort.
 - **Un palier obtenu n'est jamais repris**, même quand son chapitre sort plus tard.
@@ -698,7 +698,7 @@ Entre les deux, les Lots 3 à 8 ajoutent chacun leurs fiches : valeurs et palier
 
 **Déconseillé :** coffres à clés aléatoires et avantages payants. Ils rapportent vite, mais usent la confiance des joueurs.
 
-### 3.18 Histoire : 35 chapitres **[proposition]**
+### 3.18 Histoire : 35 chapitres **[validé]**
 
 `HISTOIRE.md` dit **quoi** raconter. Cette section dit **comment** le jeu le fait.
 
@@ -736,6 +736,17 @@ Entre les deux, les Lots 3 à 8 ajoutent chacun leurs fiches : valeurs et palier
 
 **Combats dans le hub, sans copie du monde.** Les démons ne sont visibles et vulnérables que pour le groupe concerné, et la nuit ne tombe que pour lui. L'API de Paper le permet **[vérifié]**, l'effet en jeu est **[à tester]**. De vraies arènes séparées n'arrivent qu'avec les boss (Lot 23).
 
+**La première rune se voit dès le chapitre 1, mais ne donne rien.** Le glyphe s'allume sur la main du joueur pendant l'attaque, puis il reçoit la rune :
+
+| Quand | Ce que fait la rune |
+|---|---|
+| **Chapitre 1** (Lot 6) | **Effet purement visuel :** la main brille et des particules l'entourent. Aucun pouvoir, aucun bonus, aucune ligne qui laisse croire le contraire |
+| **Chapitre 12** (Lot 16) | Elle s'éveille à l'académie d'Aurelia et reçoit son vrai effet |
+
+- C'est un objet lié : ni vendu, ni jeté, ni perdu, ni échangé.
+- L'effet a son interrupteur dans les réglages de confort, et reste discret : quelques particules, vues des joueurs proches seulement.
+- **[à tester]** au Lot 6 : l'éclat sur la main, vu par soi et par les autres, avec et sans shader.
+
 **Ne jamais bloquer un joueur :**
 
 - Progression enregistrée à chaque étape. Après une déconnexion, l'étape en cours recommence.
@@ -744,7 +755,7 @@ Entre les deux, les Lots 3 à 8 ajoutent chacun leurs fiches : valeurs et palier
 
 **Wiki sans divulgation :** une fiche de personnage ou de lieu n'apparaît qu'une fois rencontré.
 
-### 3.19 Groupes : `/groupe` **[proposition]**
+### 3.19 Groupes : `/groupe` **[validé]**
 
 Les règles viennent de la bible : 1 à 4 joueurs, le chef lance le chapitre.
 
@@ -761,7 +772,7 @@ Les règles viennent de la bible : 1 à 4 joueurs, le chef lance le chapitre.
 
 Le groupe est indépendant de l'équipe d'île. Les donjons (Lot 24) et les golems anciens (Lot 23) le réutilisent.
 
-### 3.20 Hubs **[proposition]**
+### 3.20 Hubs **[validé]**
 
 **Chaque hub est un monde à part, décrit par des repères.** Un fichier `hubs.yml` donne la position de chaque repère : `auberge`, `forge`, `marche`, `porte`... Les chapitres et les PNJ citent le repère, jamais des coordonnées. Changer de carte revient donc à remplacer le monde et ce fichier.
 
@@ -773,7 +784,7 @@ Le groupe est indépendant de l'équipe d'île. Les donjons (Lot 24) et les gole
 
 | Hub | Vraie carte | À savoir avant d'acheter |
 |---|---|---|
-| **Brumebourg** | [Azure Crown](https://builtbybit.com/resources/azure-crown-survival-spawn.89481/), 4,50 $ | **400 × 400 et un château avec sa ville**, alors que la bible décrit un petit village de 150 × 150. Monde et schématique fournis, 1.21+. « Standard EULA » |
+| **Brumebourg** | **À choisir avant le Lot 19.** Piste : [Farmer's Heaven](https://builtbybit.com/resources/spawn-farmers-heaven-150x150.106958/), 150 × 150 | Il faut **un petit village**, comme dans la bible. Azure Crown est écarté : 400 × 400, et c'est un château. À vérifier pour Farmer's Heaven : le résumé de la fiche parle d'une île avec une grande montagne au centre, des maisons, un marché et 6 emplacements de PNJ. Prix, version du jeu et licence non vus |
 | **Aurelia** | [Large Medieval Hub](https://builtbybit.com/threads/%E2%AD%90-hub-%C2%BB-large-medieval-hub-%C2%BB-600x600.635704/) | 600 × 600. La fiche annonce des **blocs 1.8** dans tous les fichiers, même celui pour 1.18+. Je n'ai vu de blocs 1.16 que pour la version hiver. Licence non trouvée |
 | **Cendrefort** | Aurelia copiée puis détruite | Ruines faites par script sur le Paper jetable. Il faut donc la vraie Aurelia d'abord, et une licence qui permet de la modifier |
 | **Le Seuil** | À trouver, avant le Lot 25 | |
@@ -783,7 +794,7 @@ Ces informations viennent d'extraits de recherche, pas des pages elles-mêmes : 
 - Les cartes ne vont **pas dans le dépôt GitHub**.
 - Leurs auteurs sont cités dans le wiki et dans le hub.
 
-### 3.21 Discord : DiscordSRV **[proposition]**
+### 3.21 Discord : DiscordSRV **[validé]**
 
 | Fonction | Comment |
 |---|---|
@@ -845,7 +856,7 @@ Lots 0, 0b, 1 et 2 : socle, MC GUI, îles de départ et menus, générateur et p
 | **4. Boutique et argent** (**commencé**) | Prix, `/vendre`, contrôle anti-boucle | Le marchand est Tobin | Prix, simulation d'économie | 3 |
 | **5. Moteur d'histoire et hubs** | PNJ, dialogues, `/journal`, `/hub`, Brumebourg provisoire | Chapitre 1, étapes 1 à 3 : réveil, village, île | Bandeau de dialogue, hub, 3 étapes en jeu | 4 |
 | **→ Point sécurité et bugs n° 1** | | | Ta liste de tests | 5 |
-| **6. Chapitre 1 et groupes** | `/groupe`, combats privés, récompenses de chapitre | **Chapitre 1 complet** : attaque, marque, Orin | Le chapitre, seul puis à plusieurs | 5 |
+| **6. Chapitre 1 et groupes** | `/groupe`, combats privés, récompenses de chapitre, première rune (effet visuel seulement) | **Chapitre 1 complet** : attaque, marque, Orin | Le chapitre, seul puis à plusieurs | 5 |
 | **7. Quêtes** | Défis du jour et de la semaine, série, boîte de récompenses, 5 branches | | Liste des quêtes | 3, 4 |
 | **8. Fin de l'Acte I** | Quêtes annexes de Brumebourg | **Chapitres 2 à 5** | Textes, puis les chapitres | 6, 7 |
 | **9. DiscordSRV** | Section 3.21 | Rôle Brumebourg | Salons, commandes permises, récompense | 5 |
@@ -863,10 +874,10 @@ Lots 0, 0b, 1 et 2 : socle, MC GUI, îles de départ et menus, générateur et p
 | **14. Métiers et collections** | 4 métiers, 25 collections, calculateur de bonus, anti-AFK | Chapitres 8 et 9 | Plafonds, simulation | 7, 13 |
 | **15. Golems-minions** | Essai de charge d'abord, puis 4 golems, « Pendant ton absence » | Chapitres 10 et 11 : le roi reconnaît le Porteur | Aperçus, charge | 4 |
 | **→ Point sécurité et bugs n° 3** | | | Ta liste de tests | 15 |
-| **16. Forge et runes** | 12 runes, outils évolutifs, objets liés, Forgeron et Graveur | Chapitres 12 et 13 : l'académie, Élyne | Aperçus, recettes, effets | 14 |
+| **16. Forge et runes** | 12 runes, outils évolutifs, objets liés, Forgeron et Graveur | Chapitres 12 et 13 : l'académie, Élyne. La première rune s'éveille | Aperçus, recettes, effets | 14 |
 | **17. Hôtel des ventes** | Prix fixe, enchères, banque, marchand ambulant | Chapitre 14 : Mortimer | Menus, tests anti-duplication | 4 |
 | **18. Événements et social** | 3 événements, titres, cosmétiques, Grand Glyphe | Chapitre 15 : la trahison de Séraphis | Calendrier, aperçus | 3, 14 |
-| **19. Vrais hubs** | Azure Crown et Large Medieval Hub à la place des provisoires | Repères replacés, chapitres 1 à 15 rejoués | Les deux cartes en jeu | Tes achats |
+| **19. Vrais hubs** | Le village choisi pour Brumebourg et Large Medieval Hub, à la place des provisoires | Repères replacés, chapitres 1 à 15 rejoués | Les deux cartes en jeu | Tes achats |
 | **20. Ouverture** | Anti-triche, règles, modération, charge finale, bonus de retour | | Liste de contrôle | tout |
 | **→ Point sécurité et bugs n° 4, puis ouverture** | | Actes I et II | | 20 |
 
@@ -992,12 +1003,12 @@ Les jars tiers ne vont pas dans git : seulement leur nom, leur version et leur S
 | Version 4 du plan | **Validée** le 2026-12-18, décisions 20 à 26 comprises |
 | **Lot 1** | **Déployé** le 2026-12-18 (`lot1-iles-menus`, plugin `Glyphara 1.0.0`). **Validé en jeu** le 2026-12-19 : tableaux des îles alignés, arrivée et générateur bons |
 | **Lot 2** | **Déployé** le 2026-12-20 à 14:41 (`lot2-generateur-wiki`, plugin `Glyphara 1.1.0`, journal TERMINE) : `/menus` sur deux colonnes, menu du générateur, `/wiki`, `/wiki fer` |
-| **Lot 3** | **Moteur codé et essayé sur le Paper jetable** le 2026-12-20 (branche `lot3-paliers`, plugin 1.2.0), mais **menus au style « Arbre de progrès », à refaire en calcaire**. Ne pas fusionner cette branche telle quelle |
-| **Lot 4** | **Commencé** le 2026-12-20, pas enregistré dans git, dans le dossier de travail de la VM. Lui aussi au style « Arbre de progrès » |
+| **Lot 3** | **En cours** depuis le 2026-12-26, branche `lot3-paliers-calcaire` : moteur du 2026-12-20 gardé, menus refaits en calcaire. L'ancienne branche `lot3-paliers` ne se fusionne pas |
+| **Lot 4** | **Commencé** le 2026-12-20, au style « Arbre de progrès » : menus à refaire. Enregistré sur la VM seulement, branche locale `lot4-boutique`, non envoyée |
 | **Histoire et univers** | **Écrits** le 2026-12-21 (`HISTOIRE.md`) |
-| **Version 5 du plan** | **Proposée** le 2026-12-26, à valider |
-| **Mise à jour automatique** (GitHub vers Pelican) | **Active** depuis le 2026-12-20. Un texte changé sur GitHub est arrivé en jeu sans redémarrage. Une mise à jour **avec** redémarrage (plugin, textures) n'a encore jamais tourné sur le vrai serveur. Les autres plugins et les mondes passent toujours par un lot et `deploy.sh` |
-| **Sortie des pages** et texte du wiki (plugin 1.1.1) | **Prête** le 2026-12-26, branche `corrections-retour`. Essayée sur un Paper jetable : les 48 pages se ferment avec Shift, Q (QWERTY et AZERTY) et l'inventaire refermé. Pas encore avec un vrai client, ni à la souris |
+| **Version 5 du plan** | **Validée** le 2026-12-26, décisions 31 à 37 comprises |
+| **Mise à jour automatique** (GitHub vers Pelican) | **Active** depuis le 2026-12-20, avec et sans redémarrage. La première avec redémarrage a échoué parce que Pelican autorisait 0 sauvegarde : limite passée à 3 le 2026-12-26. Le programme remplace ses propres sauvegardes quand la limite est atteinte (branche `maj-sauvegardes`). Les autres plugins et les mondes passent toujours par un lot et `deploy.sh` |
+| **Sortie des pages**, tableau à droite et barre du haut (plugins 1.1.1 et 1.1.2) | **En ligne et validés en jeu** le 2026-12-26 : E, Retour (Q), Shift, tutoriel, tableau, barre, menus en coffre et en page |
 | Refus du pack MC GUI (étape 5 du Lot 0b) | **Vu en jeu par l'utilisateur le 2026-12-19** : `/menus` s'ouvre bien en coffre. Le message qui explique pourquoi arrive avec le Lot 2 |
 | Sauvegarde hors du disque | À livrer au Lot 10 : **pas de bêta sans elle** |
 
@@ -1062,17 +1073,17 @@ Validés aussi : le facteur par ressource des collections, la recherche du wiki 
 |---|---|---|
 | 30 | Style des menus | **Le style actuel** : calcaire gravé, mousse, jade |
 
-**À valider avec la version 5 :**
+**Prises le 2026-12-26 avec la version 5 :**
 
-| N° | Question | Ma recommandation | Pourquoi |
+| N° | Question | Décision | Pourquoi |
 |---|---|---|---|
 | 31 | Ouvrir avec combien de chapitres ? | **15, à la fin de l'Acte II** | Attendre les 35 repousserait l'ouverture de 6 lots |
 | 32 | Lien entre paliers et chapitres | **La table de la section 3.13**, sans blocage si le chapitre n'est pas sorti | L'histoire guide, sans enfermer |
 | 33 | Quand migrer en 26.x ? | **Juste après la bêta**, au Lot 11 | 1.21.11 n'a plus de correctifs, et de plus en plus de plugins exigent Java 25. Condition : que ModelEngine R4.2.0 suive |
 | 34 | Dialogues | **Bandeau de calcaire**, fenêtre native en secours | Garde ton style, et marche aussi sous shader |
 | 35 | Un joueur peut-il avoir son île sans attendre la fin de l'introduction ? | **Oui**, `/is` marche dès l'arrivée, l'histoire l'attend | Garde l'objectif d'un générateur en moins de 5 minutes |
-| 36 | La première rune du chapitre 1 | **Un objet lié, sans effet**, qui s'éveille à l'académie au chapitre 12 | Les runes n'arrivent qu'au Lot 16 |
-| 37 | Carte de Brumebourg | **Revoir Azure Crown avant d'acheter** | Un château de 400 × 400 n'est pas le petit village de la bible. Rien ne presse avant le Lot 19 |
+| 36 | La première rune du chapitre 1 | **Un effet purement visuel dès le chapitre 1** (main qui brille, particules), **sans pouvoir**. Le vrai effet s'éveille au chapitre 12 (section 3.18) | Le joueur voit tout de suite qu'il est à part, sans avantage avant le Lot 16 |
+| 37 | Carte de Brumebourg | **Pas Azure Crown : c'est un château, pas un village.** Brumebourg sera un petit village, piste [Farmer's Heaven](https://builtbybit.com/resources/spawn-farmers-heaven-150x150.106958/) (150 × 150), à choisir avant le Lot 19 | La bible décrit un village de 150 × 150. Le hub provisoire suffit d'ici là |
 
 Certains tableaux de la bible comptent deux fois les chapitres 5, 15 et 25. J'ai suivi ton découpage : 1 à 5, 6 à 15, 16 à 25, 26 à 35.
 
@@ -1094,4 +1105,4 @@ Consultées le 2026-12-26 :
 - FancyNpcs, FancyHolograms, DecentHolograms, BetonQuest, Multiverse-Core, VoidGen, FastAsyncWorldEdit : jars de [Modrinth](https://modrinth.com), version de Java lue dans les fichiers
 - Citizens : [réglage de compilation](https://github.com/CitizensDev/Citizens2/blob/master/main/pom.xml)
 - Paper : [fenêtres de dialogue](https://docs.papermc.io/paper/dev/dialogs/), et l'API 1.21.11 elle-même
-- Cartes : [Azure Crown](https://builtbybit.com/resources/azure-crown-survival-spawn.89481/), [Large Medieval Hub](https://builtbybit.com/threads/%E2%AD%90-hub-%C2%BB-large-medieval-hub-%C2%BB-600x600.635704/), [licences BuiltByBit](https://builtbybit.com/wiki/resource-eulas/), lus par extraits de recherche
+- Cartes : [Farmer's Heaven](https://builtbybit.com/resources/spawn-farmers-heaven-150x150.106958/), [Azure Crown](https://builtbybit.com/resources/azure-crown-survival-spawn.89481/) (écarté), [Large Medieval Hub](https://builtbybit.com/threads/%E2%AD%90-hub-%C2%BB-large-medieval-hub-%C2%BB-600x600.635704/), [licences BuiltByBit](https://builtbybit.com/wiki/resource-eulas/), lus par extraits de recherche

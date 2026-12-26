@@ -23,7 +23,7 @@ Le serveur ouvre au public après le lot 20, avec les chapitres 1 à 15 ; Cendre
 
 | Lots | Contenu prévu | État |
 | --- | --- | --- |
-| 3 | Paliers d’île, valeur des blocs, classements | Moteur codé (branche `lot3-paliers`), menus à refaire en calcaire |
+| 3 | Paliers d’île, valeur des blocs, classements | En cours : moteur gardé, menus en calcaire |
 | 4 | Boutique et argent | Commencé |
 | 5 | Moteur d’histoire, PNJ, dialogues, `/hub`, Brumebourg provisoire, début du chapitre 1 | À faire |
 | Après le 5 | Point sécurité et bugs n° 1 (exploits, duplication, argent, permissions) | À faire |
@@ -40,12 +40,12 @@ Le serveur ouvre au public après le lot 20, avec les chapitres 1 à 15 ; Cendre
 | 21 à 27 | Cendrefort (21), grimoire (22), golems anciens (23), donjons (24), le Seuil et les sets (25), le château et le choix final (26), Nouveau cycle (27) | Mises à jour |
 | Idées | Site vitrine Glyphara, wiki web, carte BlueMap publique des hubs, cinématiques de chapitre, musique par hub, récompenses de vote, boutique cosmétique, Uptime Kuma, Geyser (Bedrock) | À trier |
 
-La référence détaillée reste `PLAN-SKYBLOCK.md` dans le dépôt (version 5, proposée le 2026-12-26) : l’ordre exact peut bouger.
+La référence détaillée reste `PLAN-SKYBLOCK.md` dans le dépôt (version 5, validée le 2026-12-26) : l’ordre exact peut bouger.
 
 ## Points ouverts
 
 - [x] Sortie des pages MC GUI : bouton Fermer, touche pour quitter, rappel « Shift pour quitter » (Échap ne ferme pas) — plugin 1.1.1, confirmé en jeu
-- [ ] Plugin 1.1.2, à confirmer en jeu : E ferme la page (un second E ouvre l’inventaire), « Retour » remonte d’un niveau, tableau à droite et barre du haut
+- [x] Plugin 1.1.2, confirmé en jeu : E ferme la page (un second E ouvre l’inventaire), « Retour » remonte d’un niveau, tableau à droite et barre du haut
 - [ ] Changer l’adresse du site dans la barre du haut quand Glyphara aura le sien : `site`, dans `plugin/src/main/resources/config.yml`
 - [x] Remettre un vrai texte à la place de « Zeub » dans la description du wiki
 - [ ] Sauvegarde hors du disque (TrueNAS), testée par une restauration — obligatoire avant la bêta
@@ -54,7 +54,7 @@ La référence détaillée reste `PLAN-SKYBLOCK.md` dans le dépôt (version 5, 
 - [ ] Copier les archives Aincrad hors de la VM (`/var/lib/pelican/archives/`, `/home/karito/archives/`)
 - [ ] Paper 1.21.11 n’est plus maintenu : vérifier quelles versions accepte ModelEngine R4.2.0 avant de migrer
 - [x] Écrire l’histoire et l’univers (bible de l’univers : 35 chapitres, 4 hubs, 20 PNJ)
-- [ ] Acheter les hubs choisis (Azure Crown pour Brumebourg, Large Medieval Hub pour Aurelia) et trouver le Seuil
+- [ ] Choisir le village de Brumebourg avant le lot 19 (piste : [Farmer’s Heaven](https://builtbybit.com/resources/spawn-farmers-heaven-150x150.106958/), 150 × 150 ; pas Azure Crown, c’est un château), acheter Large Medieval Hub pour Aurelia, trouver le Seuil
 - [x] Monter le Discord avec le script `creer_discord_glyphara.py` (rôles, salons, AutoMod)
 - [ ] Discord à finir à la main : mode Communauté, onboarding, forum d’idées, Ticket Tool
 - [ ] Discord avec Claude Code : DiscordSRV (chat du jeu, console, liaison des comptes avec récompense, rôles de progression automatiques), statut et classements en direct, annonces de mises à jour depuis le workflow Publier

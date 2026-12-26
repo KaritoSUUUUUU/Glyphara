@@ -195,7 +195,7 @@ Il n’y a encore aucun hub. Voici ce qu’il faut pour chacun, puis les façons
 
 **Hubs choisis** :
 
-- Brumebourg (chapitres 1 à 5) : [Azure Crown | Survival Spawn](https://builtbybit.com/resources/azure-crown-survival-spawn.89481/), un château et une ville médiévale, en 1.21+.
+- Brumebourg (chapitres 1 à 5) : un petit village, à choisir avant le lot 19. Piste : [Farmer’s Heaven](https://builtbybit.com/resources/spawn-farmers-heaven-150x150.106958/) (150 × 150). Azure Crown est écarté : c’est un château, pas un village.
 - Aurelia (chapitres 6 à 15) : [Large Medieval Hub 600x600](https://builtbybit.com/threads/%E2%AD%90-hub-%C2%BB-large-medieval-hub-%C2%BB-600x600.635704/), avec deux villages et des intérieurs.
 - Cendrefort : une partie d’Aurelia copiée puis détruite avec WorldEdit.
 - Le Seuil : encore à trouver, à construire ou à commander.
