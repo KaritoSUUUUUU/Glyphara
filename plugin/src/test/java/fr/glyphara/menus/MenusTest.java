@@ -27,13 +27,12 @@ class MenusTest {
         try (var l = Files.list(Path.of("src/main/resources/pages"))) {
             for (Path f : l.toList()) Files.copy(f, d.resolve(f.getFileName()), StandardCopyOption.REPLACE_EXISTING);
         }
-        Map<String, String> pages = new java.util.TreeMap<>(PagesWiki.toutes(WikiTest.wiki(r)));
-        pages.putAll(Map.of("menus", PagesHtml.accueil(r.accueil()), "tutoriel", PagesHtml.tutoriel(r.tutoriel(), false),
-                "tutoriel-verifier", PagesHtml.tutoriel(r.tutoriel(), true), "regles", PagesHtml.regles(r.regles())));
-        for (var p : pages.entrySet()) {
+        for (var p : PagesHtml.toutes(r, WikiTest.wiki(r)).entrySet()) {
             Path f = Files.writeString(d.resolve(p.getKey() + ".html"), p.getValue());
             Page page = Page.load(f, new Page.Loader(false, null));
             assertTrue(page.problems.isEmpty(), p.getKey() + " : " + page.problems);
+            assertEquals(1, page.document.select("body > .quitter[data-action=close][data-key=q]").size(), p.getKey() + " : bouton Fermer");
+            assertEquals("Shift pour quitter", page.document.select("body > .rappel").text(), p.getKey());
             for (var img : page.document.select("img")) assertTrue(Files.exists(d.resolve(img.attr("src"))), img.attr("src"));
             var vue = HtmlRenderer.render(page, page.document, 2048, 1152, 2, 0, Selector.State.NONE);
             assertTrue(vue.pageHeight() <= 576, p.getKey() + " : " + vue.pageHeight());
