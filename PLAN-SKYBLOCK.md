@@ -606,8 +606,7 @@ YAML chargés + recettes du serveur + commandes
 | **Une page par élément** | Oui, avec liens croisés : la fiche d'un minerai mène à ses recettes, son prix et sa collection |
 | **Recherche** | MC GUI ne permet pas de taper du texte **[vérifié]**. Le bouton ferme la page et ouvre une fenêtre de saisie vanilla, disponible dans l'API Paper 1.21.11 **[API vérifiée, rendu à tester]**. `/wiki pioche` marche aussi, avec complétion. Accents et fautes simples tolérés |
 | **Nouveautés** | Comparaison automatique avec la version précédente : ajouts, retraits, valeurs changées (« 500 → 650 »). Une phrase écrite à la main peut s'y ajouter |
-| **Mise à jour automatique** (GitHub vers Pelican) | **Active** depuis le 2026-12-20. Un texte changé sur GitHub est arrivé en jeu sans redémarrage. Une mise à jour **avec** redémarrage (plugin, textures) n'a encore jamais tourné sur le vrai serveur. Les autres plugins et les mondes passent toujours par un lot et `deploy.sh` |
-| **Sortie des pages** (plugin 1.1.1) | **Prête** le 2026-12-20, branche `sortie-des-pages`. Essayée sur un Paper jetable (8 pages, 5 façons de sortir), pas encore avec un vrai client |
+| **Mise à jour automatique** | MC GUI recharge une page modifiée en une seconde environ, sous-dossiers compris **[vérifié]** |
 | **Joueurs sous shader** | Version coffre, selon leur choix `/menus coffre`, ou directement `/wiki coffre` |
 
 **Livré en deux temps** (décidé le 2026-12-18) :
@@ -824,7 +823,8 @@ Les jars tiers ne vont pas dans git : seulement leur nom, leur version et leur S
 | **Lot 1** | **Déployé** le 2026-12-18 (`lot1-iles-menus`, plugin `Glyphara 1.0.0`). **Validé en jeu** le 2026-12-19 : tableaux des îles alignés, arrivée et générateur bons |
 | **Lot 2** | **Déployé** le 2026-12-20 à 14:41 (`lot2-generateur-wiki`, plugin `Glyphara 1.1.0`, journal TERMINE) : `/menus` sur deux colonnes, menu du générateur, `/wiki`, `/wiki fer` |
 | **Lot 3** | **Aperçus prêts** le 2026-12-19 (`apercus/lot3/`), à valider par l'utilisateur. Aucun code de plugin écrit |
-| **Mise à jour automatique** (GitHub vers Pelican) | **Prête, pas installée** (branche `mise-a-jour-auto`, guide `maj/INSTALLER.md`). Essayée sur un Paper jetable derrière un faux panel Pelican. Une fusion dans `production` met à jour le plugin, ses réglages, Nexo et les générateurs. Les autres plugins et les mondes passent toujours par un lot et `deploy.sh` |
+| **Mise à jour automatique** (GitHub vers Pelican) | **Active** depuis le 2026-12-20. Un texte changé sur GitHub est arrivé en jeu sans redémarrage. Une mise à jour **avec** redémarrage (plugin, textures) n'a encore jamais tourné sur le vrai serveur. Les autres plugins et les mondes passent toujours par un lot et `deploy.sh` |
+| **Sortie des pages** et texte du wiki (plugin 1.1.1) | **Prête** le 2026-12-26, branche `corrections-retour`. Essayée sur un Paper jetable : les 48 pages se ferment avec Shift, Q (QWERTY et AZERTY) et l'inventaire refermé. Pas encore avec un vrai client, ni à la souris |
 | Refus du pack MC GUI (étape 5 du Lot 0b) | **Vu en jeu par l'utilisateur le 2026-12-19** : `/menus` s'ouvre bien en coffre. Le message qui explique pourquoi arrive avec le Lot 2 |
 | Sauvegarde hors du disque | À livrer au Lot 6 : **pas de bêta sans elle** |
 

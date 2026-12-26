@@ -22,7 +22,7 @@ entrees:
     icone: WOODEN_PICKAXE
     action: tutoriel
   - titre: "Le wiki"
-    texte: "Zeub"
+    texte: "Tout le savoir des Graveurs."
     glyphe: wiki
     icone: KNOWLEDGE_BOOK
     action: wiki

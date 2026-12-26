@@ -37,4 +37,5 @@ code { font-family: Minecraft, monospace; color: var(--craie); background: var(-
   background: var(--basalte) url("basalte.png"); border: 2px solid var(--encre); box-shadow: inset 2px 2px 0 #6A6353, inset -2px -2px 0 #1F1C17; }
 .quitter:hover { background: var(--rouille); box-shadow: inset 2px 2px 0 #D0705A, inset -2px -2px 0 #6E2A1C; }
 .touche { line-height: 18px; padding: 0 5px; text-shadow: none; color: var(--encre); background: var(--calcaire-clair); box-shadow: 0 2px 0 var(--taille); }
-.rappel { position: absolute; left: 0; right: 0; bottom: 7px; text-align: center; color: var(--craie); text-shadow: 2px 2px 0 #1F1C17; }
+.rappel { position: absolute; left: 0; right: 0; bottom: 7px; text-align: center; color: #B8AF9B; text-shadow: 2px 2px 0 #1F1C17; }
+.rappel .touche { color: #B8AF9B; background: var(--basalte); box-shadow: none; }
