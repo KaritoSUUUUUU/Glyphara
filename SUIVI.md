@@ -19,7 +19,7 @@ Le socle, les îles, les menus, le générateur et la première version du wiki 
 
 ## Les lots à venir
 
-Le serveur ouvre au public après le lot 14 ; les donjons et les boss arrivent ensuite en mises à jour. Un point sécurité et bugs a lieu tous les 5 lots, avec une checklist de tests à faire en jeu.
+Le serveur ouvre au public après le lot 20, avec les chapitres 1 à 15 ; Cendrefort, le Seuil, les donjons et les boss arrivent ensuite en mises à jour. Un point sécurité et bugs a lieu tous les 5 lots, avec une checklist de tests à faire en jeu.
 
 | Lots | Contenu prévu | État |
 | --- | --- | --- |
