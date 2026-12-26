@@ -14,6 +14,7 @@ Garde-fous :
 - les fichiers sont deposes et relus dans glyphara-maj/<date>/pose/ pendant que le serveur tourne, puis echanges d'un coup ;
 - un fichier modifie a la main est garde et signale ; rien n'est supprime, l'ancien va dans glyphara-maj/<date>/avant/ ;
 - un redemarrage est precede d'une sauvegarde Pelican ; si Glyphara n'affiche pas « Pret » ensuite, l'ancienne version revient ;
+- limite de sauvegardes atteinte : la plus ancienne de celles faites ici laisse sa place, jamais une autre. Pas de place : pas d'arret ;
 - une version refusee n'est pas reessayee toute seule ; une coupure en plein milieu est annulee au passage suivant.
 """
 import datetime
@@ -270,13 +271,24 @@ class Pelican:
         except ErreurPelican:               # le fichier change de nom au demarrage
             return ""
 
-    def sauvegarder(self, nom, attendre):
-        u = self.json("POST", "/backups", corps={"name": nom})["attributes"]["uuid"]
-        a = attendre(lambda: (lambda a: a if a["completed_at"] else None)(
-            self.json("GET", f"/backups/{u}")["attributes"]), 3600)
-        if not a or not a["is_successful"]:
-            raise Echec("la sauvegarde Pelican a echoue")
-        return a["bytes"]
+    def sauvegardes(self):
+        """(limite, droits de notre cle, nombre qui compte dans la limite, {numero: sauvegarde})."""
+        s = self.json("GET", "")
+        toutes, page, pages = {}, 1, 1
+        while page <= pages:
+            r = self.json("GET", "/backups", {"per_page": 50, "page": page})
+            toutes |= {b["attributes"]["uuid"]: b["attributes"] for b in r["data"]}
+            page, pages = page + 1, r["meta"]["pagination"]["total_pages"]
+        return s["attributes"]["feature_limits"]["backups"] or 0, s["meta"]["user_permissions"], r["meta"]["backup_count"], toutes
+
+    def creer_sauvegarde(self, nom):
+        return self.json("POST", "/backups", corps={"name": nom})["attributes"]["uuid"]
+
+    def sauvegarde(self, numero):
+        return self.json("GET", f"/backups/{numero}")["attributes"]
+
+    def supprimer_sauvegarde(self, numero):
+        self.appel("DELETE", f"/backups/{numero}")
 
 
 # ------------------------------------------------------------------------------------------------- mise a jour
@@ -286,7 +298,7 @@ class MiseAJour:
         self.heure = maintenant or (lambda: datetime.datetime.now(zoneinfo.ZoneInfo(config["fuseau"])))
         self.f_etat = dossier / "etat.json"
         self.etat = {"livraison": None, "nom": None, "fichiers": {}, "sens": {}, "gardes": [], "ecraser": [], "refusee": None,
-                     "attend": None, "en_cours": None, "dernier": None}
+                     "attend": None, "en_cours": None, "dernier": None, "sauvegardes": []}
         if self.f_etat.exists():
             self.etat |= json.loads(self.f_etat.read_text())
         self.journal = None
@@ -452,7 +464,45 @@ class MiseAJour:
         if r != "pret":
             raise Echec(r or "le serveur ne finit pas de demarrer")
 
+    def place(self):
+        """Lecture seule. Les sauvegardes a supprimer pour pouvoir en faire une : aucune s'il reste de la place, sinon les plus anciennes des notres.
+
+        Une sauvegarde est a nous si Pelican nous a donne son numero a sa creation. Son nom ne prouve rien : tu peux en faire une du meme nom."""
+        limite, droits, compte, toutes = self.p.sauvegardes()
+        if not limite:
+            raise Echec("Pelican n'autorise aucune sauvegarde pour ce serveur (limite a 0). Monte la limite dans l'administration du panel")
+        trop = compte - limite + 1
+        if trop <= 0:
+            return []
+        miennes = [toutes[u] for u in self.etat["sauvegardes"] if u in toutes]
+        libres = [b for b in miennes if b["is_successful"] and b["completed_at"] and not b["is_locked"]]
+        if len(libres) < trop:
+            raise Echec(f"{compte} sauvegardes pour une limite de {limite}, et je ne supprime que les miennes, non verrouillees : il y en a {len(libres)}. "
+                        "Supprimes-en une dans Pelican, ou monte la limite")
+        if "*" not in droits and "backup.delete" not in droits:
+            raise Echec(f"{compte} sauvegardes pour une limite de {limite}, et ma cle n'a pas le droit d'en supprimer une. "
+                        "Dans Pelican, ouvre ton serveur, Users, puis le compte de la mise a jour, et coche Backup : delete")
+        return libres[:trop]
+
+    def sauvegarder(self, nom):
+        for b in self.place():
+            self.p.supprimer_sauvegarde(b["uuid"])
+            self.dire(f"Limite de sauvegardes atteinte : « {b['name']} », la plus ancienne des miennes, est supprimee")
+        u = self.p.creer_sauvegarde(nom)
+        self.etat["sauvegardes"] = self.etat["sauvegardes"] + [u]       # note tout de suite : une coupure ne doit pas nous la faire oublier
+        self.garder_etat()
+        a = self.attendre(lambda: (lambda a: a if a["completed_at"] else None)(self.p.sauvegarde(u)), 3600)
+        if not a or not a["is_successful"]:
+            raise Echec("la sauvegarde Pelican a echoue")
+        self.dire(f"Sauvegarde Pelican : {a['bytes'] / 1e6:.0f} Mo")
+
     def redemarrer(self, pendant, sauvegarde=None):
+        if sauvegarde:
+            try:
+                self.place()
+            except (ErreurPelican, Echec) as e:
+                raise Echec(f"pas de sauvegarde possible, donc pas de mise a jour ; le serveur n'a pas ete arrete. {e}\n"
+                            "  Ensuite : sudo glyphara-maj maintenant")
         s = self.c["annonce-secondes"]
         if s:
             self.p.commande(f"say Mise a jour du serveur dans {s} secondes. Retour dans deux ou trois minutes.")
@@ -463,12 +513,12 @@ class MiseAJour:
         self.dire("Serveur arrete")
         if sauvegarde:
             try:
-                self.dire(f"Sauvegarde Pelican : {self.p.sauvegarder(sauvegarde, self.attendre) / 1e6:.0f} Mo")
+                self.sauvegarder(sauvegarde)
             except (ErreurPelican, Echec) as e:
                 self.demarrer()
                 self.toucher(False)
                 raise Echec(f"pas de sauvegarde, donc pas de mise a jour ; serveur redemarre tel quel. {e}\n"
-                            "  Limite de sauvegardes atteinte ? Supprime une ancienne dans Pelican, puis : sudo glyphara-maj maintenant")
+                            "  Ensuite : sudo glyphara-maj maintenant")
         pendant()
         self.demarrer()
         self.dire(f"Glyphara est pret. Coupure : {time.monotonic() - debut:.0f} s")
@@ -593,6 +643,11 @@ class MiseAJour:
         self.montrer(plan)
         rien = not (plan["poser"] or plan["retirer"])
         print("Rien a changer." if rien else "Sans redemarrage." if plan["chaud"] else f"Avec un redemarrage, a {self.c['heure']}.")
+        try:
+            partent = self.place()
+            print("Sauvegardes : " + (f"plus de place, la prochaine remplacera « {partent[0]['name']} »" if partent else "il reste de la place") + ".")
+        except Echec as x:
+            print(f"ATTENTION, un redemarrage serait refuse : {x}.")
         print("Lecture seule : rien n'a ete modifie.")
         return 0
 
@@ -627,6 +682,12 @@ class MiseAJour:
         if self.p.etat() != "running":
             print("Le serveur n'est pas en marche : demarre-le d'abord.")
             return 1
+        if not d["chaud"]:
+            try:
+                self.place()
+            except Echec as x:              # avant de rien noter : sinon ce retour passerait pour commence
+                print(f"Pas de sauvegarde possible, donc pas de retour : {x}.")
+                return 1
         self.ouvrir_journal(f"Retour avant {d['nom']}")
         self.etat |= {"en_cours": dict(d, touche=d["chaud"]), "refusee": self.etat["livraison"]}
         self.garder_etat()
