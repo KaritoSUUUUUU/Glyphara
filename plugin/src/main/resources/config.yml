@@ -13,3 +13,13 @@ mort:
 donnees:
   # Les compteurs s'ecrivent par paquets, jamais a chaque bloc. Un arret brutal perd au plus cette duree.
   ecriture-secondes: 60
+ecran:
+  # Le tableau a droite de l'ecran et la barre du haut, en permanence. false : ne pas l'afficher. Leurs textes sont dans textes/ecran.yml.
+  tableau: true
+  barre: true
+  # Adresse de connexion, en bas du tableau.
+  adresse: "play.karito.fr"
+  # Site affiche dans la barre du haut. A changer ici quand Glyphara aura le sien.
+  site: "karito.fr"
+  # Duree de chaque commande dans la ligne qui defile.
+  astuce-secondes: 6

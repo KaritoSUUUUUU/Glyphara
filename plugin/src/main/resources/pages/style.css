@@ -35,7 +35,8 @@ code { font-family: Minecraft, monospace; color: var(--craie); background: var(-
 /* sortie, ajoutee a toutes les pages hors de la stele : elles laissent 34 px libres en haut et en bas */
 .quitter { position: absolute; right: 52px; top: 2px; display: flex; align-items: center; gap: 10px; height: 30px; padding: 0 6px 0 12px; cursor: pointer; color: var(--craie);
   background: var(--basalte) url("basalte.png"); border: 2px solid var(--encre); box-shadow: inset 2px 2px 0 #6A6353, inset -2px -2px 0 #1F1C17; }
-.quitter:hover { background: var(--rouille); box-shadow: inset 2px 2px 0 #D0705A, inset -2px -2px 0 #6E2A1C; }
+.quitter:hover { background: var(--jade); box-shadow: inset 2px 2px 0 var(--jade-vif), inset -2px -2px 0 #0E5A41; }
+.quitter.ferme:hover { background: var(--rouille); box-shadow: inset 2px 2px 0 #D0705A, inset -2px -2px 0 #6E2A1C; }
 .touche { line-height: 18px; padding: 0 5px; text-shadow: none; color: var(--encre); background: var(--calcaire-clair); box-shadow: 0 2px 0 var(--taille); }
 .rappel { position: absolute; left: 0; right: 0; bottom: 7px; text-align: center; color: #B8AF9B; text-shadow: 2px 2px 0 #1F1C17; }
 .rappel .touche { color: #B8AF9B; background: var(--basalte); box-shadow: none; }

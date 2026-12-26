@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.Set;
 
 import fr.glyphara.compteurs.ReglagesCompteurs;
+import fr.glyphara.ecran.ReglagesEcran;
 import fr.glyphara.iles.IleDepart;
 import fr.glyphara.menus.Entree;
 import fr.glyphara.menus.Menu;
@@ -16,10 +17,10 @@ import fr.glyphara.wiki.ReglagesWiki;
 /** Tous les reglages, lus et verifies d'un bloc : soit tout est bon, soit rien ne change. */
 public record Reglages(boolean ouvrirRegles, int attentePack, int recompense, boolean garderInventaire, int ecritureSecondes, Textes textes,
                        Menu accueil, Menu tutoriel, Menu regles, int versionRegles, List<IleDepart> iles, int[] coffre,
-                       ReglagesCompteurs compteurs, Map<String, String> generateur, ReglagesWiki wiki) {
+                       ReglagesCompteurs compteurs, Map<String, String> generateur, ReglagesWiki wiki, ReglagesEcran ecran) {
 
     public static final List<String> FICHIERS = List.of("config.yml", "compteurs.yml", "iles.yml", "textes/menus.yml", "textes/tutoriel.yml",
-            "textes/regles.yml", "textes/messages.yml", "textes/generateur.yml", "textes/wiki.yml");
+            "textes/regles.yml", "textes/messages.yml", "textes/generateur.yml", "textes/wiki.yml", "textes/ecran.yml");
     private static final Set<String> ACTIONS = Set.of("ile", "ameliorations", "wiki", "tutoriel", "regles", "affichage-coffre", "affichage-page", "fermer");
     private static final List<String> GENERATEUR = List.of("titre", "niveau", "niveau-passe", "niveau-actuel", "niveau-futur", "taux", "wiki", "wiki-texte", "retour", "ameliorer",
             "gain", "gain-nouveau", "prix", "argent", "maximum");
@@ -48,7 +49,8 @@ public record Reglages(boolean ouvrirRegles, int attentePack, int recompense, bo
         Reglages lu = new Reglages(c.ouiNon("accueil.ouvrir-regles"), c.entier("accueil.attente-pack-secondes", 1, 120), c.entier("tutoriel.recompense", 0, 1_000_000, 500), c.ouiNon("mort.garder-inventaire"),
                 c.entier("donnees.ecriture-secondes", 5, 600), new Textes(messages), accueil(f.get("textes/menus.yml")), tutoriel(f.get("textes/tutoriel.yml")),
                 regles(r), r.entier("version", 1, 100000), iles(i), i.entiers("coffre", 3).stream().mapToInt(Integer::intValue).toArray(),
-                ReglagesCompteurs.lire(f.get("compteurs.yml")), f.get("textes/generateur.yml").textes(), ReglagesWiki.lire(f.get("textes/wiki.yml")));
+                ReglagesCompteurs.lire(f.get("compteurs.yml")), f.get("textes/generateur.yml").textes(), ReglagesWiki.lire(f.get("textes/wiki.yml")),
+                ReglagesEcran.lire(c, f.get("textes/ecran.yml")));
         if (!erreurs.isEmpty()) throw new ErreurReglages(erreurs);
         return lu;
     }
@@ -75,7 +77,7 @@ public record Reglages(boolean ouvrirRegles, int attentePack, int recompense, bo
             long n = e.stream().filter(x -> x.visible(mode)).count();
             if (n > 8) l.erreur("entrees", n + " entrees en version " + mode + ", 8 au plus");
         }
-        return new Menu(Menu.ACCUEIL, l.texte("titre"), l.texte("sous-titre"), e, java.util.Map.of("fermer", l.texte("fermer"), "rappel", l.texte("rappel", "`Shift` pour quitter")));
+        return new Menu(Menu.ACCUEIL, l.texte("titre"), l.texte("sous-titre"), e, java.util.Map.of("fermer", l.texte("fermer"), "retour", l.texte("retour", "Retour"), "rappel", l.texte("rappel", "`Shift` pour quitter")));
     }
 
     private static Menu tutoriel(Lecteur l) {

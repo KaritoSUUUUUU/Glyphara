@@ -27,15 +27,44 @@ class MenusTest {
         try (var l = Files.list(Path.of("src/main/resources/pages"))) {
             for (Path f : l.toList()) Files.copy(f, d.resolve(f.getFileName()), StandardCopyOption.REPLACE_EXISTING);
         }
-        for (var p : PagesHtml.toutes(r, WikiTest.wiki(r)).entrySet()) {
+        var pages = PagesHtml.toutes(r, WikiTest.wiki(r));
+        var retours = PagesHtml.retours(r, WikiTest.wiki(r));
+        assertEquals(retours.keySet(), pages.keySet());
+        for (var p : pages.entrySet()) {
             Path f = Files.writeString(d.resolve(p.getKey() + ".html"), p.getValue());
             Page page = Page.load(f, new Page.Loader(false, null));
             assertTrue(page.problems.isEmpty(), p.getKey() + " : " + page.problems);
-            assertEquals(1, page.document.select("body > .quitter[data-action=close][data-key=q]").size(), p.getKey() + " : bouton Fermer");
+            assertEquals(retours.get(p.getKey()).isEmpty() ? "FermerQ" : "RetourQ", page.document.select("body > .quitter[data-key=q]").text(), p.getKey());
+            // « Retour » demande au plugin, sauf entre deux etapes du tutoriel, ou un lien garde la souris en place
+            var sortie = page.document.selectFirst("body > .quitter");
+            if (!sortie.hasAttr("data-retour")) assertEquals(retours.get(p.getKey()), "tutoriel:" + sortie.attr("href").replace("tutoriel-", ""), p.getKey());
+            page.document.select("a[href]").forEach(a -> assertTrue(pages.containsKey(a.attr("href")), p.getKey() + " mene a " + a.attr("href")));
             assertEquals("Shift pour quitter", page.document.select("body > .rappel").text(), p.getKey());
             for (var img : page.document.select("img")) assertTrue(Files.exists(d.resolve(img.attr("src"))), img.attr("src"));
             var vue = HtmlRenderer.render(page, page.document, 2048, 1152, 2, 0, Selector.State.NONE);
             assertTrue(vue.pageHeight() <= 576, p.getKey() + " : " + vue.pageHeight());
+        }
+    }
+
+    /** De n'importe quelle page, « Retour » repete finit par sortir, et chaque pas mene a une page qui existe. */
+    @Test
+    void retourRemonteUnNiveauALaFois() throws Exception {
+        Reglages r = Reglages.lire(ReglagesTest::jar);
+        var retours = PagesHtml.retours(r, WikiTest.wiki(r));
+        assertEquals("", retours.get("menus"));
+        assertEquals("", retours.get("wiki"));                  // /wiki tape dans le chat
+        assertEquals("menus", retours.get("wiki_menus"));
+        assertEquals("wiki:minerais", retours.get("wiki-fer"));
+        assertEquals("wiki:", retours.get("wiki-minerais"));
+        assertEquals("tutoriel:2", retours.get("tutoriel-3"));
+        for (String page : retours.keySet()) {
+            String ici = page;
+            for (int pas = 0; !retours.get(ici).isEmpty(); pas++) {
+                assertTrue(pas < 9, page);
+                String a = retours.get(ici);
+                ici = a.startsWith("wiki:") ? PagesWiki.nom(a.substring(5)) : a.startsWith("tutoriel:") ? PagesHtml.etape(Integer.parseInt(a.substring(9))) : a;
+                assertTrue(retours.containsKey(ici), page + " -> " + a);
+            }
         }
     }
 

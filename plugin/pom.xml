@@ -4,7 +4,7 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>fr.glyphara</groupId>
   <artifactId>Glyphara</artifactId>
-  <version>1.1.1</version>
+  <version>1.1.2</version>
   <properties>
     <maven.compiler.release>21</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
@@ -26,6 +26,10 @@
     <dependency>
       <groupId>ai.resourcepack</groupId><artifactId>mcgui</artifactId><version>0.9.1</version><scope>system</scope>
       <systemPath>${lots}/lot0b-mcgui/volume/plugins/MCGUI-0.9.1.jar</systemPath>
+    </dependency>
+    <!-- Celui de Paper 1.21.11, pour lire la touche d'inventaire (ToucheInventaire) -->
+    <dependency>
+      <groupId>io.netty</groupId><artifactId>netty-transport</artifactId><version>4.2.7.Final</version><scope>provided</scope>
     </dependency>
     <dependency>
       <groupId>org.junit.jupiter</groupId><artifactId>junit-jupiter</artifactId><version>5.11.4</version><scope>test</scope>
