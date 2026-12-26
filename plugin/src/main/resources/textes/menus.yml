@@ -2,7 +2,9 @@
 # texte : 34 caracteres au plus en page. 8 entrees au plus, sur deux colonnes. affichage : page ou coffre limite l'entree a cette version du menu.
 titre: "Glyphara"
 sous-titre: "Que veux-tu faire ?"
+# Sur toutes les pages : le bouton en haut a droite (touche Q) et le rappel en bas.
 fermer: "Fermer"
+rappel: "`Shift` pour quitter"
 entrees:
   - titre: "Mon île"
     texte: "Y retourner, ou la créer."
@@ -20,7 +22,7 @@ entrees:
     icone: WOODEN_PICKAXE
     action: tutoriel
   - titre: "Le wiki"
-    texte: "Zeub"
+    texte: "Tout le savoir des Graveurs."
     glyphe: wiki
     icone: KNOWLEDGE_BOOK
     action: wiki

@@ -75,7 +75,7 @@ public record Reglages(boolean ouvrirRegles, int attentePack, int recompense, bo
             long n = e.stream().filter(x -> x.visible(mode)).count();
             if (n > 8) l.erreur("entrees", n + " entrees en version " + mode + ", 8 au plus");
         }
-        return new Menu(Menu.ACCUEIL, l.texte("titre"), l.texte("sous-titre"), e, java.util.Map.of("fermer", l.texte("fermer")));
+        return new Menu(Menu.ACCUEIL, l.texte("titre"), l.texte("sous-titre"), e, java.util.Map.of("fermer", l.texte("fermer"), "rappel", l.texte("rappel", "`Shift` pour quitter")));
     }
 
     private static Menu tutoriel(Lecteur l) {

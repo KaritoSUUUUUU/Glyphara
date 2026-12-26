@@ -41,8 +41,8 @@ La référence détaillée reste `PLAN-SKYBLOCK.md` dans le dépôt : l’ordre 
 
 ## Points ouverts
 
-- [ ] Sortie des pages MC GUI : bouton Fermer, touche pour quitter, rappel « Shift pour quitter » (Échap ne ferme pas)
-- [ ] Remettre un vrai texte à la place de « Zeub » dans la description du wiki
+- [x] Sortie des pages MC GUI : bouton Fermer, touche pour quitter, rappel « Shift pour quitter » (Échap ne ferme pas) — plugin 1.1.1, à confirmer en jeu
+- [x] Remettre un vrai texte à la place de « Zeub » dans la description du wiki
 - [ ] Sauvegarde hors du disque (TrueNAS), testée par une restauration — obligatoire avant la bêta
 - [ ] Protéger la branche `production` sur GitHub (pull request + Verifier obligatoires)
 - [ ] Passer le dépôt dans une organisation GitHub gratuite avant d’inviter l’ami
