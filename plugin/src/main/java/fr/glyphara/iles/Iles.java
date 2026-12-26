@@ -28,6 +28,18 @@ public interface Iles {
     /** Le joueur et les membres de son ile connectes. */
     java.util.List<Player> equipe(Player p);
 
+    /**
+     * Ou en est une ile.
+     *
+     * @param xp points gagnes vers le niveau suivant, de 0 a XP_PAR_NIVEAU - 1
+     */
+    record Progres(long niveau, int xp) {
+        public static final int XP_PAR_NIVEAU = 100;
+    }
+
+    /** null sans ile */
+    Progres progres(Player p);
+
     long argent(Player p);
 
     /** @return false si l'economie a refuse */

@@ -44,7 +44,9 @@ La référence détaillée reste `PLAN-SKYBLOCK.md` dans le dépôt (version 5, 
 
 ## Points ouverts
 
-- [x] Sortie des pages MC GUI : bouton Fermer, touche pour quitter, rappel « Shift pour quitter » (Échap ne ferme pas) — plugin 1.1.1, à confirmer en jeu
+- [x] Sortie des pages MC GUI : bouton Fermer, touche pour quitter, rappel « Shift pour quitter » (Échap ne ferme pas) — plugin 1.1.1, confirmé en jeu
+- [ ] Plugin 1.1.2, à confirmer en jeu : E ferme la page (un second E ouvre l’inventaire), « Retour » remonte d’un niveau, tableau à droite et barre du haut
+- [ ] Changer l’adresse du site dans la barre du haut quand Glyphara aura le sien : `site`, dans `plugin/src/main/resources/config.yml`
 - [x] Remettre un vrai texte à la place de « Zeub » dans la description du wiki
 - [ ] Sauvegarde hors du disque (TrueNAS), testée par une restauration — obligatoire avant la bêta
 - [ ] Protéger la branche `production` sur GitHub (pull request + Verifier obligatoires)
