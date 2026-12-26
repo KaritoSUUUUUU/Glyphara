@@ -17,6 +17,8 @@ import fr.glyphara.iles.IleDepart;
 import fr.glyphara.menus.Entree;
 import fr.glyphara.noyau.Reglages;
 import fr.glyphara.noyau.Textes;
+import fr.glyphara.paliers.ReglagesPaliers;
+import fr.glyphara.paliers.ReglagesValeurs;
 
 /** Le wiki : des fiches faites a partir des reglages reellement charges. Personne ne les ecrit. */
 public record Wiki(ReglagesWiki textes, List<Categorie> categories, List<String> problemes) {
@@ -36,8 +38,10 @@ public record Wiki(ReglagesWiki textes, List<Categorie> categories, List<String>
         for (String cle : ReglagesWiki.RUBRIQUES) {
             List<Fiche> f = switch (cle) {
                 case "iles" -> iles(t, r.iles(), p);
+                case "paliers" -> paliers(t, r.paliers());
                 case "generateur" -> niveaux(t, g, p);
                 case "minerais" -> minerais(t, g, outil);
+                case "valeurs" -> valeurs(t, r.valeurs());
                 case "premiers-pas" -> etapes(t, r.tutoriel().entrees());
                 default -> commandes(t);
             };
@@ -60,7 +64,7 @@ public record Wiki(ReglagesWiki textes, List<Categorie> categories, List<String>
     // ------------------------------------------------------------------------------------------ les fiches
     private static List<Fiche> iles(ReglagesWiki t, List<IleDepart> iles, List<String> p) {
         return iles.stream().map(i -> new Fiche(cle(i.nom()), i.nom(), t.phrases().get("ile"), i.icone(), image(i.icone()), "", i.texte(), t.phrases().get("ile-coffre"),
-                List.of(), i.contenu().stream().map(x -> new Fiche.Objet(x.objet(), nom(t, x.objet(), p), x.nombre(), false, "")).toList(), List.of())).toList();
+                List.of(), i.contenu().stream().map(x -> new Fiche.Objet(x.objet(), nom(t, x.objet(), p), x.nombre(), "× " + x.nombre(), "")).toList(), List.of())).toList();
     }
 
     private static List<Fiche> niveaux(ReglagesWiki t, Generateur g, List<String> p) {
@@ -74,7 +78,7 @@ public record Wiki(ReglagesWiki textes, List<Categorie> categories, List<String>
             List<String> neufs = new ArrayList<>();
             t.minerais().forEach((m, x) -> {
                 if (n.taux(m) == 0) return;
-                o.add(new Fiche.Objet(m, x.nom(), n.taux(m), true, cle(x.nom())));
+                o.add(new Fiche.Objet(m, x.nom(), n.taux(m), n.taux(m) + " %", cle(x.nom())));
                 if (avant != null && avant.taux(m) == 0) neufs.add(x.nom());
             });
             String texte = avant == null ? t.phrases().get("niveau-premier") : neufs.isEmpty() ? t.phrases().get("niveau-rien")
@@ -97,6 +101,30 @@ public record Wiki(ReglagesWiki textes, List<Categorie> categories, List<String>
                     List.of(), List.of(Textes.remplir(t.phrases().get("minerai-outil"), "outil", t.outils().get(outil.apply(m))))));
         });
         return r;
+    }
+
+    private static List<Fiche> paliers(ReglagesWiki t, ReglagesPaliers r) {
+        List<Fiche> l = new ArrayList<>();
+        Map<String, String> m = t.phrases();
+        for (ReglagesPaliers.Palier p : r.paliers()) {
+            boolean premier = p.numero() == 1, paye = p.prix() > 0;
+            Object[] v = {"niveau", p.niveau(), "generateur", p.generateur(), "prix", Textes.argent(p.prix())};
+            List<String> faits = new ArrayList<>(List.of(Textes.remplir(m.get("palier-taille"), "cote", p.cote()), Textes.remplir(m.get("palier-membres"), "membres", p.membres())));
+            int ouvert = ReglagesPaliers.generateurMax(p.numero());
+            if (ouvert <= ReglagesPaliers.GENERATEURS) faits.add(Textes.remplir(m.get("palier-generateur"), "generateur", ouvert));
+            l.add(new Fiche(cle(p.nom()), p.nom(), premier ? m.get("palier-depart") : Textes.remplir(m.get(paye ? "palier-court-prix" : "palier-court"), v), Material.BEACON,
+                    "n-" + p.numero(), "", Textes.remplir(m.get(premier ? "palier-premier" : paye ? "palier-prix" : "palier-texte"), v), "", List.of(), List.of(), faits));
+        }
+        return l;
+    }
+
+    private static List<Fiche> valeurs(ReglagesWiki t, ReglagesValeurs r) {
+        Map<String, String> m = t.phrases();
+        String detail = Textes.remplir(m.get("valeur-niveau"), "n", r.parNiveau()),
+                seuils = Textes.remplir(m.get("valeur-seuils"), "plein", Textes.nombre(r.plein()), "demi", Textes.nombre(r.demi()));
+        return r.familles().stream().map(f -> new Fiche("valeur-" + f.cle(), f.nom(), Textes.remplir(m.get("valeur-court"), "n", f.blocs().size()), f.icone(), image(f.icone()), "", f.texte(), detail, List.of(),
+                f.blocs().entrySet().stream().map(b -> new Fiche.Objet(b.getKey(), r.noms().get(b.getKey()), 1,
+                        Textes.remplir(m.get(b.getValue() == 1 ? "valeur-point" : "valeur-points"), "n", Textes.nombre(b.getValue())), "")).toList(), List.of(seuils))).toList();
     }
 
     private static List<Fiche> etapes(ReglagesWiki t, List<Entree> l) {
@@ -170,7 +198,6 @@ public record Wiki(ReglagesWiki textes, List<Categorie> categories, List<String>
         int n = c.fiches().size();
         return c.fiches().get(Math.floorMod(c.fiches().indexOf(f) + pas, n));
     }
-
 
     public String mot(String cle) {
         return textes.mots().get(cle);

@@ -57,11 +57,11 @@ public final class PagesWiki {
 
     static String accueil(Wiki w) {
         StringBuilder s = new StringBuilder(tete(w.mot("titre"), """
-                .stele { left: 52px; top: 62px; width: 920px; height: 452px; padding: 24px 28px; }
-                %s.grille { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 18px; }
-                .carte { width: 276px; height: 136px; padding: 16px; %s }
+                .stele { left: 52px; top: 54px; width: 920px; height: 468px; padding: 24px 28px; }
+                %s.grille { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+                .carte { width: 206px; height: 148px; padding: 14px 10px; %s }
                 .carte:hover { background: #EDE7D8; border-color: var(--jade); }
-                .haut { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
+                .haut { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; white-space: nowrap; }
                 .haut .doux { display: block; }
                 .cherche, .cherche:hover { background: none; border-color: var(--calcaire-ombre); box-shadow: none; cursor: default; }
                 """.formatted(ENTETE, CARTE)));
@@ -119,9 +119,11 @@ public final class PagesWiki {
                 .pieds span { width: 72px; text-align: center; color: var(--encre-douce); }
                 .volet .objets .carte { width: 202px; height: 56px; }
                 .volet .larges .carte { width: 310px; }
+                .volet .hautes { gap: 8px 12px; }
+                .volet .hautes .carte { height: 68px; }
                 .volet .objets .carte img { width: 36px; height: 36px; }
                 .fixe, .fixe:hover { cursor: default; background: var(--calcaire-clair); border-color: var(--taille); }
-                .fait { margin-top: 14px; }
+                .fait { margin-top: 10px; }
                 .bas { margin-top: auto; display: flex; gap: 12px; }
                 .bas .bouton { white-space: nowrap; }
                 .bas .fin { margin-left: auto; }
@@ -134,7 +136,7 @@ public final class PagesWiki {
         if (!f.barres().isEmpty()) barres(s, f);
         if (!f.objets().isEmpty()) {
             boolean trois = f.objets().size() > 6 || f.objets().stream().allMatch(o -> o.nom().length() <= 11);
-            s.append("      <div class=\"grille objets").append(trois ? "" : " larges").append("\">\n");
+            s.append("      <div class=\"grille objets").append(trois ? "" : " larges").append(trois && f.objets().stream().anyMatch(o -> o.nom().length() > 11) ? " hautes" : "").append("\">\n");
             for (Fiche.Objet o : f.objets()) {
                 s.append(o.lien().isEmpty() ? "        <div class=\"carte fixe\">" : "        <a class=\"carte\" " + vers(o.lien()) + ">").append(image("", Wiki.image(o.matiere())))
                         .append("<div>").append(e(o.nom())).append("<span class=\"doux\">").append(e(o.valeur())).append("</span></div>").append(o.lien().isEmpty() ? "</div>\n" : "</a>\n");

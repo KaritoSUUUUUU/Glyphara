@@ -9,10 +9,10 @@ import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 
-import fr.glyphara.iles.Iles.Progres;
 import fr.glyphara.noyau.ErreurReglages;
 import fr.glyphara.noyau.Reglages;
 import fr.glyphara.noyau.ReglagesTest;
+import fr.glyphara.paliers.Paliers.Progres;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 
 class EcranTest {
@@ -48,7 +48,7 @@ class EcranTest {
         Set<String> vues = new HashSet<>();
         for (int s = 0; s < r.astuceSecondes() * r.astuces().size(); s++) vues.add(Ecran.valeurs(r, null, 1_800_000_000L + s).get("astuce"));
         assertEquals(new HashSet<>(r.astuces()), vues);
-        assertEquals(5, vues.size());
+        assertEquals(7, vues.size());
     }
 
     /** Le site change dans config.yml, et un config.yml d'avant ces reglages reste valide. */

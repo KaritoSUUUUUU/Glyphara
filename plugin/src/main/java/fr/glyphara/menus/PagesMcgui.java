@@ -11,6 +11,7 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.jar.JarFile;
 
 import org.bukkit.Bukkit;
@@ -59,6 +60,9 @@ public final class PagesMcgui implements Pages, Listener {
     private final Path dossier;
     /** Joueur, puis pack, puis derniere reponse : MC GUI dit si le pack est charge, pas pourquoi il ne l'est pas. */
     private final Map<UUID, Map<UUID, PlayerResourcePackStatusEvent.Status>> reponses = new HashMap<>();
+    /** Ce que la page ouverte affiche de personnel. Lu par MC GUI a travers PlaceholderAPI, depuis un autre fil. */
+    private final Map<UUID, Map<String, String>> valeurs = new ConcurrentHashMap<>();
+    private final boolean personnelles;
     /** Tick de la derniere fermeture par nos soins, pour chaque joueur. */
     private final Map<UUID, Integer> sorties = new HashMap<>();
     /** Joueurs arrives a leur page depuis /menus : « Retour » les y ramene. Les autres ont tape une commande, il ferme. */
@@ -72,6 +76,8 @@ public final class PagesMcgui implements Pages, Listener {
         this.ecoute = ecoute;
         Plugin mcgui = Bukkit.getPluginManager().getPlugin("MCGUI");
         this.dossier = mcgui.getDataFolder().toPath().resolve(mcgui.getConfig().getString("pages-folder", "pages")).resolve(DOSSIER);
+        this.personnelles = Bukkit.getPluginManager().isPluginEnabled("PlaceholderAPI") && new Expansion(plugin.getPluginMeta().getVersion(), valeurs).register();
+        if (!personnelles) plugin.getLogger().severe("PlaceholderAPI absent : le palier et le classement s'ouvrent en coffre.");
         ToucheInventaire t = null;
         try {
             t = new ToucheInventaire(plugin, this::quitter);
@@ -94,6 +100,10 @@ public final class PagesMcgui implements Pages, Listener {
                 }
             }
         }
+        ecrire(pages);
+    }
+
+    public void ecrire(Map<String, String> pages) throws IOException {
         for (var p : pages.entrySet()) poser(p.getKey() + ".html", p.getValue().getBytes(StandardCharsets.UTF_8));
     }
 
@@ -119,21 +129,27 @@ public final class PagesMcgui implements Pages, Listener {
         reponses.remove(u);
         sorties.remove(u);
         depuisMenus.remove(u);
+        valeurs.remove(u);
         if (inventaire != null) inventaire.retirer(e.getPlayer());
     }
 
     @Override
-    public boolean ouvrir(Player p, String page) {
+    public Repli ouvrir(Player p, String page, Map<String, String> v) {
+        if (!v.isEmpty() && !personnelles) return Repli.SERVEUR;
         String ici = MCGUI.page(p);
         if (ici == null) depuisMenus.remove(p.getUniqueId());
         else if (ici.equals(DOSSIER + Menu.ACCUEIL)) depuisMenus.add(p.getUniqueId());
-        if (depuisMenus.contains(p.getUniqueId()) && retours.containsKey(page + PagesHtml.DEPUIS_MENUS)) page += PagesHtml.DEPUIS_MENUS;
+        if (ici != null && ici.startsWith(DOSSIER + PagesHtml.PALIER) && retours.containsKey(page + PagesHtml.DEPUIS_PALIER)) page += PagesHtml.DEPUIS_PALIER;
+        else if (depuisMenus.contains(p.getUniqueId()) && retours.containsKey(page + PagesHtml.DEPUIS_MENUS)) page += PagesHtml.DEPUIS_MENUS;
+        Map<String, String> propres = new HashMap<>(v);
+        propres.replaceAll((cle, texte) -> PagesHtml.insecable(texte));
+        valeurs.put(p.getUniqueId(), Map.copyOf(propres));
         descendre(p);       // MC GUI ferme la page precedente et ramene le joueur : voir ToucheInventaire.retirer
         try {
-            return MCGUI.open(p, DOSSIER + page);
+            return MCGUI.open(p, DOSSIER + page) ? null : Repli.PAGE;
         } catch (IllegalStateException e) {     // pas la place de s'asseoir ici, ou pack perdu : le coffre prend le relais
             plugin.getLogger().info("Page " + page + " impossible pour " + p.getName() + " : " + e.getMessage());
-            return false;
+            return Repli.PAGE;
         }
     }
 

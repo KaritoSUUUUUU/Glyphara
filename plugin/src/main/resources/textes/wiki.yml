@@ -1,10 +1,10 @@
-# Le wiki en jeu, /wiki. Les fiches se font toutes seules : iles.yml, tutoriel.yml et les niveaux de generateur de SuperiorSkyblock2.
+# Le wiki en jeu, /wiki. Les fiches se font toutes seules : iles.yml, paliers.yml, valeurs.yml, tutoriel.yml et les niveaux de generateur de SuperiorSkyblock2.
 # Ici : les titres, les descriptions et les noms francais. Un minerai ou un objet sans nom ici est signale au demarrage.
 titre: "Wiki"
 sous-titre: "{nombre} fiches, tirées des réglages du serveur."
 nombre: "{nombre} fiches"
 chercher: "Chercher"
-chercher-texte: "Tape `/wiki fer` dans le chat."
+chercher-texte: "`/wiki fer` dans le chat."
 accueil: "Accueil"
 fermer: "Fermer"
 categories:
@@ -15,9 +15,16 @@ categories:
     toutes: "Toutes les îles"
     glyphe: prairie
     icone: GRASS_BLOCK
+  paliers:
+    nom: "Paliers"
+    texte: "Conditions et gains."
+    intro: "Dix étapes pour ton île. Chacune l'agrandit."
+    toutes: "Tous les paliers"
+    glyphe: palier
+    icone: BEACON
   generateur:
     nom: "Générateur"
-    texte: "Ses huit niveaux, leurs taux."
+    texte: "Ses niveaux, leurs taux."
     intro: "Et le prix de chaque niveau."
     toutes: "Tous les niveaux"
     glyphe: generateur
@@ -29,9 +36,16 @@ categories:
     toutes: "Tous les minerais"
     glyphe: minerai
     icone: IRON_ORE
+  valeurs:
+    nom: "Valeurs"
+    texte: "Ce que rapporte chaque bloc."
+    intro: "Les blocs posés font monter le niveau de ton île."
+    toutes: "Toutes les valeurs"
+    glyphe: valeur
+    icone: GOLD_BLOCK
   premiers-pas:
     nom: "Premiers pas"
-    texte: "Le tutoriel, étape par étape."
+    texte: "Le tutoriel, à relire."
     intro: "Les étapes du tutoriel, à relire quand tu veux."
     toutes: "Toutes les étapes"
     glyphe: pioche
@@ -57,6 +71,20 @@ phrases:
   minerai-niveau: "Niv. {niveau}"
   minerai-outil: "Se mine avec une {outil}."
   etape: "Étape {niveau}"
+  palier-depart: "Le départ"
+  palier-court: "Île niv. {niveau}, gén. {generateur}"
+  palier-court-prix: "Île niv. {niveau}, {prix}"
+  palier-premier: "Ton île commence ici. La suite est dans `/palier`."
+  palier-texte: "Il demande une île niveau {niveau} et un générateur niveau {generateur}."
+  palier-prix: "Il demande une île niveau {niveau}, un générateur niveau {generateur} et {prix}."
+  palier-taille: "Ton île fait {cote} × {cote} blocs."
+  palier-membres: "Ton équipe compte jusqu'à {membres} membres."
+  palier-generateur: "Tu peux acheter le générateur niveau {generateur}."
+  valeur-court: "{n} blocs"
+  valeur-niveau: "{n} points font un niveau d'île"
+  valeur-point: "{n} point"
+  valeur-points: "{n} points"
+  valeur-seuils: "Un même bloc compte plein jusqu'à {plein}, à moitié jusqu'à {demi}, puis plus du tout."
 outils:
   bois: "pioche, même en bois"
   pierre: "pioche en pierre ou mieux"
@@ -101,7 +129,7 @@ objets:
   BIRCH_SAPLING: "Pousse de bouleau"
   SUGAR_CANE: "Canne à sucre"
   BREAD: "Pain"
-# Liste choisie : les commandes d'administration n'ont rien a faire ici. 10 au plus.
+# Liste choisie : les commandes d'administration n'ont rien a faire ici. 12 au plus.
 commandes:
   - commande: "/is"
     court: "Ton île"
@@ -113,9 +141,19 @@ commandes:
     texte: "Ouvre le menu du générateur : tes taux, ceux du niveau suivant et son prix."
     glyphe: generateur
     icone: LAVA_BUCKET
+  - commande: "/palier"
+    court: "Agrandir l'île"
+    texte: "Ce qu'il faut pour le palier suivant, et ce qu'il donne."
+    glyphe: palier
+    icone: BEACON
+  - commande: "/classement"
+    court: "Les plus hautes îles"
+    texte: "Les plus hautes îles, et celles qui ont le plus monté depuis lundi."
+    glyphe: classement
+    icone: GOLD_BLOCK
   - commande: "/is invite"
     court: "Inviter"
-    texte: "Tape `/is invite` suivi d'un pseudo pour l'inviter sur ton île. Vous êtes quatre au plus pour l'instant."
+    texte: "Tape `/is invite` suivi d'un pseudo pour l'inviter sur ton île. Le nombre de places dépend de ton palier."
     glyphe: ami
     icone: PLAYER_HEAD
   - commande: "/is accept"

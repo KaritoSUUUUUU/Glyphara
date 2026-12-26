@@ -12,18 +12,26 @@ import fr.glyphara.ecran.ReglagesEcran;
 import fr.glyphara.iles.IleDepart;
 import fr.glyphara.menus.Entree;
 import fr.glyphara.menus.Menu;
+import fr.glyphara.paliers.ReglagesPaliers;
+import fr.glyphara.paliers.ReglagesValeurs;
 import fr.glyphara.wiki.ReglagesWiki;
 
 /** Tous les reglages, lus et verifies d'un bloc : soit tout est bon, soit rien ne change. */
 public record Reglages(boolean ouvrirRegles, int attentePack, int recompense, boolean garderInventaire, int ecritureSecondes, Textes textes,
                        Menu accueil, Menu tutoriel, Menu regles, int versionRegles, List<IleDepart> iles, int[] coffre,
-                       ReglagesCompteurs compteurs, Map<String, String> generateur, ReglagesWiki wiki, ReglagesEcran ecran) {
+                       ReglagesCompteurs compteurs, Map<String, String> generateur, ReglagesWiki wiki, ReglagesEcran ecran,
+                       ReglagesPaliers paliers, ReglagesValeurs valeurs, Map<String, String> palier, Map<String, String> classement) {
 
-    public static final List<String> FICHIERS = List.of("config.yml", "compteurs.yml", "iles.yml", "textes/menus.yml", "textes/tutoriel.yml",
-            "textes/regles.yml", "textes/messages.yml", "textes/generateur.yml", "textes/wiki.yml", "textes/ecran.yml");
-    private static final Set<String> ACTIONS = Set.of("ile", "ameliorations", "wiki", "tutoriel", "regles", "affichage-coffre", "affichage-page", "fermer");
+    public static final List<String> FICHIERS = List.of("config.yml", "compteurs.yml", "iles.yml", "paliers.yml", "valeurs.yml", "textes/menus.yml", "textes/tutoriel.yml",
+            "textes/regles.yml", "textes/messages.yml", "textes/generateur.yml", "textes/palier.yml", "textes/classement.yml", "textes/wiki.yml", "textes/ecran.yml");
+    private static final Set<String> ACTIONS = Set.of("ile", "palier", "ameliorations", "classement", "wiki", "tutoriel", "regles", "affichage-coffre", "affichage-page", "fermer");
     private static final List<String> GENERATEUR = List.of("titre", "niveau", "niveau-passe", "niveau-actuel", "niveau-futur", "taux", "wiki", "wiki-texte", "retour", "ameliorer",
-            "gain", "gain-nouveau", "prix", "argent", "maximum");
+            "gain", "gain-nouveau", "prix", "argent", "maximum", "palier"),
+            PALIER = List.of("titre", "ile", "pour", "gains", "dernier-titre", "dernier-texte", "passer", "passer-court", "retour", "valeurs", "classement", "ok", "clique",
+                    "condition-generateur", "manque-generateur", "condition-niveau", "manque-niveau", "manque-un-niveau", "condition-prix", "manque-prix",
+                    "gain-taille", "gain-membres", "gain-generateur", "avant-taille", "avant-membres", "avant-generateur", "etat-passe", "etat-actuel", "etat-futur"),
+            CLASSEMENT = List.of("titre", "rythme", "niveau", "semaine", "palier", "valeur-niveau", "valeur-semaine", "mon-ile", "sans-place", "sans-ile", "place-semaine", "vide", "retour",
+                    "mon-palier", "mur-niveau", "mur-niveau-texte", "mur-semaine", "mur-semaine-texte");
 
     /** D'ou vient le texte d'un fichier : le dossier du plugin, ou le jar. */
     public interface Source {
@@ -45,14 +53,20 @@ public record Reglages(boolean ouvrirRegles, int attentePack, int recompense, bo
         // un fichier personnalise avant une mise a jour n'a pas les nouveaux messages : ceux du jar les remplacent
         Map<String, String> messages = messagesDuJar(erreurs);
         messages.putAll(f.get("textes/messages.yml").textes());
-        for (String g : GENERATEUR) f.get("textes/generateur.yml").texte(g);
         Reglages lu = new Reglages(c.ouiNon("accueil.ouvrir-regles"), c.entier("accueil.attente-pack-secondes", 1, 120), c.entier("tutoriel.recompense", 0, 1_000_000, 500), c.ouiNon("mort.garder-inventaire"),
                 c.entier("donnees.ecriture-secondes", 5, 600), new Textes(messages), accueil(f.get("textes/menus.yml")), tutoriel(f.get("textes/tutoriel.yml")),
                 regles(r), r.entier("version", 1, 100000), iles(i), i.entiers("coffre", 3).stream().mapToInt(Integer::intValue).toArray(),
-                ReglagesCompteurs.lire(f.get("compteurs.yml")), f.get("textes/generateur.yml").textes(), ReglagesWiki.lire(f.get("textes/wiki.yml")),
-                ReglagesEcran.lire(c, f.get("textes/ecran.yml")));
+                ReglagesCompteurs.lire(f.get("compteurs.yml")), mots(f.get("textes/generateur.yml"), GENERATEUR), ReglagesWiki.lire(f.get("textes/wiki.yml")),
+                ReglagesEcran.lire(c, f.get("textes/ecran.yml")),
+                ReglagesPaliers.lire(f.get("paliers.yml")), ReglagesValeurs.lire(f.get("valeurs.yml")), mots(f.get("textes/palier.yml"), PALIER), mots(f.get("textes/classement.yml"), CLASSEMENT));
         if (!erreurs.isEmpty()) throw new ErreurReglages(erreurs);
         return lu;
+    }
+
+    /** Un fichier de textes simples, dont toutes ces cles sont obligatoires. */
+    private static Map<String, String> mots(Lecteur l, List<String> cles) {
+        cles.forEach(l::texte);
+        return l.textes();
     }
 
     private static Map<String, String> messagesDuJar(List<String> erreurs) {
