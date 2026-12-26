@@ -1,0 +1,25 @@
+# Le tableau a droite de l'ecran et la barre du haut (format MiniMessage). L'adresse, le site et le rythme sont dans config.yml, « ecran ».
+# <jade>, <craie>, <calcaire>, <laiton> et <ardoise> sont les couleurs de la charte.
+barre: "<craie>Glyphara <calcaire>◆</calcaire> <jade>{site}"
+titre: "<jade><bold>Glyphara"
+# Une ligne disparait quand une de ses {valeurs} manque : {niveau}, {xp} et {jauge} sans ile, {sans-ile} avec une ile.
+# {chapitre} arrivera avec l'histoire : sa ligne est deja en place. 15 lignes au plus.
+lignes:
+  - "<ardoise><st>                              "
+  - "<craie>Niveau d'île <jade><bold>{niveau}"
+  - "{jauge} <calcaire>{xp} XP"
+  - "{sans-ile}"
+  - "<laiton>{chapitre}"
+  - ""
+  - "{astuce}"
+  - ""
+  - "<calcaire>{adresse}"
+  - "<ardoise><st>                              "
+sans-ile: "<calcaire>Pas encore d'île"
+# Une seule a la fois, l'une apres l'autre. 30 caracteres au plus : au-dela, le tableau changerait de largeur.
+astuces:
+  - "<jade>/menus</jade> <calcaire>tous les menus"
+  - "<jade>/is</jade> <calcaire>ton île"
+  - "<jade>/wiki</jade> <calcaire>tout savoir"
+  - "<jade>/tutoriel</jade> <calcaire>premiers pas"
+  - "<jade>/regles</jade> <calcaire>les règles"
