@@ -23,21 +23,24 @@ Le serveur ouvre au public après le lot 14 ; les donjons et les boss arrivent e
 
 | Lots | Contenu prévu | État |
 | --- | --- | --- |
-| 3 | Paliers d’île, valeur des blocs, classements | Aperçus faits, à coder |
-| 4 | Boutique et argent | À faire |
-| 5 | Quêtes quotidiennes et série de connexion | À faire |
+| 3 | Paliers d’île, valeur des blocs, classements | Moteur codé (branche `lot3-paliers`), menus à refaire en calcaire |
+| 4 | Boutique et argent | Commencé |
+| 5 | Moteur d’histoire, PNJ, dialogues, `/hub`, Brumebourg provisoire, début du chapitre 1 | À faire |
 | Après le 5 | Point sécurité et bugs n° 1 (exploits, duplication, argent, permissions) | À faire |
-| 6 | Wiki complet (liens, recherche, nouveautés), 20 premiers advancements | À faire |
+| 6 | Chapitre 1 complet, `/groupe`, combats | À faire |
+| 7 | Quêtes du jour et de la semaine, série de connexion | À faire |
+| 8 | Chapitres 2 à 5 (fin de l’Acte I) | À faire |
+| 9 | DiscordSRV : chat, console, liaison, rôles, statut, classements, annonces | À faire |
+| 10 | Wiki complet, 20 premiers advancements, sauvegarde hors disque | À faire |
+| Après le 10 | Point sécurité et bugs n° 2 | À faire |
 | — | Bêta fermée (condition : sauvegarde hors disque faite et restaurée une fois) | À faire |
-| 7 à 14 | Métiers (dont Mineur et Pêcheur), collections, forge (lot 9), runes gravées et outils évolutifs (lot 11), hôtel des ventes, marchand ambulant, événements, titres | À faire |
-| — | Ouverture au public | Après le lot 14 |
-| 15 à 18 | Grimoire runique, golems anciens (boss, lot 16), sets élémentaires et reliques, donjons runiques (lot 18) | Mises à jour |
-| À placer | Système d’histoire : chapitres, groupes de 1 à 4 (/groupe), dialogues avec joueur muet, journal de quête en page MC GUI, paliers d’île liés aux chapitres | Écrit, à intégrer au plan |
-| À placer | Hubs : Brumebourg (Azure Crown), Aurelia (Large Medieval Hub), Cendrefort (Aurelia détruite), le Seuil ; /hub vers le hub le plus avancé | 2 hubs choisis, à acheter |
-| À placer | DiscordSRV (chat du jeu, console, liaison des comptes), rôles de progression, statut et classements en direct, annonces depuis Publier | À faire |
+| 11 à 18 | Migration 26.x (11), interface (12), Aurelia et spawners (13), métiers et collections (14), golems-minions (15), forge et runes (16), hôtel des ventes (17), événements et social (18). Chapitres 6 à 15 répartis dans les lots 13 à 18 | À faire |
+| 19 | Vrais hubs : Brumebourg et Aurelia | Cartes à acheter |
+| 20 | Ouverture au public, avec 15 chapitres | À faire |
+| 21 à 27 | Cendrefort (21), grimoire (22), golems anciens (23), donjons (24), le Seuil et les sets (25), le château et le choix final (26), Nouveau cycle (27) | Mises à jour |
 | Idées | Site vitrine Glyphara, wiki web, carte BlueMap publique des hubs, cinématiques de chapitre, musique par hub, récompenses de vote, boutique cosmétique, Uptime Kuma, Geyser (Bedrock) | À trier |
 
-La référence détaillée reste `PLAN-SKYBLOCK.md` dans le dépôt : l’ordre exact peut bouger.
+La référence détaillée reste `PLAN-SKYBLOCK.md` dans le dépôt (version 5, proposée le 2026-12-26) : l’ordre exact peut bouger.
 
 ## Points ouverts
 

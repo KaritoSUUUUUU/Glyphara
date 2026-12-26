@@ -1,8 +1,8 @@
 # Plan : Glyphara, serveur Skyblock
 
-Version 4, **validée le 2026-12-18** : contenu longue durée (sections 3.8 à 3.17) et nouvel ordre des lots (section 5). Modifiée le 2026-12-18 : première version du wiki avancée au Lot 2.
+**Version 5, proposée le 2026-12-26, à valider.** Elle place l'histoire au centre : 35 chapitres, 4 hubs, groupes de 1 à 4 (sections 3.18 à 3.21), et revoit l'ordre des lots (section 5). Tout le reste vient de la version 4, validée le 2026-12-18.
 
-État du serveur : Lots 0, 0b et 1 **déployés** le 2026-12-18 d'après leurs journaux, **Lot 2 en jeu** le 2026-12-19 d'après l'utilisateur. Essai de MC GUI avec un vrai client : bon, avec et sans shader.
+L'univers est écrit dans `HISTOIRE.md`, l'état du projet dans `SUIVI.md`. Les questions à trancher sont en section 9.
 
 Légende : **[vérifié]** = lu à la source (code, jar, API publique). **[à tester]** = à confirmer sur un Paper jetable ou en jeu. **[proposition]** = mon choix, modifiable.
 
@@ -10,10 +10,11 @@ Légende : **[vérifié]** = lu à la source (code, jar, API publique). **[à te
 
 - **Socle recommandé : SuperiorSkyblock2 2026.3.** Sa dernière version tourne sur Java 21. Celle de BentoBox exige Java 25.
 - **Un plugin maison** par-dessus, pour ce qui fera la différence : interface, boutique, quêtes, golems-minions, forge, événements.
-- **19 lots, de 0 à 18, en trois étapes :** bêta fermée après le Lot 6, ouverture après le Lot 14, puis une mise à jour toutes les 3 à 4 semaines.
+- **28 lots, de 0 à 27, en trois étapes :** bêta fermée avec l'Acte I (chapitres 1 à 5), ouverture avec l'Acte II (chapitres 6 à 15), puis une mise à jour toutes les 3 à 4 semaines jusqu'au chapitre 35.
+- **L'histoire donne le rythme :** chaque chapitre demande des ressources de l'île, et chaque palier d'île demande un chapitre.
 - **Contenu longue durée :** paliers d'île, métiers, collections, runes, grimoire, boss, donjons, et un wiki en jeu qui s'écrit tout seul.
 - **Deux styles de menus :** pages MC GUI pour les menus « vitrine », coffres pour les actions rapides.
-- **Paper 1.21.11 pour démarrer**, migration en 26.x avant l'ouverture si ModelEngine et MC GUI suivent. Cette version n'est plus maintenue depuis le 2026-06-15 **[vérifié]**.
+- **Paper 1.21.11 pour démarrer**, migration en 26.x juste après la bêta si ModelEngine et MC GUI suivent. Cette version n'est plus maintenue depuis le 2026-06-15 **[vérifié]**.
 
 ## 2. Le socle
 
@@ -28,7 +29,7 @@ Légende : **[vérifié]** = lu à la source (code, jar, API publique). **[à te
 | MC GUI | 1.21.11 est sa version minimale **[vérifié]** | Prise en charge annoncée jusqu'à 26.3 **[vérifié dans sa doc]** |
 | Nos générateurs de textures et modèles | Calés sur le client 1.21.11 | À recaler et à revérifier |
 
-**Décision : démarrer en 1.21.11, sans code lié à une version précise du serveur (NMS), et vérifier ModelEngine pendant le Lot 0.** S'il est compatible, migrer avant l'ouverture : changer de version coûte peu sur des îles vides, beaucoup sur des îles habitées.
+**Décision : démarrer en 1.21.11, sans code lié à une version précise du serveur (NMS), et vérifier ModelEngine pendant le Lot 0.** S'il est compatible, migrer juste après la bêta (Lot 11) : changer de version coûte peu sur des îles vides, beaucoup sur des îles habitées.
 
 ### 2.2 BentoBox + BSkyBlock ou SuperiorSkyblock2
 
@@ -80,20 +81,32 @@ Versions testées ensemble sur Paper 1.21.11 et Java 21 **[vérifié]**, sauf Ro
 | Protection du spawn | WorldGuard | 7.0.17 | Indispensable. Les îles, elles, sont protégées par SuperiorSkyblock2 |
 | Variables dans les menus | PlaceholderAPI | 2.12.3 | Indispensable |
 | Historique et annulation des vols | CoreProtect | 25.0 | Fortement conseillé |
-| Empilement des mobs et spawners | RoseStacker | 1.5.42 | Lot 8, connecteur SuperiorSkyblock2 présent |
-| Anti-triche | GrimAC | 2.3.74 | Lot 14, réglage long |
+| Empilement des mobs et spawners | RoseStacker | 1.5.42 | Lot 13, connecteur SuperiorSkyblock2 présent |
+| Anti-triche | GrimAC | 2.3.74 | Lot 20, réglage long |
 | Mesure des performances | spark | fourni par Paper | Déjà là : aucun jar spark dans `plugins/` |
 
 **Pas retenus au départ :**
 
-- **Hologrammes et PNJ :** SAONPC et les entités d'affichage suffisent.
-- **EconomyShopGUI (7.4.0) et AxMinions (1.0.21) :** compatibles et gratuits. Ce sont les plans B des Lots 4 et 10.
+- **Hologrammes et PNJ :** les entités du jeu suffisent (voir le tableau suivant).
+- **EconomyShopGUI (7.4.0) et AxMinions (1.0.21) :** compatibles et gratuits. Ce sont les plans B des Lots 4 et 15.
 
 **Déjà installés :**
 
 - **Nexo et ModelEngine** restent au centre.
 - **Chunky et ChunkyBorder** n'ont plus d'usage : monde vide, bordures gérées par île.
 - **BlueMap** peut rester pour le spawn seul. La carte Aincrad pesait 1,1 Go.
+
+**Ajouts de la version 5.** Un seul plugin entre sur le serveur : DiscordSRV. Les jars ont été lus et démarrés le 2026-12-26 sur Paper 1.21.11 et Java 21, avec notre socle mais **sans Nexo ni ModelEngine**.
+
+| Besoin | Choix | Compatibilité | Écartés |
+|---|---|---|---|
+| **Discord** | **DiscordSRV 1.30.6** | Démarre **[vérifié]**. Connexion à Discord **[à tester]** : il faut le jeton du bot | 1.30.5 et avant : une faille permettait, depuis Discord, de faire exécuter une commande à un joueur **[vérifié]** |
+| **PNJ** | Aucun plugin. Entité `Mannequin` du jeu : apparence de joueur, immobile, skin pris dans notre pack | API présente en 1.21.11, et `SAONPC` est déjà bâti dessus **[vérifié]** | **FancyNpcs 2.13.0 : exige Java 25, ne démarre pas** **[vérifié]**. Citizens : code réglé sur Java 25 **[vérifié]**, jar pas essayé. ZNPCsPlus : rien pour 1.21.11 |
+| **Dialogues** | Aucun plugin. Page MC GUI, ou fenêtre native du jeu | API `Dialog` présente **[vérifié]**, rendu **[à tester]** | |
+| **Histoire et quêtes** | Module maison | | BetonQuest 3.3.0 démarre **[vérifié]** : plan B. Il a ses propres menus et ne connaît ni nos paliers ni la règle « le chef lance » |
+| **Mondes des hubs** | Module maison, par l'API de Paper | API présente **[vérifié]** | Multiverse-Core 5.9.0 et VoidGen 2.4.0 démarrent **[vérifié]** : plans B |
+| **Grandes cartes** | FastAsyncWorldEdit 2.16.3, **sur le Paper jetable seulement** | Démarre avec WorldGuard **[vérifié]** | WorldEdit 7.4.2 reste sur le vrai serveur |
+| **Textes flottants** | Entités d'affichage du jeu | Déjà prévu | DecentHolograms 2.10.2 démarre : plan B. FancyHolograms : Java 25 |
 
 ### 2.4 Architecture
 
@@ -106,12 +119,13 @@ Paper ─ SuperiorSkyblock2 (îles, membres, protection, valeur, générateur)
           noyau (config, menus à deux afficheurs, textes, compteurs, données, bonus)
           interface · boutique · quetes · paliers · metiers · collections · wiki · advancements
           golems · forge · runes · marche · evenements · social · pnj
+          histoire · groupes · hubs · discord
           grimoire · boss · sets · donjons
 ```
 
 **Un seul jar [proposition].** SAO en avait quatre, avec du code recopié de l'un à l'autre et des versions à synchroniser à chaque lot. Cinq interfaces isolent l'extérieur : `Iles`, `Economie`, `Objets`, `Pages`, `Donnees`. Changer de socle, d'économie ou de système de pages ne touchera qu'elles.
 
-**Trois mondes :** `spawn` (vide, construit à la main, monde principal depuis le Lot 0), celui des îles (créé par SuperiorSkyblock2) et `evenements` (arènes et donjons).
+**Mondes :** `spawn` (vide, monde principal, sert de secours si un hub ne se charge pas), celui des îles (créé par SuperiorSkyblock2), **un monde par hub** (`hub_brumebourg`, `hub_aurelia`, `hub_cendrefort`, `hub_seuil`, section 3.20) et `evenements` (arènes et donjons).
 
 ### 2.5 MC GUI : les menus « vitrine »
 
@@ -122,7 +136,7 @@ Paper ─ SuperiorSkyblock2 (îles, membres, protection, valeur, générateur)
 | Page MC GUI | Menu en coffre |
 |---|---|
 | Boutique (achat), quêtes et défis, améliorations d'île, profil, tutoriel, règles | Vente, tri, générateurs, coffres des golems, forge |
-| Murs de classement des îles au spawn | Marché : il faut y déposer de vrais objets |
+| Murs de classement des îles dans les hubs | Marché : il faut y déposer de vrais objets |
 
 **Chaque page a aussi sa version coffre.** Notre plugin décrit un menu une seule fois (titre, entrées, prix, action), puis deux afficheurs le dessinent. Sans cela, il faudrait écrire et corriger chaque menu deux fois.
 
@@ -235,10 +249,10 @@ Tous les chiffres sont une **première base**, à régler en bêta.
 - **3 îles au choix**, même difficulté, décor différent : Prairie, Désert, Mycélium. Surface, terre, bois et coffre sont égaux, contrôlés par `design/iles/iles.py`.
 - **Biomes proposés :** plaines, savane, forêt sombre. Les vrais biomes désert et champignon priveraient ces îles de bétail ou de monstres. Sable et mycélium ne se labourent pas : ces deux îles ont un potager d'herbe.
 - **Décor commun :** un golem endormi, une arche brisée et une rigole prête pour le premier générateur.
-- **Contenu :** un arbre, 1 seau de lave, 2 glaces, de quoi planter et un coffre. Le PNJ guide arrive avec les autres PNJ, au Lot 4.
+- **Contenu :** un arbre, 1 seau de lave, 2 glaces, de quoi planter et un coffre. Le guide, c'est Aldric, au chapitre 1.
 - **Taille :** 50 × 50 blocs au départ, jusqu'à 200 × 200 par améliorations.
 - **Nether :** débloqué par quête, au palier d'île 5 (section 3.13). **End :** plus tard, avec un événement.
-- **Objectif :** premier générateur en route en moins de 5 minutes, sans lire de wiki.
+- **Objectif :** premier générateur en route en moins de 5 minutes, sans lire de wiki. L'histoire ne doit pas le retarder : voir la question 35.
 
 ### 3.2 Générateurs de minerai
 
@@ -258,7 +272,7 @@ Un niveau par île. Taux en % :
 - **Prix supposés :** pierre 0,5, charbon et cuivre 2, redstone et lapis 3, fer 5, or 8, diamant 25, émeraude 40.
 - **Rythme visé :** niveau 8 après environ 30 heures de minage seul, à 2 000 blocs par heure. Moins à plusieurs.
 - **Condition en plus du prix :** un niveau d'île minimal, pour ne pas sauter d'étape.
-- **Départ (Lot 2) :** finir le tutoriel donne **$500**, une seule fois par joueur : exactement le prix du niveau 2. Le niveau 3 coûte $1 500 de plus et attend la boutique. Réglable dans `config.yml`, `tutoriel.recompense`.
+- **Départ (Lot 2) :** finir le tutoriel donne **$500**, une seule fois par joueur : exactement le prix du niveau 2. Le niveau 3 coûte $1 500 de plus et attend la boutique. Réglable dans `config.yml`, `tutoriel.recompense`. **À partir du Lot 6**, c'est la fin du chapitre 1 qui la donne ; ceux qui l'ont déjà reçue ne la touchent pas deux fois.
 - **Une seule source :** les taux et les prix vivent dans `SuperiorSkyblock2/modules/upgrades/config.yml`. Le menu et le wiki les relisent.
 - **Autres améliorations de SuperiorSkyblock2** (entonnoirs, cultures, spawners, butin, membres, taille, wagonnets) : retirées au Lot 2, leurs prix par défaut n'ont jamais été validés. Elles reviendront avec les paliers d'île (Lot 3). D'ici là : 4 membres par île.
 - **Plus tard :** un minerai maison Nexo au niveau 8, matière première de la forge. Le connecteur reconnaît les blocs Nexo, leur génération reste **[à tester]**.
@@ -270,23 +284,25 @@ Un niveau par île. Taux en % :
 - **Classements :** niveau, valeur, et un classement de la semaine remis à zéro, pour laisser une chance aux nouveaux.
 - **Récompenses :** cosmétiques et titres, pas de puissance.
 
-**Aperçus du Lot 3, à valider** (réglages dans `design/interface/lot3.yml`, images dans `apercus/lot3/`) **[proposition]** :
+**Réglages du Lot 3** (`valeurs.yml` et `paliers.yml` du plugin, images dans `apercus/lot3/`) **[validé le 2026-12-20]** :
 
 - **100 points font un niveau.** Les blocs de l'île de départ ne comptent pas : tout le monde commence à 0.
 - **Rendement décroissant :** un même bloc compte plein jusqu'à 1 000, à moitié jusqu'à 5 000, puis plus du tout. SuperiorSkyblock2 ne sait pas le faire, notre plugin calcule le niveau à partir de son comptage des blocs.
 - **Valeurs alignées sur la vente :** environ 2 points par $1 de minerai, quel que soit le minerai. Minerais bruts, dalles et blocs absents de la liste valent 0.
 - **Deux classements au lieu de trois :** niveau d'île, et niveaux gagnés depuis lundi. « Valeur » donnerait le même ordre que « niveau ».
+- **La semaine se compte depuis le plus haut niveau déjà atteint :** casser ses blocs le dimanche et les reposer le lundi ne fait rien gagner.
+- **SuperiorSkyblock2 ne compte que les blocs de `block-values/worth.yml`**, écrit par `outils/valeurs_superior.py` à partir de `valeurs.yml`. Si la liste change, chaque île est recomptée une fois, l'une après l'autre.
 
 ### 3.4 Quêtes et défis
 
 | Type | Exemple | Rôle |
 |---|---|---|
-| Tutoriel, 12 étapes | Premier générateur, première vente, premier ami | Apprendre en jouant |
+| Histoire, 35 chapitres | Le chapitre 1 sert de tutoriel (section 3.18) | Le fil conducteur |
 | Progression, 5 branches | Mineur, Fermier, Pêcheur, Chasseur, Bâtisseur | Objectif des 30 premières heures |
 | Défis du jour, 3 par jour | Vendre 500 blés | Raison de revenir |
 | Défi d'île de la semaine | 20 000 blocs minés ensemble | Jouer en équipe |
 
-Le tutoriel et les branches passent par les missions de SuperiorSkyblock2. Les défis du jour et de la semaine sont à nous. Leur détail est en section 3.14.
+Les branches passent par les missions de SuperiorSkyblock2. Les défis du jour et de la semaine sont à nous. Leur détail est en section 3.14.
 
 ### 3.5 Économie et boutique
 
@@ -315,7 +331,7 @@ Une seule monnaie. La règle : **tout ce qui crée de l'argent doit avoir en fac
 | Cristal | Ramasse et range dans un coffre |
 | Magma | Combat les mobs des spawners |
 
-- **5 niveaux :** vitesse et stockage. **Limite par île :** 3 à partir du palier d'île 4, 12 au maximum.
+- **5 niveaux :** vitesse et stockage. **Limite par île :** 3 à partir du palier d'île 6, 12 au maximum.
 - **Hors ligne :** production réduite à 25 %, plafonnée à 8 heures, calculée au retour. Rien ne tourne sans joueur.
 - **Coût d'affichage :** 13 os par golem **[vérifié]**, donc environ 156 éléments animés pour une île pleine. Un essai de charge décide avant de coder le reste **[à tester]**. Plan B : modèles simplifiés sans animation, ou AxMinions.
 
@@ -343,22 +359,23 @@ Les sections 3.8 à 3.17 datent de la version 4, validée le 2026-12-18.
 
 | Système | Intérêt pour la rétention | Effort | Dépend de | Lot |
 |---|---|---|---|---|
+| **Histoire, groupes et hubs** | **Très fort** : un but à chaque heure de jeu, à plusieurs | XL, en plusieurs lots | PNJ, compteurs, paliers | 5, 6, 8, puis chaque lot |
 | **Compteurs et données joueur** (socle commun) | Aucun seul, mais tout le reste s'y branche | M | Rien | 1 |
 | **Paliers d'île** | **Fort**, dès le 1er jour : toujours un prochain but visible | S | Générateurs, niveau d'île | 3 |
-| **Quêtes du jour et de la semaine, série** | **Fort**, chaque jour : la raison de se reconnecter | M | Compteurs, boutique | 5 |
-| **Wiki en jeu** | Moyen : il évite surtout les départs par incompréhension | M | Menus à deux afficheurs | 2, puis 6 |
-| **Advancements** | Moyen : guide au début, chasse aux secrets ensuite | M | Compteurs, quêtes | 6, puis chaque lot |
-| **Métiers** | **Fort**, sur des mois | M | Compteurs, spawners | 9, 11, 15 |
-| **Collections** | **Fort**, sur des mois, pour peu de code | S | Compteurs, boutique, spawners | 9 |
-| **Runes et outils évolutifs** | **Fort** : un objet à soi, qu'on ne veut pas abandonner | L | Forge, métiers | 11 |
-| **Hôtel des ventes** | **Fort** s'il y a du monde, faible à moins de 10 joueurs | L | Boutique, base de données | 12 |
-| **Marchand ambulant** | Moyen : deux minutes par jour, très rentable | S | Boutique, PNJ | 12 |
-| **Événements planifiés** | Moyen à fort : rassemble les joueurs à la même heure | M | Compteurs | 13 |
-| **Classements, titres, cosmétiques** | Moyen : moteur des joueurs avancés | M | Niveau d'île, collections | 3, 13 |
-| **Grimoire runique** | **Fort** : des choix, donc des façons de jouer différentes | M | Compteurs, métiers | 15 |
-| **Golems anciens** | **Fort** : rendez-vous de groupe | L | Runes, événements | 16 |
-| **Sets élémentaires et reliques** | **Fort** pour les avancés | L, surtout du dessin | Runes, golems anciens | 17 |
-| **Donjons runiques** | **Très fort**, et le plus cher | XL | Golems anciens, sets | 18 |
+| **Quêtes du jour et de la semaine, série** | **Fort**, chaque jour : la raison de se reconnecter | M | Compteurs, boutique | 7 |
+| **Wiki en jeu** | Moyen : il évite surtout les départs par incompréhension | M | Menus à deux afficheurs | 2, 10 |
+| **Advancements** | Moyen : guide au début, chasse aux secrets ensuite | M | Compteurs, quêtes | 10 |
+| **Métiers** | **Fort**, sur des mois | M | Compteurs, spawners | 14, 16, 22 |
+| **Collections** | **Fort**, sur des mois, pour peu de code | S | Compteurs, boutique, spawners | 14 |
+| **Runes et outils évolutifs** | **Fort** : un objet à soi, qu'on ne veut pas abandonner | L | Forge, métiers | 16 |
+| **Hôtel des ventes** | **Fort** s'il y a du monde, faible à moins de 10 joueurs | L | Boutique, base de données | 17 |
+| **Marchand ambulant** | Moyen : deux minutes par jour, très rentable | S | Boutique, PNJ | 17 |
+| **Événements planifiés** | Moyen à fort : rassemble les joueurs à la même heure | M | Compteurs | 18 |
+| **Classements, titres, cosmétiques** | Moyen : moteur des joueurs avancés | M | Niveau d'île, collections | 3, 18 |
+| **Grimoire runique** | **Fort** : des choix, donc des façons de jouer différentes | M | Compteurs, métiers | 22 |
+| **Golems anciens** | **Fort** : rendez-vous de groupe | L | Runes, événements | 23 |
+| **Sets élémentaires et reliques** | **Fort** pour les avancés | L, surtout du dessin | Runes, golems anciens | 25 |
+| **Donjons runiques** | **Très fort**, et le plus cher | XL | Golems anciens | 24 |
 
 **Échelle d'effort**, calée sur la taille réelle des plugins SAO (forge : 4 000 lignes, mobs et boss : 7 800, tests compris) :
 
@@ -377,7 +394,8 @@ Ces temps sont des ordres de grandeur. **Le calendrier dépend surtout de tes va
 
 | Système | Question du joueur | Ce que lui seul donne |
 |---|---|---|
-| Paliers d'île | Que puis-je débloquer ? | L'accès aux systèmes |
+| Histoire | Que se passe-t-il ensuite ? | Les hubs et leurs services |
+| Paliers d'île | Que puis-je débloquer ? | Les systèmes de l'île |
 | Quêtes | Que faire ce soir ? | Argent en une fois, poussière runique |
 | Collections | Qu'ai-je amassé ? | Recettes, et un petit bonus sur la ressource collectée |
 | Métiers | En quoi suis-je bon ? | Bonus de production, spécialité |
@@ -469,7 +487,7 @@ Le bonus du palier 3 passe par le calculateur commun : il compte dans le plafond
 
 ### 3.12 Équipement
 
-**Établi runique.** Un bloc Nexo posé sur l'île, plus un au spawn. Le menu est un coffre, car on y dépose de vrais objets.
+**Établi runique.** Un à l'académie d'Aurelia dès le Lot 16, puis un bloc Nexo à poser sur l'île au palier 8 (Cendrefort). Le menu est un coffre, car on y dépose de vrais objets.
 
 | Rareté | Emplacement requis | Source |
 |---|---|---|
@@ -478,7 +496,7 @@ Le bonus du palier 3 passe par le calculateur commun : il compte dans le plafond
 | Épique | 2e | Golems anciens |
 | Ancienne | 3e, une seule par objet | Donjons |
 
-**Les raretés arrivent par étapes :** Commune et Rare au Lot 11, Épique au Lot 16, Ancienne au Lot 18. Les 2e et 3e emplacements servent dès le Lot 11, car ils acceptent aussi les raretés inférieures.
+**Les raretés arrivent par étapes :** Commune et Rare au Lot 16, Épique au Lot 23, Ancienne au Lot 24. Les 2e et 3e emplacements servent dès le Lot 16, car ils acceptent aussi les raretés inférieures.
 
 **12 runes au départ :**
 
@@ -512,24 +530,29 @@ Le bonus du palier 3 passe par le calculateur commun : il compte dans le plafond
 
 ### 3.13 Paliers d'île et métiers
 
-**10 paliers.** Les 8 premiers suivent les 8 générateurs, et chacun **ouvre un système**. Un débutant ne reçoit donc pas quinze menus d'un coup.
+**10 paliers.** Les 8 premiers suivent les 8 générateurs, chacun **ouvre quelque chose** et correspond à une étape de l'histoire. Un débutant ne reçoit donc pas quinze menus d'un coup.
 
-| Palier | Nom | Arrive vers (un joueur qui mine seul) | Ouvre |
-|---|---|---|---|
-| 1 | Éclat | début | Boutique, tutoriel, wiki, collections |
-| 2 | Fragment | 0,5 h | Défis du jour, métiers |
-| 3 | Îlot | 1,5 h | Spawners, marchand ambulant |
-| 4 | Veilleur | 3,5 h | Premier golem, hôtel des ventes |
-| 5 | Autel | 6,5 h | Établi runique, Nether |
-| 6 | Sanctuaire | 11,5 h | Grimoire |
-| 7 | Bastion | 20 h | Golems anciens |
-| 8 | Citadelle | 31,5 h | Donjons, minerai maison |
-| 9 | Arche | ensuite | Sets, donjons difficiles |
-| 10 | Couronne | ensuite | Donjons extrêmes, décor d'île unique |
+| Palier | Nom | Chapitre à finir | Hub | Ouvre sur l'île |
+|---|---|---|---|---|
+| 1 | Éclat | 1 | Brumebourg | Générateur 2, boutique |
+| 2 | Fragment | 2 | Brumebourg | Générateur 3, défi d'île de la semaine |
+| 3 | Îlot | 3 | Brumebourg | Générateur 4, 5e membre |
+| 4 | Veilleur | 5 | Brumebourg | Générateur 5, spawners |
+| 5 | Autel | 8 | Aurelia | Générateur 6, Nether, nouveaux biomes |
+| 6 | Sanctuaire | 11 | Aurelia | Générateur 7, golems-minions |
+| 7 | Bastion | 15 | Aurelia | Générateur 8, décorations royales |
+| 8 | Citadelle | 20 | Cendrefort | Minerai maison, établi runique et forge sur l'île, défenses contre les invasions |
+| 9 | Arche | 25 | Cendrefort | Défenses avancées |
+| 10 | Couronne | 30 | Le Seuil | Biome des Terres Noires, autel de glyphe |
 
-Passer un palier demande un niveau d'île, une quête et de l'argent. Un système pas encore livré n'apparaît pas.
+**Un palier demande trois choses :** un niveau d'île, un générateur ou de l'argent (table ci-dessous, inchangée), et maintenant **un chapitre terminé** **[proposition]**.
 
-**Table du Lot 3, à valider [proposition].** L'argent des paliers 2 à 8 est le prix du générateur : on ne paie pas deux fois. Le palier n autorise l'achat du générateur n + 1. La condition de quête arrive au Lot 5.
+- **Un chapitre pas encore sorti ne bloque rien.** Le palier s'ouvre alors sans lui. Sinon, après l'ouverture, un joueur atteindrait le palier 8 vers 35 heures et devrait attendre la sortie de Cendrefort.
+- **Un palier obtenu n'est jamais repris**, même quand son chapitre sort plus tard.
+- **Le membre le plus avancé de l'île compte.** L'histoire est personnelle, le palier appartient à l'île.
+- **L'île ouvre des systèmes par les paliers, les hubs par les chapitres.** L'hôtel des ventes, la banque, l'académie et le marché noir suivent donc l'histoire du joueur, pas son île.
+
+**Table du Lot 3 [validé le 2026-12-20]**, dans `paliers.yml`. L'argent des paliers 2 à 8 est le prix du générateur : on ne paie pas deux fois. Le palier n autorise l'achat du générateur n + 1. Dans `paliers.yml`, une clé `chapitre` s'ajoute dès le Lot 3 ; elle reste sans effet tant que le chapitre n'est pas sorti.
 
 | Palier | Niveau d'île | Générateur | Prix | Taille | Équipe | Arrive vers (`outils/simulation_paliers.py`) |
 |---|---|---|---|---|---|---|
@@ -544,19 +567,19 @@ Passer un palier demande un niveau d'île, une quête et de l'argent. Un systèm
 | 9 Arche | 320 | 8 | $150 000 | 181 × 181 | 8 | 50 h |
 | 10 Couronne | 500 | 8 | $300 000 | 201 × 201 | 8 | 78 h |
 
-**Un invité ou un nouveau membre** profite du palier de l'île, mais doit avoir fini le tutoriel pour accéder à l'hôtel des ventes. Cela freine les doubles comptes.
+**Un invité ou un nouveau membre** profite du palier de l'île, mais doit avoir atteint lui-même le chapitre 14 pour accéder à l'hôtel des ventes. Cela freine les doubles comptes.
 
 **Métiers, niveau 50 au maximum :**
 
 | Métier | Gagne en | Bonus propre | Lot |
 |---|---|---|---|
-| **Fermier** | Récoltant, élevant | Récoltes doublées | 9 |
-| **Chasseur** | Tuant des monstres | Butin de mobs | 9 |
-| **Mineur** (ajout proposé) | Minant | Minerai doublé | 9 |
-| **Pêcheur** (ajout proposé) | Pêchant | Trésors | 9 |
-| **Forgeron** | Forgeant | Fabrication moins chère | 11 |
-| **Graveur** | Gravant | Runes de meilleure qualité | 11 |
-| **Alchimiste** | Distillant récoltes et butins | Potions d'île, respec moins chère | 15 |
+| **Fermier** | Récoltant, élevant | Récoltes doublées | 14 |
+| **Chasseur** | Tuant des monstres | Butin de mobs | 14 |
+| **Mineur** (ajout proposé) | Minant | Minerai doublé | 14 |
+| **Pêcheur** (ajout proposé) | Pêchant | Trésors | 14 |
+| **Forgeron** | Forgeant | Fabrication moins chère | 16 |
+| **Graveur** | Gravant | Runes de meilleure qualité | 16 |
+| **Alchimiste** | Distillant récoltes et butins | Potions d'île, respec moins chère | 22 |
 
 - **Il manque un métier à ta liste pour l'activité principale.** Le minage représente presque toutes les 30 premières heures, et le plan prévoit déjà des quêtes Mineur et Pêcheur. Je conseille de les ajouter.
 - **Deux spécialités à la fois.** On progresse partout, mais les bonus avancés ne valent que pour deux métiers choisis. Les joueurs ont alors besoin les uns des autres, ce qui fait vivre l'hôtel des ventes.
@@ -568,8 +591,8 @@ Passer un palier demande un niveau d'île, une quête et de l'argent. Un systèm
 | **Quêtes du jour** | 3 par jour, tirées selon ce que le joueur a débloqué, 1 changement gratuit | Remise à zéro à 4 h |
 | **Quêtes de la semaine** | 3 personnelles et 1 d'île | Remise à zéro le lundi à 4 h |
 | **Série de connexion** | Cycle de 7 jours, récompense plus belle chaque jour | Un jour manqué **fait reculer d'un cran**, sans tout effacer. Un joker par semaine |
-| **Événements** | Course au minerai, concours de pêche, pluie d'éclats. Calendrier dans le YAML, annoncé au spawn | 10 minutes, participation récompensée, pas seulement le podium |
-| **Marchand ambulant** | PNJ du spawn, 5 offres par jour tirées d'une liste | Présent toute la journée : personne n'est exclu par ses horaires |
+| **Événements** | Course au minerai, concours de pêche, pluie d'éclats. Calendrier dans le YAML, annoncé dans les hubs | 10 minutes, participation récompensée, pas seulement le podium |
+| **Marchand ambulant** | Tobin, dans le hub du joueur, 5 offres par jour tirées d'une liste | Présent toute la journée : personne n'est exclu par ses horaires |
 | **Hôtel des ventes** | Remplace le « Marché » de la section 3.7 : prix fixe, puis enchères | 5 % de taxe, 48 h, nombre d'annonces limité |
 | **Golems anciens** | 4 boss liés aux 4 éléments, invoqués par un groupe avec une clé | 1 à 8 joueurs, butin selon la participation |
 | **Donjons runiques** | 5 à 7 salles assemblées, puis un boss. 10 à 15 minutes, 3 difficultés, une règle spéciale par semaine | 1 à 4 joueurs, 3 donjons à la fois au départ, puis file d'attente |
@@ -583,7 +606,7 @@ Passer un palier demande un niveau d'île, une quête et de l'argent. Un systèm
 
 ### 3.15 Social
 
-- **Murs de classement au spawn (MC GUI) :** niveau d'île, semaine en cours, collections, métiers, donjons. Rafraîchis toutes les 5 minutes, pas en continu.
+- **Murs de classement dans les hubs (MC GUI) :** niveau d'île, semaine en cours, collections, métiers, donjons. Rafraîchis toutes les 5 minutes, pas en continu.
 - **Sans MC GUI :** `/classement` en coffre. Un hologramme simple double le mur pour les joueurs sous shader.
 - **Titres :** gagnés par collections, advancements, événements et classements. Affichés dans le chat et la liste des joueurs.
 - **Cosmétiques gagnés en jeu :** traînées, apparences de golems, capes et chapeaux 3D, bordures d'île. **Jamais de puissance, jamais de coffre aléatoire payant.**
@@ -611,7 +634,7 @@ YAML chargés + recettes du serveur + commandes
 
 **Livré en deux temps** (décidé le 2026-12-18) :
 
-| | Lot 2 : première version (**codée**) | Lot 6 : version complète |
+| | Lot 2 : première version (**codée**) | Lot 10 : version complète |
 |---|---|---|
 | **Pages** | Accueil, catégories, une page par élément, en page et en coffre | Catégories arrivées entre-temps, liens croisés vers prix, quêtes et recettes |
 | **Contenu** | Îles (3), générateurs (8 niveaux), minerais (9 : à quel niveau, avec quel taux), premiers pas (8), commandes (liste choisie) | Tout ce qui existe |
@@ -619,7 +642,7 @@ YAML chargés + recettes du serveur + commandes
 | **Nouveautés** | Non : rien à comparer | Oui |
 | **Contrôles à la compilation** | Oui, dès le départ | Oui |
 
-Entre les deux, les Lots 3, 4 et 5 ajoutent chacun leurs fiches : valeurs et paliers, prix, quêtes.
+Entre les deux, les Lots 3 à 8 ajoutent chacun leurs fiches : valeurs et paliers, prix, personnages rencontrés, quêtes.
 
 **À prévoir au Lot 2 :**
 
@@ -652,19 +675,19 @@ Entre les deux, les Lots 3, 4 et 5 ajoutent chacun leurs fiches : valeurs et pal
 | Ajout | Pourquoi | Effort | Lot |
 |---|---|---|---|
 | **Mesurer la rétention** | Retours après 1, 7 et 30 jours, étape où les joueurs abandonnent. Sans ces chiffres, on ajoute du contenu à l'aveugle. Calculé et gardé sur ta machine | S | 1 |
-| **Sauvegarde hors du disque** | Prévue au dernier lot. Elle doit exister **avant la bêta**, dès qu'il y a des îles à perdre | S | 6 |
-| **Boîte de récompenses** | Inventaire plein, gain hors ligne, vente conclue : rien ne doit se perdre | S | 5 |
-| **Objets liés, sauvetage du vide** | Voir section 3.12 | S | 11 |
-| **Anti-AFK** | Sans lui, essence et métiers se gagnent avec un poids sur la souris | S | 9 |
+| **Sauvegarde hors du disque** | Prévue au dernier lot. Elle doit exister **avant la bêta**, dès qu'il y a des îles à perdre | S | 10 |
+| **Boîte de récompenses** | Inventaire plein, gain hors ligne, vente conclue : rien ne doit se perdre | S | 7 |
+| **Objets liés, sauvetage du vide** | Voir section 3.12 | S | 16 |
+| **Anti-AFK** | Sans lui, essence et métiers se gagnent avec un poids sur la souris | S | 14 |
 
 **Recommandé :**
 
 | Ajout | Pourquoi | Effort | Lot |
 |---|---|---|---|
-| **« Pendant ton absence »** | Au retour : production des golems, ventes, quête à finir. Donne tout de suite quelque chose à faire | S | 10 |
-| **Grand Glyphe du spawn** | Projet commun : tout le serveur offre des ressources, et les ruines du spawn se relèvent par étapes visibles. Grosse sortie d'argent, et un but même pour un petit serveur | M | 13 |
-| **Bonus de retour et coup de pouce aux nouveaux** | Un joueur qui revient après deux semaines doit pouvoir rattraper | S | 14 |
-| **Réglages de confort** | Couper particules, sons, messages. Beaucoup de systèmes finissent par faire beaucoup de bruit | S | 7 |
+| **« Pendant ton absence »** | Au retour : production des golems, ventes, quête à finir. Donne tout de suite quelque chose à faire | S | 15 |
+| **Grand Glyphe d'Aurelia** | Projet commun : tout le serveur offre des ressources, et le Grand Glyphe se rallume par étapes visibles. Grosse sortie d'argent, et un but même pour un petit serveur | M | 18 |
+| **Bonus de retour et coup de pouce aux nouveaux** | Un joueur qui revient après deux semaines doit pouvoir rattraper | S | 20 |
+| **Réglages de confort** | Couper particules, sons, messages. Beaucoup de systèmes finissent par faire beaucoup de bruit | S | 12 |
 
 **Plus tard :**
 
@@ -672,9 +695,110 @@ Entre les deux, les Lots 3, 4 et 5 ajoutent chacun leurs fiches : valeurs et pal
 |---|---|---|
 | **Renaissance d'île** | Recommencer volontairement contre un avantage cosmétique. Bonne réponse à la question des saisons, sans effacer le travail de personne. Utile seulement quand des joueurs auront tout fini | M |
 | **Guildes ou alliances d'îles** | Inutile sans une trentaine de joueurs réguliers | L |
-| **Annonces Discord** | Simple, mais c'est un service extérieur : à toi de décider | S |
 
 **Déconseillé :** coffres à clés aléatoires et avantages payants. Ils rapportent vite, mais usent la confiance des joueurs.
+
+### 3.18 Histoire : 35 chapitres **[proposition]**
+
+`HISTOIRE.md` dit **quoi** raconter. Cette section dit **comment** le jeu le fait.
+
+| Hub | Chapitres | Sort avec | Moment |
+|---|---|---|---|
+| **Brumebourg** | 1 à 5 | Lots 5, 6 et 8 | Bêta |
+| **Aurelia** | 6 à 15 | Lots 13 à 18 | Ouverture |
+| **Cendrefort** | 16 à 25 | Lots 21 à 24 | Mises à jour |
+| **Le Seuil** | 26 à 35 | Lots 25 et 26 | Mises à jour |
+
+**Un moteur, puis du contenu.** Le moteur s'écrit une fois (Lots 5 et 6). Chaque chapitre est ensuite un fichier `histoire/chapitre-01.yml` : des étapes, des dialogues, des récompenses.
+
+| Type d'étape | Exemple |
+|---|---|
+| Parler | Aldric te confie l'île |
+| Aller | Trouver Bram à la forge |
+| **Livrer** | Rapporter 64 blés et 16 lingots de fer **de ton île** |
+| Construire, fabriquer | Poser un générateur, fabriquer une pioche |
+| Atteindre | Palier 2, générateur 3 |
+| Combattre | Repousser les éclaireurs démons |
+| Regarder | Une scène courte, sans action |
+
+**Chaque chapitre demande des ressources de l'île.** Budget visé : 20 à 30 minutes d'île sur l'heure du chapitre, à régler avec la simulation d'économie. Les objets livrés sont consommés : c'est aussi une sortie de ressources utile.
+
+**Dialogues.** Le joueur est muet : seulement des boutons d'action (« Continuer », « Accepter », « Plus tard ») et parfois un geste. Un même texte a deux affichages :
+
+| Joueur | Affichage |
+|---|---|
+| Menus en page | Bandeau de calcaire en bas de l'écran, façon Zelda : nom, texte, boutons. Le monde reste visible au-dessus |
+| Shader, pack refusé, menus en coffre | Fenêtre native du jeu : elle marche sans pack, et Échap y fonctionne |
+
+- **Quitter ne fait rien perdre.** Shift, Fermer ou Échap valent « Plus tard » : le personnage reprend au même endroit.
+- **En combat, pas de page.** MC GUI assoit le joueur : les répliques passent alors en texte au-dessus du personnage.
+- **`/journal`** : chapitre en cours, prochaine étape, ressources déjà réunies.
+
+**Combats dans le hub, sans copie du monde.** Les démons ne sont visibles et vulnérables que pour le groupe concerné, et la nuit ne tombe que pour lui. L'API de Paper le permet **[vérifié]**, l'effet en jeu est **[à tester]**. De vraies arènes séparées n'arrivent qu'avec les boss (Lot 23).
+
+**Ne jamais bloquer un joueur :**
+
+- Progression enregistrée à chaque étape. Après une déconnexion, l'étape en cours recommence.
+- `/histoire reprendre` relance l'étape. Côté admin, `/histoire aller <joueur> <chapitre> <étape>` sert à tester sans tout rejouer.
+- La compilation refuse un chapitre qui cite un personnage ou un objet absent, ou une ressource que l'île ne peut pas encore produire.
+
+**Wiki sans divulgation :** une fiche de personnage ou de lieu n'apparaît qu'une fois rencontré.
+
+### 3.19 Groupes : `/groupe` **[proposition]**
+
+Les règles viennent de la bible : 1 à 4 joueurs, le chef lance le chapitre.
+
+| Situation | Règle |
+|---|---|
+| Un membre en est au même point | Il valide l'étape avec le groupe |
+| Un membre est plus avancé | Il aide, ne perd rien, ne valide rien. Petite récompense, une fois par jour |
+| Un membre est moins avancé | Il participe au combat, sans avancer dans l'histoire |
+| Ressources à livrer | Chaque membre qui valide apporte les siennes |
+| Dialogue | Chacun lit à son rythme ; le combat part quand tous sont prêts |
+| Difficulté | Vie des ennemis × 1, 1,6, 2,2 et 2,8 pour 1 à 4 joueurs |
+| Tous à terre | Le combat recommence, rien n'est perdu |
+| Déconnexion | Place gardée 5 minutes, puis le rôle de chef passe au suivant |
+
+Le groupe est indépendant de l'équipe d'île. Les donjons (Lot 24) et les golems anciens (Lot 23) le réutilisent.
+
+### 3.20 Hubs **[proposition]**
+
+**Chaque hub est un monde à part, décrit par des repères.** Un fichier `hubs.yml` donne la position de chaque repère : `auberge`, `forge`, `marche`, `porte`... Les chapitres et les PNJ citent le repère, jamais des coordonnées. Changer de carte revient donc à remplacer le monde et ce fichier.
+
+- **`/hub`** mène au hub le plus avancé. `/hub brumebourg` ou le menu ramènent aux anciens. `/spawn` devient un raccourci de `/hub`.
+- **Hub provisoire :** une plateforme de 64 × 64 environ, avec les bâtiments clés en version simple et les PNJ du moment.
+- **Protection :** ni casse, ni pose, ni monstres naturels, ni PvP.
+- **Mémoire :** un monde vide de joueurs ne charge presque rien. Mesure avec spark à chaque nouveau hub.
+- **Livraison :** un monde passe par un lot et `deploy.sh`, avec un snapshot Proxmox avant. Jamais par la mise à jour automatique.
+
+| Hub | Vraie carte | À savoir avant d'acheter |
+|---|---|---|
+| **Brumebourg** | [Azure Crown](https://builtbybit.com/resources/azure-crown-survival-spawn.89481/), 4,50 $ | **400 × 400 et un château avec sa ville**, alors que la bible décrit un petit village de 150 × 150. Monde et schématique fournis, 1.21+. « Standard EULA » |
+| **Aurelia** | [Large Medieval Hub](https://builtbybit.com/threads/%E2%AD%90-hub-%C2%BB-large-medieval-hub-%C2%BB-600x600.635704/) | 600 × 600. La fiche annonce des **blocs 1.8** dans tous les fichiers, même celui pour 1.18+. Je n'ai vu de blocs 1.16 que pour la version hiver. Licence non trouvée |
+| **Cendrefort** | Aurelia copiée puis détruite | Ruines faites par script sur le Paper jetable. Il faut donc la vraie Aurelia d'abord, et une licence qui permet de la modifier |
+| **Le Seuil** | À trouver, avant le Lot 25 | |
+
+Ces informations viennent d'extraits de recherche, pas des pages elles-mêmes : **à relire sur chaque fiche avant de payer.** D'après BuiltByBit, la « Standard EULA » couvre tous tes projets et oblige à citer l'auteur, mais ne s'étend pas à d'autres personnes. Conséquences :
+
+- Les cartes ne vont **pas dans le dépôt GitHub**.
+- Leurs auteurs sont cités dans le wiki et dans le hub.
+
+### 3.21 Discord : DiscordSRV **[proposition]**
+
+| Fonction | Comment |
+|---|---|
+| **Chat** | Un salon relié au chat du jeu, dans les deux sens |
+| **Console** | Un salon visible des seuls administrateurs. **Liste blanche de commandes**, commande `!c` coupée, adresses IP retirées des lignes par un filtre |
+| **Liaison des comptes** | `/discord link` donne un code à envoyer au bot. Récompense donnée par **notre** plugin, une fois par joueur **et** une fois par compte Discord. Sinon, délier puis relier pourrait la redonner |
+| **Rôles de progression** | Quatre groupes LuckPerms sans aucune permission : Brumebourg, Aurelia, Cendrefort, Le Seuil. DiscordSRV les copie, **du jeu vers Discord seulement** : un rôle donné à la main sur Discord n'ouvre rien en jeu |
+| **Statut et classements** | Deux messages fixes, modifiés toutes les 5 minutes par notre plugin |
+| **Annonces de mise à jour** | Une étape à la fin du workflow Publier envoie les nouveautés par un webhook. L'adresse est dans le secret GitHub `DISCORD_WEBHOOK_MAJ`. Si Discord ne répond pas, la publication réussit quand même |
+
+- **Récompense de liaison proposée :** un titre et $250, pas plus. Discord ne doit pas devenir obligatoire.
+- **Publier vert ne veut pas dire « en jeu ».** Les textes arrivent en quelques minutes, le plugin à 5 h. Le message le dira.
+- **Le jeton du bot reste sur le serveur**, dans `plugins/DiscordSRV/config.yml`, tapé par toi dans Pelican. Ni dans GitHub, ni dans un journal, ni dans une conversation. En cas de doute : le régénérer sur le portail Discord.
+- **Le salon console vaut un accès administrateur au serveur :** double authentification pour tous ceux qui le voient.
+- **À annoncer dans les règles :** la liaison enregistre l'identifiant Discord du joueur.
 
 ## 4. Ce qu'on reprend de SAO
 
@@ -688,11 +812,11 @@ Le code reste lu dans `/home/karito/archives/aincrad/sao-plugins-old/` et **copi
 | Génération de textures et fonds de menus (`design/assets/`, `nexo-pack/`) | **Reprendre la chaîne, refaire le style** | Calage des cases déjà résolu en x2 |
 | Menus à fond Nexo (`FondMenu`) | **Reprendre** | Petit, testé, repli automatique sans Nexo |
 | HUD (`ComposeurHud`, `MiseEnPageHud`, `LigneHud`) | **Reprendre le moteur, changer le contenu** | Afficher argent, niveau d'île et quête, pas Attaque et Défense |
-| Forge (`SAOStuff`) | **Reprendre, Lot 11** | Configurable, déjà isolée de l'économie. Recettes et prix à refaire |
+| Forge (`SAOStuff`) | **Reprendre, Lot 16** | Configurable, déjà isolée de l'économie. Recettes et prix à refaire |
 | Armures 3D (`design/armures3d/`) | **Reprendre l'outil** | Bon support de cosmétiques. Dessins à refaire |
-| PNJ (`SAONPC`) | **Reprendre, Lot 4** | Marchand, guide, forgeron. Quêtes à rebrancher |
+| PNJ (`SAONPC`) | **Reprendre, Lot 5** | Déjà bâti sur l'entité `Mannequin`. Les 20 personnages de l'histoire, quêtes à rebrancher |
 | Golems (`SAOMobs`) | **Reprendre les modèles** | L'intelligence de combat ne sert que pour les événements |
-| Boss et arènes (`SAOMobs/boss`) | **Reprendre en partie, Lot 16** | Arène en monde vide, phases et butin réutilisables. Mais un seul combat à la fois par boss : à réécrire en instances |
+| Boss et arènes (`SAOMobs/boss`) | **Reprendre en partie, Lot 23** | Arène en monde vide, phases et butin réutilisables. Mais un seul combat à la fois par boss : à réécrire en instances |
 | Système de stats Attaque, Défense, Vitesse | **Écarter pour l'instant** | Skyblock classique. Runes, sets et talents donnent des effets plafonnés, pas des stats (section 3.8) |
 | Stats dans la grille de craft 2×2 | **Écarter** | Le joueur a besoin de cette grille au début |
 | Protection « ni casse ni pose » | **Écarter** | L'inverse du Skyblock |
@@ -705,60 +829,98 @@ Le code reste lu dans `/home/karito/archives/aincrad/sao-plugins-old/` et **copi
 
 ## 5. Les lots
 
-Même méthode que SAO : aperçus, ton accord, code et tests, répétition sur faux serveur, puis **tu déploies**.
+Même méthode que SAO : aperçus, ton accord, code et tests, répétition sur faux serveur, puis **tu mets en ligne**. Le plugin, ses textes et les textures passent par GitHub ; les autres plugins et les mondes par `deploy.sh`.
 
-**Numéros changés en version 4** à partir du Lot 6, pour que l'ordre des numéros reste l'ordre de travail. Ancien → nouveau : Interface 6 → 7, Spawners 7 → 8, Golems 8 → 10, Forge 9 → 11, Marché 10 → 12, Événements 11 → 13 et boss 16, Ouverture 12 → 14.
+**Numéros changés en version 5** à partir du Lot 5. Ancien → nouveau : Quêtes 5 → 7, Wiki 6 → 10, Interface 7 → 12, Spawners 8 → 13, Métiers 9 → 14, Golems 10 → 15, Forge 11 → 16, Hôtel des ventes 12 → 17, Événements 13 → 18, Ouverture 14 → 20, Grimoire 15 → 22, Golems anciens 16 → 23, Sets 17 → 25, Donjons 18 → 24.
 
-### Étape A : jusqu'à la bêta fermée
+### Déjà en jeu
 
-| Lot | Contenu | MC GUI | Ce que tu valides | Dépend de |
+Lots 0, 0b, 1 et 2 : socle, MC GUI, îles de départ et menus, générateur et première version du wiki.
+
+### Étape A : jusqu'à la bêta fermée, avec l'Acte I
+
+| Lot | Système | Histoire | Ce que tu valides | Dépend de |
 |---|---|---|---|---|
-| **0. Socle** (**déployé** le 2026-12-18) | Plugins de base, spawn vide, scripts | **Lot 0b** (**déployé**) : MC GUI seul | Essai avec un vrai client : **bon** | |
-| **1. Style, île de départ, noyau** (**déployé** le 2026-12-18) | Charte graphique, 3 îles, menu de création, textes français. **Compteurs, données joueur, mesure de rétention** | Menus à deux afficheurs, `/menus`, tutoriel, règles | Planche de style, vues 3D des îles, 2 pages | 0b |
-| **2. Générateurs** (**en jeu** le 2026-12-19) | 8 niveaux, menu, $500 à la fin du tutoriel. **`/wiki`, première version** (section 3.16) | Page améliorations, accueil, catégories et fiches du wiki | Table de la section 3.2, menu, 3 pages types du wiki | 1 |
-| **3. Niveau et paliers d'île** | Valeurs des blocs, classements, **10 paliers**. Équipe jusqu'à 8, taille de l'île | Murs de classement | Valeurs, table des paliers | 2 |
-| **4. Boutique** | Prix, `/vendre`, PNJ marchand et guide | Page boutique (achat) | Prix, simulation d'économie | 1 |
-| **5. Quêtes** | Tutoriel, 5 branches, **jour, semaine, série, boîte de récompenses** | Page quêtes | Liste des quêtes | 2, 3, 4 |
-| **6. Wiki et advancements** | **`/wiki` complet** : fenêtre de recherche, « Nouveautés », liens croisés. **Environ 20 advancements** (Débuts, Île). **Sauvegarde hors du disque** | Recherche et nouveautés du wiki | Aperçu de l'arbre, pages nouveautés et recherche | 5 |
-| **→ Bêta fermée** | 5 à 10 joueurs, une à deux semaines. **Condition d'entrée : une sauvegarde hors du disque faite et restaurée une fois** | Qui utilise quoi, coût réel | Réglage des chiffres | 6 |
+| **3. Paliers d'île** (**moteur codé**, menus à refaire) | Valeurs des blocs, classements, 10 paliers, équipe jusqu'à 8. Menus en calcaire | Clé `chapitre` prête, sans effet | Pages en calcaire | 2 |
+| **4. Boutique et argent** (**commencé**) | Prix, `/vendre`, contrôle anti-boucle | Le marchand est Tobin | Prix, simulation d'économie | 3 |
+| **5. Moteur d'histoire et hubs** | PNJ, dialogues, `/journal`, `/hub`, Brumebourg provisoire | Chapitre 1, étapes 1 à 3 : réveil, village, île | Bandeau de dialogue, hub, 3 étapes en jeu | 4 |
+| **→ Point sécurité et bugs n° 1** | | | Ta liste de tests | 5 |
+| **6. Chapitre 1 et groupes** | `/groupe`, combats privés, récompenses de chapitre | **Chapitre 1 complet** : attaque, marque, Orin | Le chapitre, seul puis à plusieurs | 5 |
+| **7. Quêtes** | Défis du jour et de la semaine, série, boîte de récompenses, 5 branches | | Liste des quêtes | 3, 4 |
+| **8. Fin de l'Acte I** | Quêtes annexes de Brumebourg | **Chapitres 2 à 5** | Textes, puis les chapitres | 6, 7 |
+| **9. DiscordSRV** | Section 3.21 | Rôle Brumebourg | Salons, commandes permises, récompense | 5 |
+| **10. Wiki et advancements** | Wiki complet : recherche, nouveautés, liens. 20 advancements. **Sauvegarde hors du disque** | Fiches des personnages rencontrés | Arbre, pages du wiki | 8 |
+| **→ Point sécurité et bugs n° 2** | | | Ta liste de tests | 10 |
+| **→ Bêta fermée** | 5 à 10 joueurs, une à deux semaines. **Condition d'entrée : une sauvegarde hors du disque faite et restaurée une fois** | Acte I | Réglage des chiffres | |
 
-### Étape B : jusqu'à l'ouverture
+### Étape B : jusqu'à l'ouverture, avec l'Acte II
 
-| Lot | Contenu | MC GUI | Ce que tu valides | Dépend de |
+| Lot | Système | Histoire | Ce que tu valides | Dépend de |
 |---|---|---|---|---|
-| **7. Interface** | HUD, menu principal, fonds de coffres, **réglages de confort** | Page profil | Aperçus « Comme en jeu » | Bêta |
-| **8. Spawners** | Empilement, limites, boutique | | Essai de charge | 4 |
-| **9. Métiers et collections** | **Fermier, Chasseur, Mineur, Pêcheur**, 25 collections, calculateur de bonus, anti-AFK | Pages métiers et collections | Paliers, plafonds, simulation | 5, 8 |
-| **10. Golems-minions** | Essai de charge d'abord, puis 4 golems, **« Pendant ton absence »** | | Aperçus, résultat de charge | 4 |
-| **11. Forge et runes** | Établi runique, 12 runes, outils évolutifs, objets liés, **Forgeron et Graveur** | | Aperçus, recettes, effets | 9 |
-| **12. Hôtel des ventes** | Prix fixe, puis enchères, historique, **marchand ambulant** | | Menus, tests anti-duplication | 4, 5 |
-| **13. Événements et social** | 3 événements, titres, premiers cosmétiques, **Grand Glyphe du spawn** | Murs d'annonce | Calendrier, aperçus | 3, 9 |
-| **14. Ouverture** | Anti-triche, règles, modération, charge finale, bonus de retour, **migration 26.x** | Charge avec pages ouvertes | Liste de contrôle | tout |
-| **→ Ouverture au public** | | | | 14 |
+| **11. Migration 26.x** | Paper et Java 25, si ModelEngine et MC GUI suivent | | Essai complet en jeu | Bêta |
+| **12. Interface** | HUD avec l'objectif du chapitre, profil, réglages de confort | | Aperçus « Comme en jeu » | 11 |
+| **13. Aurelia et spawners** | Aurelia provisoire, boutique complète, spawners | Chapitres 6 et 7 | Hub, essai de charge | 8 |
+| **14. Métiers et collections** | 4 métiers, 25 collections, calculateur de bonus, anti-AFK | Chapitres 8 et 9 | Plafonds, simulation | 7, 13 |
+| **15. Golems-minions** | Essai de charge d'abord, puis 4 golems, « Pendant ton absence » | Chapitres 10 et 11 : le roi reconnaît le Porteur | Aperçus, charge | 4 |
+| **→ Point sécurité et bugs n° 3** | | | Ta liste de tests | 15 |
+| **16. Forge et runes** | 12 runes, outils évolutifs, objets liés, Forgeron et Graveur | Chapitres 12 et 13 : l'académie, Élyne | Aperçus, recettes, effets | 14 |
+| **17. Hôtel des ventes** | Prix fixe, enchères, banque, marchand ambulant | Chapitre 14 : Mortimer | Menus, tests anti-duplication | 4 |
+| **18. Événements et social** | 3 événements, titres, cosmétiques, Grand Glyphe | Chapitre 15 : la trahison de Séraphis | Calendrier, aperçus | 3, 14 |
+| **19. Vrais hubs** | Azure Crown et Large Medieval Hub à la place des provisoires | Repères replacés, chapitres 1 à 15 rejoués | Les deux cartes en jeu | Tes achats |
+| **20. Ouverture** | Anti-triche, règles, modération, charge finale, bonus de retour | | Liste de contrôle | tout |
+| **→ Point sécurité et bugs n° 4, puis ouverture** | | Actes I et II | | 20 |
 
 ### Étape C : une mise à jour toutes les 3 à 4 semaines
 
-| Lot | Contenu | MC GUI | Ce que tu valides | Dépend de |
+| Lot | Système | Histoire | Ce que tu valides | Dépend de |
 |---|---|---|---|---|
-| **15. Grimoire et Alchimiste** | 40 talents, essence rétroactive, respec, potions d'île | Le grimoire en livre | Arbre complet, plafonds | 9 |
-| **16. Golems anciens** | 4 boss, combats en instances | | Modèles, attaques, butin | 11, 13 |
-| **17. Sets et reliques** | 4 sets 3D, 12 reliques | | Aperçus portés, bonus | 11, 16 |
-| **18. Donjons runiques** | Essai de charge d'abord, puis 1 donjon, 3 difficultés | | Salles, charge, butin | 16, 17 |
-| **Ensuite** | Nouveaux donjons, événements de saison, renaissance d'île | | Selon les chiffres de rétention | |
+| **21. Cendrefort** | Hub en ruine, minerai maison, établi runique et forge sur l'île, invasions | Chapitres 16 à 18 | Hub, invasions, charge | 16, 19 |
+| **22. Grimoire et Alchimiste** | 40 talents, essence rétroactive, respec, potions d'île | Chapitres 19 et 20 : Orin, sœur Maëlle | Arbre complet, plafonds | 14 |
+| **23. Golems anciens** | Moteur de boss en arènes séparées, 4 boss | Chapitres 21 et 22 | Modèles, attaques, butin | 16, 18 |
+| **24. Donjons runiques** | Essai de charge d'abord, puis 1 donjon, 3 difficultés | Chapitres 23 à 25 : combat contre Séraphis | Salles, charge, butin | 23 |
+| **25. Le Seuil, sets et reliques** | Dernier hub, 4 sets 3D, 12 reliques | Chapitres 26 à 30 | Aperçus portés, bonus | 23, une carte |
+| **→ Point sécurité et bugs n° 5** | | | Ta liste de tests | 25 |
+| **26. Le château** | Donjon final, Vorhan, Morvhaal en plusieurs phases | **Chapitres 31 à 35**, choix final | Les combats, les deux fins | 24, 25 |
+| **27. Nouveau cycle** | Histoire rejouable, contrats, premières Chroniques | Dialogues qui changent | Récompenses | 26 |
+| **Ensuite** | Acte 2, événements de saison, renaissance d'île | | Selon les chiffres de rétention | |
 
-**Chaque lot ajoute aussi ses fiches de wiki (dès le Lot 2), ses advancements et sa ligne « Nouveautés » (dès le Lot 6).**
+**Chaque lot ajoute aussi ses fiches de wiki, ses advancements et sa ligne « Nouveautés » (dès le Lot 10).**
+
+### Ce qui change dans les lots déjà prévus
+
+| Lot de la version 4 | Changement |
+|---|---|
+| **3. Paliers** | Le moteur codé sur la branche `lot3-paliers` est gardé. **Ses menus sont au style « Arbre de progrès » : à refaire en calcaire, gravé, mousse et jade.** Une clé `chapitre` par palier. Ne pas fusionner cette branche telle quelle |
+| **4. Boutique** | Suit le Lot 3 comme prévu : sans elle, un joueur n'a aucun revenu. Les golems de cuivre marchands laissent la place à Tobin |
+| **5. Quêtes** | Perd le tutoriel, remplacé par le chapitre 1. Garde les défis, la série et les branches |
+| **6. Wiki** | Gagne les fiches de personnages, cachées avant la rencontre |
+| **8 à 13** | Chaque système est présenté par un ou deux chapitres d'Aurelia |
+| **11. Forge et runes** | Runes à l'académie d'Aurelia, établi sur l'île seulement à Cendrefort |
+| **14. Ouverture** | La migration 26.x en sort et passe juste après la bêta |
+| **17 et 18** | Échangés : Séraphis (chapitre 25) a besoin des donjons, les sets légendaires vont au Seuil |
 
 ### Pourquoi cet ordre
 
-1. **Le noyau d'abord.** Compter dès le Lot 1 ne coûte presque rien. Le faire au Lot 9 effacerait des semaines de jeu.
-2. **Wiki dès le Lot 2, complet avant la bêta avec les advancements.** L'automatisme se rentabilise à chaque lot suivant, et les testeurs en ont besoin.
-3. **Ouvrir avant d'avoir tout fini.** Le contenu jusqu'au Lot 14 occupe déjà bien au-delà des 30 premières heures. Garder le grimoire, les boss, les sets et les donjons pour la suite donne **quatre vraies mises à jour** à annoncer.
-4. **La migration 26.x avant les gros modèles.** Les boss, sets et donjons seront dessinés une seule fois, pour la bonne version.
-5. **Les donjons en dernier.** Ils sont les plus chers et réutilisent les boss, les runes et les sets.
+1. **Paliers et boutique d'abord.** Ils sont presque faits, et les chapitres s'appuient dessus : livrer des ressources n'a de sens que si l'île et l'argent tournent.
+2. **Le moteur avant les chapitres.** Trois étapes jouables au Lot 5 suffisent pour juger les dialogues et le hub, avant d'écrire 35 chapitres dessus.
+3. **DiscordSRV juste avant la bêta.** Les testeurs auront un endroit où parler. Il ne dépend que des hubs : il peut avancer si tu le veux plus tôt.
+4. **Un système, un chapitre qui le présente.** Le joueur n'ouvre jamais un menu qu'aucun personnage ne lui a expliqué.
+5. **Les hubs provisoires d'abord.** Tu n'achètes les cartes qu'une fois l'histoire validée en bêta. Elles arrivent au Lot 19, déjà converties pour la bonne version du jeu.
+6. **Ouvrir avant d'avoir tout fini.** Quinze chapitres représentent environ 15 heures d'histoire, et l'île occupe au-delà. Les vingt autres donnent de vraies mises à jour à annoncer.
 
-**À ne pas faire :** tout développer avant d'ouvrir. La bêta peut montrer qu'un système prévu n'intéresse personne.
+**Le prix de ce choix :** l'ouverture demande 18 lots au lieu de 12 depuis aujourd'hui. L'histoire n'est pas un ajout, c'est presque un second projet.
 
-La charte graphique reste **en premier** : sur SAO, l'interface a été refaite après coup et a coûté plusieurs lots de reprise.
+### Points sécurité et bugs
+
+Tous les 5 lots, sans nouveauté dedans. Livrable : un rapport, les corrections, et **une liste de tests à cocher pour toi**.
+
+| N° | Après | Ce qui est examiné en priorité |
+|---|---|---|
+| 1 | Lot 5 | Argent et prix, duplication par les menus, permissions d'un compte non op, îles protégées |
+| 2 | Lot 10 | Groupes, récompenses en double, console Discord, secrets, sauvegarde restaurée |
+| 3 | Lot 15 | Spawners et golems, production hors ligne, bonus cumulés, charge |
+| 4 | Lot 20 | Hôtel des ventes, objets uniques, coupure du serveur au pire moment, anti-triche |
+| 5 | Lot 25 | Boss, donjons, butin, objets liés |
 
 ### Contenu d'un lot
 
@@ -774,7 +936,8 @@ deploy-<lot>.sh      serveur arrêté, sauvegarde, contrôles, journal, retour a
 |---|---|---|
 | Unitaires | À chaque compilation | Taux qui font 100 %, prix cohérents, calculs, YAML valides |
 | Paper jetable | Chaque lot | Démarrage, commandes, création d'île, redémarrage sans perte. Menus et `/wiki` avec un compte **non op** |
-| Simulation d'économie | Lots 2, 4, et 8 à 15 | Heures de jeu nécessaires par palier, recherche de boucles d'argent |
+| Simulation d'économie | Lots 2, 4, 8, et 13 à 22 | Heures de jeu nécessaires par palier, recherche de boucles d'argent |
+| **Chapitre joué par un faux joueur** | Chaque chapitre | Du début à la fin, seul et à quatre, avec une déconnexion à chaque étape |
 | Répétition du déploiement | Chaque lot | Faux serveur : refus, cas normal, relance, retour arrière |
 | En jeu | Chaque lot | Ta liste `A-FAIRE.txt` |
 
@@ -796,7 +959,7 @@ Les jars tiers ne vont pas dans git : seulement leur nom, leur version et leur S
 
 | Risque | Parade |
 |---|---|
-| Paper 1.21.11 sans correctifs | Pas de code NMS, migration prévue au Lot 14 au plus tard |
+| Paper 1.21.11 sans correctifs, et des plugins qui passent à Java 25 (WorldEdit, FancyNpcs, FancyHolograms) | Pas de code NMS, migration au Lot 11, avant les gros modèles et les vrais hubs |
 | Connecteur Nexo de SuperiorSkyblock2 trop ancien | Démarre sans erreur (Lot 0). Comptage des blocs testé au Lot 3, sinon on les déclare par l'API |
 | MC GUI abandonné, cassé par une mise à jour ou trop lourd | Version coffre de chaque menu, interface `Pages`, version figée par SHA-256 |
 | Joueur sous shader bloqué devant une page vide | Page de vérification, `/menus coffre`, avertissement traduit |
@@ -804,10 +967,17 @@ Les jars tiers ne vont pas dans git : seulement leur nom, leur version et leur S
 | Économie qui s'emballe | Simulation, test anti-boucle, bêta avant l'ouverture |
 | Duplication d'objets | Tests dédiés au marché et aux minions, CoreProtect |
 | Mémoire : 11 Go pour toute la machine, panel et base compris | Mesure avec spark à chaque lot, plafonds par île |
-| Perte de données | Sauvegarde automatique hors du disque du serveur, **avant la bêta** (Lot 6) |
+| Perte de données | Sauvegarde automatique hors du disque du serveur, **avant la bêta** (Lot 10) |
 | Trop de systèmes, joueurs perdus | Un palier d'île ouvre un système à la fois, wiki, réglages de confort |
 | Bonus qui s'additionnent sans fin | Un seul calculateur, plafonds dans `bonus.yml`, simulation au plafond |
-| Projet trop gros, jamais ouvert | Ouverture au Lot 14, le reste en mises à jour |
+| **Projet trop gros, jamais ouvert** | Ouverture avec 15 chapitres sur 35. Si ça traîne : ouvrir avec 10, à la reconnaissance du Porteur |
+| **Tester l'histoire prend du temps** | Une heure de jeu par chapitre, donc environ 15 heures pour toi avant l'ouverture. Un faux joueur vérifie la mécanique, la commande admin saute à l'étape voulue. **Seul un vrai joueur juge si c'est bien raconté** |
+| **Histoire finie trop vite après l'ouverture** | Ressources d'île à chaque chapitre, quêtes annexes, défis du jour. Cendrefort (chapitres 16 à 18) est la toute première mise à jour |
+| **Joueur bloqué dans un chapitre** | Étape relançable, contrôles à la compilation, commande admin |
+| **Récompense de chapitre touchée deux fois** | Marque en base écrite avant de donner, tests avec coupure |
+| **Beaucoup de combats privés en même temps** | Essai de charge au Lot 6, nombre maximal réglable puis file d'attente |
+| **Carte achetée inutilisable** (licence, vieux blocs, taille) | Lire la fiche avant de payer, conversion essayée sur le Paper jetable, repères au lieu de coordonnées |
+| **Jeton Discord volé ou console exposée** | Jeton sur le serveur seulement, liste blanche de commandes, double authentification, DiscordSRV 1.30.6 au minimum |
 | Donjons trop lourds pour la machine | Essai de charge avant le code, nombre d'instances réglable |
 | Objets de valeur dupliqués ou perdus | Numéro unique, écriture en base d'abord, objets liés |
 
@@ -822,11 +992,14 @@ Les jars tiers ne vont pas dans git : seulement leur nom, leur version et leur S
 | Version 4 du plan | **Validée** le 2026-12-18, décisions 20 à 26 comprises |
 | **Lot 1** | **Déployé** le 2026-12-18 (`lot1-iles-menus`, plugin `Glyphara 1.0.0`). **Validé en jeu** le 2026-12-19 : tableaux des îles alignés, arrivée et générateur bons |
 | **Lot 2** | **Déployé** le 2026-12-20 à 14:41 (`lot2-generateur-wiki`, plugin `Glyphara 1.1.0`, journal TERMINE) : `/menus` sur deux colonnes, menu du générateur, `/wiki`, `/wiki fer` |
-| **Lot 3** | **Aperçus prêts** le 2026-12-19 (`apercus/lot3/`), à valider par l'utilisateur. Aucun code de plugin écrit |
+| **Lot 3** | **Moteur codé et essayé sur le Paper jetable** le 2026-12-20 (branche `lot3-paliers`, plugin 1.2.0), mais **menus au style « Arbre de progrès », à refaire en calcaire**. Ne pas fusionner cette branche telle quelle |
+| **Lot 4** | **Commencé** le 2026-12-20, pas enregistré dans git, dans le dossier de travail de la VM. Lui aussi au style « Arbre de progrès » |
+| **Histoire et univers** | **Écrits** le 2026-12-21 (`HISTOIRE.md`) |
+| **Version 5 du plan** | **Proposée** le 2026-12-26, à valider |
 | **Mise à jour automatique** (GitHub vers Pelican) | **Active** depuis le 2026-12-20. Un texte changé sur GitHub est arrivé en jeu sans redémarrage. Une mise à jour **avec** redémarrage (plugin, textures) n'a encore jamais tourné sur le vrai serveur. Les autres plugins et les mondes passent toujours par un lot et `deploy.sh` |
 | **Sortie des pages** et texte du wiki (plugin 1.1.1) | **Prête** le 2026-12-26, branche `corrections-retour`. Essayée sur un Paper jetable : les 48 pages se ferment avec Shift, Q (QWERTY et AZERTY) et l'inventaire refermé. Pas encore avec un vrai client, ni à la souris |
 | Refus du pack MC GUI (étape 5 du Lot 0b) | **Vu en jeu par l'utilisateur le 2026-12-19** : `/menus` s'ouvre bien en coffre. Le message qui explique pourquoi arrive avec le Lot 2 |
-| Sauvegarde hors du disque | À livrer au Lot 6 : **pas de bêta sans elle** |
+| Sauvegarde hors du disque | À livrer au Lot 10 : **pas de bêta sans elle** |
 
 Retour arrière d'un lot : `sudo bash /home/karito/skyblock/deploy.sh --retour <sauvegarde>`, la commande exacte est à la fin de chaque journal.
 
@@ -841,7 +1014,7 @@ Retour arrière d'un lot : `sudo bash /home/karito/skyblock/deploy.sh --retour <
 | 3 | Essais | Paper jetable dans le dossier temporaire, jamais sur le vrai serveur |
 | 4 | Nom du serveur et du plugin | **Glyphara** |
 | 5 | Univers | Ruines, golems et magie |
-| 6 | Genre | Skyblock classique, forge (Lot 11 depuis la version 4), pas de stats au départ |
+| 6 | Genre | Skyblock classique, forge (Lot 16 depuis la version 5), pas de stats au départ |
 | 7 | Îles de départ | 3 |
 | 8 | Équipe | 8 membres au plus |
 | 9 | Rythme | Niveau 8 en 30 heures, à confirmer en bêta |
@@ -853,7 +1026,7 @@ Retour arrière d'un lot : `sudo bash /home/karito/skyblock/deploy.sh --retour <
 | 17 | Bedrock | Non |
 | 19 | Copie du dépôt | Dépôt distant privé, à créer par toi |
 
-**Prises le 2026-12-18 avec la version 4 :**
+**Prises le 2026-12-18 avec la version 4** (numéros de lots de l'époque) **:**
 
 | N° | Question | Décision | Pourquoi |
 |---|---|---|---|
@@ -875,6 +1048,34 @@ Validés aussi : le facteur par ressource des collections, la recherche du wiki 
 | 14 | Des saisons avec remise à zéro ? | Elles relancent l'intérêt mais effacent le travail des joueurs. À annoncer avant l'ouverture, pas après | Pas de saison, classement hebdomadaire. Autre piste : la renaissance d'île, volontaire (section 3.17) |
 | 18 | Boutique en argent réel ? | Je n'ai pas pu lire les règles de Mojang : leur page n'a pas répondu | Aucune boutique |
 
+**Prises le 2026-12-20 :**
+
+| N° | Sujet | Décision |
+|---|---|---|
+| 27 | Style des menus | « Arbre de progrès ». **Remplacée par la décision 30** |
+| 28 | Paliers, valeur des blocs, classements | Les tables proposées au Lot 3 |
+| 29 | Livraison | Par GitHub : une branche par sujet, pull request vers `main`, puis `main` vers `production` |
+
+**Prise le 2026-12-26 :**
+
+| N° | Sujet | Décision |
+|---|---|---|
+| 30 | Style des menus | **Le style actuel** : calcaire gravé, mousse, jade |
+
+**À valider avec la version 5 :**
+
+| N° | Question | Ma recommandation | Pourquoi |
+|---|---|---|---|
+| 31 | Ouvrir avec combien de chapitres ? | **15, à la fin de l'Acte II** | Attendre les 35 repousserait l'ouverture de 6 lots |
+| 32 | Lien entre paliers et chapitres | **La table de la section 3.13**, sans blocage si le chapitre n'est pas sorti | L'histoire guide, sans enfermer |
+| 33 | Quand migrer en 26.x ? | **Juste après la bêta**, au Lot 11 | 1.21.11 n'a plus de correctifs, et de plus en plus de plugins exigent Java 25. Condition : que ModelEngine R4.2.0 suive |
+| 34 | Dialogues | **Bandeau de calcaire**, fenêtre native en secours | Garde ton style, et marche aussi sous shader |
+| 35 | Un joueur peut-il avoir son île sans attendre la fin de l'introduction ? | **Oui**, `/is` marche dès l'arrivée, l'histoire l'attend | Garde l'objectif d'un générateur en moins de 5 minutes |
+| 36 | La première rune du chapitre 1 | **Un objet lié, sans effet**, qui s'éveille à l'académie au chapitre 12 | Les runes n'arrivent qu'au Lot 16 |
+| 37 | Carte de Brumebourg | **Revoir Azure Crown avant d'acheter** | Un château de 400 × 400 n'est pas le petit village de la bible. Rien ne presse avant le Lot 19 |
+
+Certains tableaux de la bible comptent deux fois les chapitres 5, 15 et 25. J'ai suivi ton découpage : 1 à 5, 6 à 15, 16 à 25, 26 à 35.
+
 ## 10. Sources
 
 Consultées le 2026-12-18 :
@@ -886,3 +1087,11 @@ Consultées le 2026-12-18 :
 - MC GUI : [code et documentation](https://github.com/resourcepack-ai/mcgui), version 0.9.1
 - ModelEngine : [versions publiées](https://mvn.lumine.io/repository/maven-public/com/ticxo/modelengine/ModelEngine/maven-metadata.xml)
 - Plugins de base : API de [Modrinth](https://modrinth.com), jars BentoBox compris (version de Java lue dans les fichiers)
+
+Consultées le 2026-12-26 :
+
+- DiscordSRV : [version 1.30.6](https://github.com/DiscordSRV/DiscordSRV/releases/tag/v1.30.6), et ses fichiers de réglage dans le même dépôt
+- FancyNpcs, FancyHolograms, DecentHolograms, BetonQuest, Multiverse-Core, VoidGen, FastAsyncWorldEdit : jars de [Modrinth](https://modrinth.com), version de Java lue dans les fichiers
+- Citizens : [réglage de compilation](https://github.com/CitizensDev/Citizens2/blob/master/main/pom.xml)
+- Paper : [fenêtres de dialogue](https://docs.papermc.io/paper/dev/dialogs/), et l'API 1.21.11 elle-même
+- Cartes : [Azure Crown](https://builtbybit.com/resources/azure-crown-survival-spawn.89481/), [Large Medieval Hub](https://builtbybit.com/threads/%E2%AD%90-hub-%C2%BB-large-medieval-hub-%C2%BB-600x600.635704/), [licences BuiltByBit](https://builtbybit.com/wiki/resource-eulas/), lus par extraits de recherche
