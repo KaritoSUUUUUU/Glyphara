@@ -11,24 +11,60 @@ import fr.glyphara.wiki.Wiki;
 public final class PagesHtml {
     private PagesHtml() { }
 
-    /** Toutes nos pages, par nom. La sortie s'ajoute ici et nulle part ailleurs : aucune page ne peut l'oublier. */
+    /** Fin du nom d'une page ouverte depuis /menus : la meme, dont « Retour » ramene a /menus. Une fiche du wiki ne peut pas avoir ce nom. */
+    static final String DEPUIS_MENUS = "_menus";
+
+    /** Toutes nos pages, par nom. Le bouton du haut s'ajoute ici et nulle part ailleurs : aucune page ne peut l'oublier. */
     public static Map<String, String> toutes(Reglages r, Wiki w) {
         Map<String, String> pages = new TreeMap<>(PagesWiki.toutes(w));
         pages.put(Menu.ACCUEIL, accueil(r.accueil()));
-        pages.put(Menu.TUTORIEL, tutoriel(r.tutoriel(), false));
-        pages.put(Menu.TUTORIEL + "-verifier", tutoriel(r.tutoriel(), true));
+        pages.put(etape(1) + "-verifier", tutoriel(r.tutoriel(), 1, true));
+        for (int i = 1; i <= r.tutoriel().entrees().size(); i++) pages.put(etape(i), tutoriel(r.tutoriel(), i, false));
         pages.put(Menu.REGLES, regles(r.regles()));
-        String sortie = sortie(r.accueil().mots());
-        pages.replaceAll((nom, page) -> page.replace("</body>", sortie + "</body>"));
+        Map<String, String> retours = retours(r, w);
+        retours.keySet().stream().filter(n -> n.endsWith(DEPUIS_MENUS)).forEach(n -> pages.put(n, pages.get(n.substring(0, n.length() - DEPUIS_MENUS.length()))));
+        pages.replaceAll((nom, page) -> page.replace("</body>", sortie(r.accueil().mots(), retours.get(nom)) + "</body>"));
         return pages;
     }
 
+    /** Ou mene le bouton du haut de chaque page : une action de menu, un niveau plus haut, ou rien pour fermer. */
+    public static Map<String, String> retours(Reglages r, Wiki w) {
+        Map<String, String> m = new TreeMap<>();
+        m.put(Menu.ACCUEIL, "");
+        for (String racine : List.of(Menu.REGLES, etape(1), etape(1) + "-verifier", PagesWiki.nom(""))) {
+            m.put(racine, "");
+            m.put(racine + DEPUIS_MENUS, "menus");
+        }
+        for (int i = 2; i <= r.tutoriel().entrees().size(); i++) m.put(etape(i), "tutoriel:" + (i - 1));
+        for (Wiki.Categorie c : w.categories()) {
+            m.put(PagesWiki.nom(c.cle()), "wiki:");
+            c.fiches().forEach(f -> m.put(PagesWiki.nom(f.cle()), "wiki:" + c.cle()));
+        }
+        return m;
+    }
+
+    /** Nom de page d'une etape du tutoriel, a partir de 1. */
+    public static String etape(int i) {
+        return i == 1 ? Menu.TUTORIEL : Menu.TUTORIEL + "-" + i;
+    }
+
     /**
-     * Echap ne previent pas le serveur : le bouton, sa touche et le rappel sont les seules sorties que le joueur peut deviner.
-     * MC GUI recoit des actions, pas des lettres : « q » est l'action jeter, donc A sur un clavier AZERTY. PagesMcgui.gauche s'occupe de l'autre Q.
+     * Un lien laisse la page en place, et la souris sur « Suivant » : ouvrir une autre page la ramene au centre. La premiere etape passe par le plugin,
+     * qui sait si le joueur vient de /menus.
      */
-    private static String sortie(Map<String, String> mots) {
-        return "  <a class=\"quitter\" data-action=\"close\" data-key=\"q\">" + e(mots.get("fermer")) + "<span class=\"touche\">Q</span></a>\n  <p class=\"rappel\">"
+    private static String versEtape(int i) {
+        return i == 1 ? action("tutoriel:1") : "href=\"" + etape(i) + "\"";
+    }
+
+    /**
+     * Echap ne previent pas le serveur : le bouton, sa touche et le rappel sont les seules sorties que le joueur peut deviner. PagesMcgui sait ou mene le bouton.
+     * MC GUI recoit des actions, pas des lettres : « q » est l'action jeter, donc A sur un clavier AZERTY. PagesMcgui.touches s'occupe de l'autre Q.
+     */
+    private static String sortie(Map<String, String> mots, String vers) {
+        boolean ferme = vers.isEmpty();
+        int etape = vers.startsWith("tutoriel:") ? Integer.parseInt(vers.substring("tutoriel:".length())) : 1;
+        return "  <a class=\"quitter" + (ferme ? " ferme" : "") + "\" " + (etape > 1 ? versEtape(etape) : "data-event=\"glyphara\" data-retour=\"1\"") + " data-key=\"q\">" + e(mots.get(ferme ? "fermer" : "retour"))
+                + "<span class=\"touche\">Q</span></a>\n  <p class=\"rappel\">"
                 + riche(mots.get("rappel")).replace("<code>", "<span class=\"touche\">").replace("</code>", "</span>") + "</p>\n";
     }
 
@@ -103,11 +139,14 @@ public final class PagesHtml {
         return fin(s.append("    </div>\n"));
     }
 
-    /** @param verifier montre « Je vois bien cette page » sur la premiere etape */
-    public static String tutoriel(Menu m, boolean verifier) {
+    /**
+     * @param i        l'etape montree, a partir de 1
+     * @param verifier ajoute « Je vois bien cette page »
+     */
+    public static String tutoriel(Menu m, int i, boolean verifier) {
         List<Entree> l = m.entrees();
         int n = l.size();
-        StringBuilder style = new StringBuilder("""
+        StringBuilder s = new StringBuilder(tete(m.titre(), """
                 .stele { left: 52px; top: 34px; width: 920px; height: 508px; display: flex; }
                 nav { width: 296px; flex: none; padding: 26px 0 0 28px; }
                 nav h1 { margin-left: 4px; }
@@ -118,37 +157,27 @@ public final class PagesHtml {
                 .etape::before { content: ""; position: absolute; left: 20px; top: 41px; width: 4px; height: 10px; background: var(--taille); }
                 .etape:last-child::before { display: none; }
                 .etape:hover { color: var(--jade); }
-                .etape .jade { display: none; }
-                .volet { display: none; position: absolute; left: 332px; top: 26px; width: 556px; height: 446px; flex-direction: column; }
+                .ici { color: #0F6A4B; }
+                .volet { display: flex; position: absolute; left: 332px; top: 26px; width: 556px; height: 446px; flex-direction: column; }
                 .scene { position: relative; height: 270px; background: #B9CFC9; box-shadow: inset 4px 4px 0 var(--taille), inset -4px -4px 0 var(--calcaire-clair); }
                 .scene img { position: absolute; left: 74px; top: 7px; width: 400px; height: 260px; image-rendering: auto; }
                 .volet h2 { margin-top: 16px; }
                 .volet p { margin-top: 6px; }
                 .bas { margin-top: auto; display: flex; gap: 12px; justify-content: flex-end; }
-                """);
-        for (int i = 1; i <= n; i++) {
-            style.append("#e%1$d:checked ~ .stele .v%1$d { display: flex; } #e%1$d:checked ~ .stele .n%1$d .jade { display: block; } #e%1$d:checked ~ .stele .n%1$d .eteint { display: none; } #e%1$d:checked ~ .stele .n%1$d { color: #0F6A4B; }\n".formatted(i));
-        }
-        StringBuilder s = new StringBuilder(tete(m.titre(), style.toString()));
-        for (int i = 1; i <= n; i++) s.append("  <input type=\"radio\" name=\"etape\" id=\"e").append(i).append(i == 1 ? "\" checked>\n" : "\">\n");
+                """));
         s.append("  <div class=\"stele\">\n    <nav>\n      <h1>").append(e(m.titre())).append("</h1>\n      <p class=\"doux\">").append(e(m.sousTitre())).append("</p>\n");
-        for (int i = 1; i <= n; i++) {
-            Entree x = l.get(i - 1);
-            s.append("      <label class=\"etape n").append(i).append("\" for=\"e").append(i).append("\" data-key=\"").append(i).append("\"><span class=\"niche\">")
-                    .append(image("eteint", "g-" + x.glyphe() + "-craie")).append(image("jade", "g-" + x.glyphe() + "-jade")).append("</span><span>")
-                    .append(e(x.court())).append("</span></label>\n");
+        for (int k = 1; k <= n; k++) {
+            Entree x = l.get(k - 1);
+            s.append("      <a class=\"etape").append(k == i ? " ici" : "").append("\" data-key=\"").append(k).append("\" ").append(versEtape(k)).append("><span class=\"niche\">")
+                    .append(image("", "g-" + x.glyphe() + (k == i ? "-jade" : "-craie"))).append("</span><span>").append(e(x.court())).append("</span></a>\n");
         }
-        s.append("    </nav>\n");
-        for (int i = 1; i <= n; i++) {
-            Entree x = l.get(i - 1);
-            s.append("    <section class=\"volet v").append(i).append("\">\n      <div class=\"scene\">").append(image("", "scene-" + x.scene())).append("</div>\n      <h2>")
-                    .append(e(x.titre())).append("</h2>\n      <p>").append(riche(x.texte())).append("</p>\n      <div class=\"bas\">");
-            if (i == 1 && verifier) s.append("<a class=\"bouton principal\" ").append(action("page-vue")).append(">").append(e(m.mots().get("page-vue"))).append("</a>");
-            if (i < n) s.append("<label class=\"bouton\" for=\"e").append(i + 1).append("\">").append(e(m.mots().get("suivant"))).append("</label>");
-            else s.append("<a class=\"bouton principal\" ").append(action("depart")).append(">").append(e(m.mots().get("fin"))).append("</a>");
-            s.append("</div>\n    </section>\n");
-        }
-        return s.append("    ").append(image("mousse-h", "mousse-haut")).append(image("mousse-b", "mousse-bas")).append("\n  </div>\n</body>\n</html>\n").toString();
+        Entree x = l.get(i - 1);
+        s.append("    </nav>\n    <section class=\"volet\">\n      <div class=\"scene\">").append(image("", "scene-" + x.scene())).append("</div>\n      <h2>")
+                .append(e(x.titre())).append("</h2>\n      <p>").append(riche(x.texte())).append("</p>\n      <div class=\"bas\">");
+        if (verifier) s.append("<a class=\"bouton principal\" ").append(action("page-vue")).append(">").append(e(m.mots().get("page-vue"))).append("</a>");
+        if (i < n) s.append("<a class=\"bouton\" ").append(versEtape(i + 1)).append(">").append(e(m.mots().get("suivant"))).append("</a>");
+        else s.append("<a class=\"bouton principal\" ").append(action("depart")).append(">").append(e(m.mots().get("fin"))).append("</a>");
+        return s.append("</div>\n    </section>\n    ").append(image("mousse-h", "mousse-haut")).append(image("mousse-b", "mousse-bas")).append("\n  </div>\n</body>\n</html>\n").toString();
     }
 
     public static String regles(Menu m) {

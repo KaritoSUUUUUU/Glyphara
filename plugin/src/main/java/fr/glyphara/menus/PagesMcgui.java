@@ -7,14 +7,19 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.jar.JarFile;
 
 import org.bukkit.Bukkit;
+import org.bukkit.entity.Interaction;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.inventory.InventoryType;
 import org.bukkit.event.player.PlayerDropItemEvent;
@@ -26,8 +31,10 @@ import org.bukkit.plugin.Plugin;
 import ai.resourcepack.ui.MCGUI;
 import ai.resourcepack.ui.event.PageClickEvent;
 import ai.resourcepack.ui.event.PageCloseEvent;
+import ai.resourcepack.ui.event.PageOpenEvent;
 import ai.resourcepack.ui.framework.api.CloseReason;
 import ai.resourcepack.ui.framework.api.UIFramework;
+import ai.resourcepack.ui.framework.api.View;
 
 /**
  * Nos pages dans MC GUI (https://github.com/resourcepack-ai/mcgui, AGPL-3.0), par son API publique seulement : MC GUI n'est ni copie ni modifie.
@@ -40,6 +47,9 @@ public final class PagesMcgui implements Pages, Listener {
     public interface Ecoute {
         void clic(Player p, String faire);
 
+        /** « Retour » : aucune preuve que la page se voit, la touche suffit. */
+        void retour(Player p, String faire);
+
         /** Le joueur s'est leve de lui-meme. */
         void quittee(Player p);
     }
@@ -49,18 +59,31 @@ public final class PagesMcgui implements Pages, Listener {
     private final Path dossier;
     /** Joueur, puis pack, puis derniere reponse : MC GUI dit si le pack est charge, pas pourquoi il ne l'est pas. */
     private final Map<UUID, Map<UUID, PlayerResourcePackStatusEvent.Status>> reponses = new HashMap<>();
-    /** Tick du dernier « Fermer » de chaque joueur. */
+    /** Tick de la derniere fermeture par nos soins, pour chaque joueur. */
     private final Map<UUID, Integer> sorties = new HashMap<>();
+    /** Joueurs arrives a leur page depuis /menus : « Retour » les y ramene. Les autres ont tape une commande, il ferme. */
+    private final Set<UUID> depuisMenus = new HashSet<>();
+    /** null si cette version de Paper ne le permet pas : E ouvre alors l'inventaire par-dessus la page. */
+    private final ToucheInventaire inventaire;
+    private Map<String, String> retours = Map.of();
 
     public PagesMcgui(Plugin plugin, Ecoute ecoute) {
         this.plugin = plugin;
         this.ecoute = ecoute;
         Plugin mcgui = Bukkit.getPluginManager().getPlugin("MCGUI");
         this.dossier = mcgui.getDataFolder().toPath().resolve(mcgui.getConfig().getString("pages-folder", "pages")).resolve(DOSSIER);
+        ToucheInventaire t = null;
+        try {
+            t = new ToucheInventaire(plugin, this::quitter);
+        } catch (ReflectiveOperationException e) {
+            plugin.getLogger().warning("La touche d'inventaire ne fermera pas les pages avec cette version de Paper (" + e + "). Shift et Q marchent.");
+        }
+        this.inventaire = t;
     }
 
     /** Ecrit nos pages et leurs images. Un fichier identique n'est pas touche : MC GUI recharge tout fichier qui change. */
-    public void ecrire(Map<String, String> pages, java.io.File jar) throws IOException {
+    public void ecrire(Map<String, String> pages, Map<String, String> retours, java.io.File jar) throws IOException {
+        this.retours = Map.copyOf(retours);
         Files.createDirectories(dossier);
         try (JarFile j = new JarFile(jar)) {
             for (var it = j.entries().asIterator(); it.hasNext(); ) {
@@ -92,12 +115,20 @@ public final class PagesMcgui implements Pages, Listener {
 
     @EventHandler
     public void depart(PlayerQuitEvent e) {
-        reponses.remove(e.getPlayer().getUniqueId());
-        sorties.remove(e.getPlayer().getUniqueId());
+        UUID u = e.getPlayer().getUniqueId();
+        reponses.remove(u);
+        sorties.remove(u);
+        depuisMenus.remove(u);
+        if (inventaire != null) inventaire.retirer(e.getPlayer());
     }
 
     @Override
     public boolean ouvrir(Player p, String page) {
+        String ici = MCGUI.page(p);
+        if (ici == null) depuisMenus.remove(p.getUniqueId());
+        else if (ici.equals(DOSSIER + Menu.ACCUEIL)) depuisMenus.add(p.getUniqueId());
+        if (depuisMenus.contains(p.getUniqueId()) && retours.containsKey(page + PagesHtml.DEPUIS_MENUS)) page += PagesHtml.DEPUIS_MENUS;
+        descendre(p);       // MC GUI ferme la page precedente et ramene le joueur : voir ToucheInventaire.retirer
         try {
             return MCGUI.open(p, DOSSIER + page);
         } catch (IllegalStateException e) {     // pas la place de s'asseoir ici, ou pack perdu : le coffre prend le relais
@@ -108,22 +139,46 @@ public final class PagesMcgui implements Pages, Listener {
 
     @Override
     public void fermer(Player p) {
-        if (Bukkit.getPluginManager().isPluginEnabled("MCGUI")) MCGUI.close(p);
+        if (!Bukkit.getPluginManager().isPluginEnabled("MCGUI")) return;
+        descendre(p);
+        MCGUI.close(p);
+    }
+
+    /** @return true si le jeu du joueur le croyait assis */
+    private boolean descendre(Player p) {
+        return inventaire != null && inventaire.retirer(p);
     }
 
     private static boolean nous(String page) {
         return page != null && page.startsWith(DOSSIER);
     }
 
+    /** Une fois MC GUI installe devant le joueur, prepare la touche d'inventaire. Sur une connexion lente, cela prend quelques secondes. */
+    @EventHandler
+    public void ouverte(PageOpenEvent e) {
+        Player p = e.getPlayer();
+        if (inventaire == null || e.getScreen() != null || !nous(e.getPage())) return;
+        int[] vus = {0, 0};     // ticks passes, dont ticks ou la page est affichee
+        Bukkit.getScheduler().runTaskTimer(plugin, t -> {
+            View v = p.isOnline() ? UIFramework.get().viewOf(p) : null;
+            if (v != null && v.shown()) vus[1]++;
+            if (vus[1] == 2 && nous(MCGUI.page(p))) inventaire.poser(p);
+            if (!p.isOnline() || vus[1] >= 2 || ++vus[0] > 200) t.cancel();
+        }, 1, 1);
+    }
+
     @EventHandler
     public void clic(PageClickEvent e) {
         if (!nous(e.getPage()) || e.getScreen() != null) return;
-        if ("close".equals(e.getAttribute("data-action"))) {        // ce clic peut etre la touche Q : il ne prouve pas que la page se voit
-            sorties.put(e.getPlayer().getUniqueId(), Bukkit.getCurrentTick());
-            ecoute.quittee(e.getPlayer());
-        } else {
-            ecoute.clic(e.getPlayer(), "glyphara".equals(e.getEvent()) ? e.getAttribute("data-faire") : "");
-        }
+        Player p = e.getPlayer();
+        if (e.getAttribute("data-retour") != null) Bukkit.getScheduler().runTask(plugin, () -> remonter(p));
+        else ecoute.clic(p, "glyphara".equals(e.getEvent()) ? e.getAttribute("data-faire") : "");
+    }
+
+    /** Un clic sur la page frappe aussi la cible invisible que MC GUI tient devant le joueur. Sans cela, WorldGuard le gronde a chaque clic dans le chat. */
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void frappe(EntityDamageByEntityEvent e) {
+        if (e.getEntity() instanceof Interaction && e.getDamager() instanceof Player p && devantNous(p)) e.setCancelled(true);
     }
 
     /** Q ferme la page, puis le jeu traite la meme touche et jette l'objet tenu : on l'empeche. */
@@ -134,24 +189,36 @@ public final class PagesMcgui implements Pages, Listener {
     }
 
     /**
+     * Shift ferme tout, et c'est MC GUI qui s'en charge : ici, avant lui, on fait seulement descendre le joueur.
      * Sur un clavier AZERTY, la touche marquee Q est « aller a gauche », pas « jeter ». MC GUI sait la lire, mais il ignore toujours le premier appui :
      * on la lit ici. Une touche deja tenue a l'ouverture de la page ne compte pas.
      */
-    @EventHandler
-    public void gauche(PlayerInputEvent e) {
-        if (e.getInput().isLeft() && !e.getPlayer().getCurrentInput().isLeft()) quitter(e.getPlayer());
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void touches(PlayerInputEvent e) {
+        if (e.getInput().isSneak()) descendre(e.getPlayer());
+        else if (e.getInput().isLeft() && !e.getPlayer().getCurrentInput().isLeft()) remonter(e.getPlayer());
+    }
+
+    private boolean devantNous(Player p) {
+        return Bukkit.getPluginManager().isPluginEnabled("MCGUI") && nous(MCGUI.page(p));
+    }
+
+    /** Le bouton du haut et sa touche : un niveau plus haut, ou la sortie. */
+    private void remonter(Player p) {
+        if (!devantNous(p)) return;
+        String faire = retours.getOrDefault(MCGUI.page(p).substring(DOSSIER.length()), "");
+        if (faire.isEmpty()) quitter(p);
+        else ecoute.retour(p, faire);
     }
 
     private void quitter(Player p) {
-        if (!Bukkit.getPluginManager().isPluginEnabled("MCGUI") || !nous(MCGUI.page(p))) return;
-        MCGUI.close(p);
+        if (!devantNous(p)) return;
+        sorties.put(p.getUniqueId(), Bukkit.getCurrentTick());
+        fermer(p);
         ecoute.quittee(p);
     }
 
-    /**
-     * Le jeu ne dit pas au serveur qu'Echap ou l'inventaire s'ouvre par-dessus une page, mais il dit que l'inventaire se ferme.
-     * Le joueur voulait sortir : on ferme aussi la page.
-     */
+    /** Secours, quand {@link ToucheInventaire} n'a pas pu servir : le jeu ne dit pas que l'inventaire s'ouvre par-dessus une page, mais il dit qu'il se ferme. */
     @EventHandler
     public void inventaire(InventoryCloseEvent e) {
         if (e.getReason() != InventoryCloseEvent.Reason.PLAYER || e.getView().getType() != InventoryType.CRAFTING || !(e.getPlayer() instanceof Player p)) return;
@@ -160,6 +227,10 @@ public final class PagesMcgui implements Pages, Listener {
 
     @EventHandler
     public void ferme(PageCloseEvent e) {
-        if (nous(e.getPage()) && e.getReason() == CloseReason.PLAYER) ecoute.quittee(e.getPlayer());
+        Player p = e.getPlayer();
+        // ferme par un degat ou un autre plugin : encore assis, le jeu du joueur a ignore la teleportation de MC GUI
+        if (descendre(p) && p.isOnline()) p.teleport(p.getLocation());
+        if (inventaire != null && p.isOnline()) inventaire.oublierVol(p);
+        if (nous(e.getPage()) && e.getReason() == CloseReason.PLAYER) ecoute.quittee(p);
     }
 }
