@@ -1,0 +1,135 @@
+# La boutique, /boutique et /vendre. /glyphara recharger la relit.
+# sens : vente (le joueur vend) ou achat (il achete). prix : en dollars par objet, deux decimales au plus. 10 articles au plus par rayon.
+# aussi : formes du meme article vendues avec lui, avec leur prix. Ce qui n'est pas ici ne se vend pas.
+# Garde-fou : un objet qu'on peut acheter, ou fabriquer avec ce qu'on achete, pour moins de 1,5 fois son prix de vente est refuse au demarrage.
+# Apres un nouvel objet : python3 design/interface/fenetre.py (son image).
+rayons:
+  # Un minerai de cuivre donne en moyenne 3,5 objets, de redstone 4,5, de lapis 6,5 : leur prix par objet est plus bas, pas celui du minerai.
+  minerais:
+    nom: "Minerais"
+    texte: "Ce que donne ton générateur."
+    icone: IRON_INGOT
+    sens: vente
+    articles:
+      COBBLESTONE: {nom: "Pierre", prix: 0.5, texte: "Taillée, telle qu'elle sort du générateur."}
+      COAL: {nom: "Charbon", prix: 2, texte: "À l'unité ou en bloc.", aussi: {COAL_BLOCK: 18}}
+      COPPER_INGOT: {nom: "Cuivre", prix: 0.6, texte: "Brut, en lingot ou en bloc.", aussi: {RAW_COPPER: 0.6, RAW_COPPER_BLOCK: 5.4, COPPER_BLOCK: 5.4}}
+      IRON_INGOT: {nom: "Fer", prix: 5, texte: "Brut, en lingot ou en bloc.", aussi: {RAW_IRON: 5, RAW_IRON_BLOCK: 45, IRON_BLOCK: 45}}
+      REDSTONE: {nom: "Redstone", prix: 0.7, texte: "En poudre ou en bloc.", aussi: {REDSTONE_BLOCK: 6.3}}
+      LAPIS_LAZULI: {nom: "Lapis", prix: 0.5, texte: "À l'unité ou en bloc.", aussi: {LAPIS_BLOCK: 4.5}}
+      GOLD_INGOT: {nom: "Or", prix: 8, texte: "Brut, en lingot ou en bloc.", aussi: {RAW_GOLD: 8, RAW_GOLD_BLOCK: 72, GOLD_BLOCK: 72}}
+      DIAMOND: {nom: "Diamant", prix: 25, texte: "À l'unité ou en bloc.", aussi: {DIAMOND_BLOCK: 225}}
+      EMERALD: {nom: "Émeraude", prix: 40, texte: "À l'unité ou en bloc.", aussi: {EMERALD_BLOCK: 360}}
+  # Prix bas pour ce qui pousse sans joueur : canne, cactus, citrouille, pasteque.
+  recoltes:
+    nom: "Récoltes"
+    texte: "Ce que tu cultives."
+    icone: WHEAT
+    sens: vente
+    articles:
+      WHEAT: {nom: "Blé", prix: 1, texte: "En gerbe ou en botte.", aussi: {HAY_BLOCK: 9}}
+      CARROT: {nom: "Carotte", prix: 0.5, texte: "Garde-en une pour replanter."}
+      POTATO: {nom: "Patate", prix: 0.5, texte: "Crue seulement."}
+      BEETROOT: {nom: "Betterave", prix: 1, texte: "Garde les graines pour replanter."}
+      PUMPKIN: {nom: "Citrouille", prix: 1, texte: "Entière."}
+      MELON_SLICE: {nom: "Pastèque", prix: 0.2, texte: "En tranches ou entière.", aussi: {MELON: 1}}
+      SUGAR_CANE: {nom: "Canne", prix: 0.5, texte: "Coupe le haut, laisse le pied."}
+      CACTUS: {nom: "Cactus", prix: 0.4, texte: "Coupe le haut, laisse le pied."}
+      COCOA_BEANS: {nom: "Cacao", prix: 0.4, texte: "Il pousse sur du bois de jungle."}
+      SWEET_BERRIES: {nom: "Baies", prix: 0.3, texte: "Un clic droit suffit pour les cueillir."}
+  butin:
+    nom: "Bois et butin"
+    texte: "Arbres, pêche, monstres."
+    icone: BONE
+    sens: vente
+    articles:
+      OAK_LOG: {nom: "Bûche", prix: 1.5, texte: "De n'importe quel arbre.", aussi: {SPRUCE_LOG: 1.5, BIRCH_LOG: 1.5, JUNGLE_LOG: 1.5, ACACIA_LOG: 1.5, DARK_OAK_LOG: 1.5, MANGROVE_LOG: 1.5, CHERRY_LOG: 1.5, PALE_OAK_LOG: 1.5}}
+      COD: {nom: "Poisson", prix: 2, texte: "Le saumon vaut $3, le poisson-globe $4 et le tropical $6.", aussi: {SALMON: 3, PUFFERFISH: 4, TROPICAL_FISH: 6}}
+      BEEF: {nom: "Viande", prix: 1.5, texte: "Crue : bœuf, porc, mouton, lapin, et poulet à $1.", aussi: {PORKCHOP: 1.5, MUTTON: 1.5, RABBIT: 1.5, CHICKEN: 1}}
+      LEATHER: {nom: "Cuir", prix: 2, texte: "De vache ou de cheval."}
+      ROTTEN_FLESH: {nom: "Chair", prix: 0.5, texte: "Les zombies en laissent."}
+      BONE: {nom: "Os", prix: 1, texte: "Les squelettes en laissent."}
+      STRING: {nom: "Ficelle", prix: 1, texte: "Les araignées en laissent."}
+      SPIDER_EYE: {nom: "Œil", prix: 1, texte: "Celui d'une araignée."}
+      GUNPOWDER: {nom: "Poudre", prix: 1.5, texte: "Les creepers en laissent, si tu les tues à temps."}
+      ENDER_PEARL: {nom: "Perle", prix: 5, texte: "Les endermen en laissent."}
+  terrain:
+    nom: "Terrain"
+    texte: "De quoi agrandir et cultiver."
+    icone: GRASS_BLOCK
+    sens: achat
+    articles:
+      DIRT: {nom: "Terre", prix: 2, texte: "Pour cultiver et planter."}
+      GRASS_BLOCK: {nom: "Herbe", prix: 4, texte: "Les animaux y apparaissent."}
+      SAND: {nom: "Sable", prix: 2, texte: "Pour le verre, la canne et les cactus."}
+      GRAVEL: {nom: "Gravier", prix: 2, texte: "Pour le silex et le béton."}
+      CLAY: {nom: "Argile", prix: 4, texte: "Pour les briques et la terre cuite."}
+      MOSS_BLOCK: {nom: "Mousse", prix: 6, texte: "Avec de la poudre d'os, elle s'étend."}
+      MYCELIUM: {nom: "Mycélium", prix: 10, texte: "Pas de monstres dessus, mais des champignons."}
+      POINTED_DRIPSTONE: {nom: "Stalactite", prix: 25, texte: "Sous un bloc de lave, elle remplit un chaudron."}
+      ICE: {nom: "Glace", prix: 40, texte: "Casse-la : elle se change en eau."}
+      LAVA_BUCKET: {nom: "Lave", prix: 100, texte: "Un seau, si tu as perdu la tienne.", paquet: 1}
+  graines:
+    nom: "Graines"
+    texte: "De quoi commencer un champ."
+    icone: WHEAT_SEEDS
+    sens: achat
+    articles:
+      WHEAT_SEEDS: {nom: "Blé", prix: 5, texte: "Il lui faut de la terre labourée et de l'eau."}
+      CARROT: {nom: "Carotte", prix: 15, texte: "Elle se plante telle quelle."}
+      POTATO: {nom: "Patate", prix: 15, texte: "Elle se plante telle quelle."}
+      BEETROOT_SEEDS: {nom: "Betterave", prix: 10, texte: "Il lui faut de la terre labourée et de l'eau."}
+      PUMPKIN_SEEDS: {nom: "Citrouille", prix: 20, texte: "Laisse une case libre à côté de la tige."}
+      MELON_SEEDS: {nom: "Pastèque", prix: 20, texte: "Laisse une case libre à côté de la tige."}
+      SUGAR_CANE: {nom: "Canne", prix: 15, texte: "Sur du sable ou de la terre, au bord de l'eau."}
+      CACTUS: {nom: "Cactus", prix: 15, texte: "Sur du sable, sans bloc à côté."}
+      COCOA_BEANS: {nom: "Cacao", prix: 15, texte: "Sur une bûche de jungle."}
+      SWEET_BERRIES: {nom: "Baies", prix: 15, texte: "Sur de l'herbe. Le buisson pique."}
+  arbres:
+    nom: "Arbres"
+    texte: "Une pousse par essence."
+    icone: CHERRY_SAPLING
+    sens: achat
+    articles:
+      OAK_SAPLING: {nom: "Chêne", prix: 15, texte: "Il donne aussi des pommes."}
+      SPRUCE_SAPLING: {nom: "Sapin", prix: 15, texte: "Quatre pousses en carré donnent un géant."}
+      BIRCH_SAPLING: {nom: "Bouleau", prix: 15, texte: "Petit, droit, facile à couper."}
+      JUNGLE_SAPLING: {nom: "Jungle", prix: 20, texte: "Le cacao pousse sur son bois."}
+      ACACIA_SAPLING: {nom: "Acacia", prix: 15, texte: "Un bois orange et des branches tordues."}
+      DARK_OAK_SAPLING: {nom: "Chêne noir", prix: 20, texte: "Plante quatre pousses en carré."}
+      MANGROVE_PROPAGULE: {nom: "Palétuvier", prix: 30, texte: "Il pousse aussi dans l'eau."}
+      CHERRY_SAPLING: {nom: "Cerisier", prix: 30, texte: "Un bois rose et des pétales qui tombent."}
+      PALE_OAK_SAPLING: {nom: "Chêne pâle", prix: 30, texte: "Plante quatre pousses en carré."}
+      BAMBOO: {nom: "Bambou", prix: 20, texte: "Il pousse vite, et donne des planches."}
+  animaux:
+    nom: "Animaux"
+    texte: "Un œuf, un animal."
+    icone: EGG
+    sens: achat
+    articles:
+      CHICKEN_SPAWN_EGG: {nom: "Poule", prix: 200, texte: "Plumes, œufs et viande.", paquet: 16}
+      RABBIT_SPAWN_EGG: {nom: "Lapin", prix: 200, texte: "Viande et peau.", paquet: 16}
+      SHEEP_SPAWN_EGG: {nom: "Mouton", prix: 250, texte: "Sa laine repousse.", paquet: 16}
+      PIG_SPAWN_EGG: {nom: "Cochon", prix: 250, texte: "Il se nourrit de carottes.", paquet: 16}
+      COW_SPAWN_EGG: {nom: "Vache", prix: 300, texte: "Lait, cuir et viande.", paquet: 16}
+      CAT_SPAWN_EGG: {nom: "Chat", prix: 500, texte: "Il fait fuir les creepers.", paquet: 16}
+      WOLF_SPAWN_EGG: {nom: "Loup", prix: 500, texte: "Apprivoise-le avec des os.", paquet: 16}
+      BEE_SPAWN_EGG: {nom: "Abeille", prix: 600, texte: "Elle fait pousser tes champs.", paquet: 16}
+      HORSE_SPAWN_EGG: {nom: "Cheval", prix: 800, texte: "Apprivoise-le, puis selle-le.", paquet: 16}
+      MOOSHROOM_SPAWN_EGG: {nom: "Champimeuh", prix: 1000, texte: "Du ragoût à volonté.", paquet: 16}
+  decoration:
+    nom: "Décoration"
+    texte: "Des blocs pour bâtir."
+    icone: LANTERN
+    sens: achat
+    articles:
+      GLASS: {nom: "Verre", prix: 3, texte: "Se teint de toutes les couleurs."}
+      WHITE_WOOL: {nom: "Laine", prix: 5, texte: "Se teint de toutes les couleurs."}
+      TERRACOTTA: {nom: "Terre cuite", prix: 4, texte: "Se teint de toutes les couleurs."}
+      WHITE_CONCRETE: {nom: "Béton", prix: 5, texte: "Blanc. Les autres se font avec sable, gravier et teinture."}
+      BRICKS: {nom: "Briques", prix: 6, texte: "Pour un mur chaud et solide."}
+      QUARTZ_BLOCK: {nom: "Quartz", prix: 10, texte: "Blanc et lisse. Se taille en colonnes."}
+      PRISMARINE: {nom: "Prismarine", prix: 10, texte: "Sa couleur change lentement."}
+      LANTERN: {nom: "Lanterne", prix: 12, texte: "Elle éclaire plus qu'une torche."}
+      GLOWSTONE: {nom: "Lumineuse", prix: 12, texte: "Pierre lumineuse. Éclaire à plein."}
+      SEA_LANTERN: {nom: "Aquatique", prix: 18, texte: "Lanterne aquatique. Éclaire même sous l'eau."}
