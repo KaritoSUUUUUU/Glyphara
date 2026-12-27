@@ -46,6 +46,7 @@ La référence détaillée reste `PLAN-SKYBLOCK.md` dans le dépôt (version 5, 
 
 - [x] Sortie des pages MC GUI : bouton Fermer, touche pour quitter, rappel « Shift pour quitter » (Échap ne ferme pas) — plugin 1.1.1, confirmé en jeu
 - [ ] Plugin 1.2.2, à tester en jeu : un même refus (« Ce niveau s’ouvre au palier 2 ») s’affiche au plus une fois toutes les 5 secondes
+- [ ] Plugin 1.2.3, à tester en jeu : 200 points par niveau d’île (niveaux divisés par deux, paliers gardés)
 - [x] Plugin 1.2.1, confirmé en jeu : menus en coffre sur fond calcaire, un seul message quand on change d’affichage, une barre par condition sur la page Palier
 - [x] Plugin 1.1.2, confirmé en jeu : E ferme la page (un second E ouvre l’inventaire), « Retour » remonte d’un niveau, tableau à droite et barre du haut
 - [ ] Changer l’adresse du site dans la barre du haut quand Glyphara aura le sien : `site`, dans `plugin/src/main/resources/config.yml`

@@ -63,9 +63,9 @@ public record ReglagesValeurs(int parNiveau, int plein, int demi, List<Famille> 
         return r;
     }
 
-    /** Change quand la liste des blocs change : les iles sont alors recomptees une fois. */
+    /** Change avec la liste des blocs, leurs points ou l'echelle des niveaux : les iles sont alors recomptees une fois. */
     public int empreinte() {
-        return String.join(",", suivis().keySet()).hashCode();
+        return (suivis() + "/" + plein + "/" + demi + "/" + parNiveau).hashCode();
     }
 
     /** Points d'une ile, d'apres ses blocs poses par les joueurs. */

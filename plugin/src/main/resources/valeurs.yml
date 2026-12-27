@@ -1,7 +1,8 @@
 # Ce que rapporte chaque bloc pose sur une ile. Niveau d'ile = points / points-par-niveau.
 # Les blocs de l'ile de depart ne comptent pas : tout le monde commence a 0.
-# Le plugin donne lui-meme cette liste a SuperiorSkyblock2 : son worth.yml ne sert plus. Si la liste change, chaque ile est recomptee une fois.
-points-par-niveau: 100
+# Le plugin donne lui-meme cette liste a SuperiorSkyblock2 : son worth.yml ne sert plus. Si ce fichier change, chaque ile est recomptee une fois.
+# Baisser ou monter points-par-niveau change le niveau affiche de toutes les iles. Un palier deja passe reste acquis.
+points-par-niveau: 200
 # Un meme bloc compte plein jusqu'au premier seuil, a moitie jusqu'au second, puis plus du tout.
 seuils: [1000, 5000]
 
