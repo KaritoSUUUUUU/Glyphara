@@ -1,0 +1,79 @@
+# Les personnages de l'histoire. Un chapitre cite leur nom court (lysa, bram...), jamais une position : elle vient de hubs.yml.
+#   nom       affiché au-dessus du personnage et dans le bandeau de dialogue
+#   role      la petite ligne sous le nom, dans le bandeau et dans le wiki
+#   peau      textures/entity/pnj/<peau>.png du pack ; bras : large ou fin
+#   sans-pack le métier du villageois montré aux joueurs qui n'ont pas le pack
+#   main      objet tenu
+#   chez      son repère habituel, quand aucune étape ne le place ailleurs
+#   salut     ce qu'il dit quand il n'a rien à te demander
+hilda:
+  nom: "Mère Hilda"
+  role: "Aubergiste"
+  peau: hilda
+  bras: large
+  sans-pack: BUTCHER
+  chez: auberge
+  salut:
+    - "Il reste de la soupe. Il reste toujours de la soupe."
+    - "Tu as mauvaise mine. Assieds-toi cinq minutes."
+    - "Si Tobin te demande, il me doit encore trois repas."
+lysa:
+  nom: "Lysa"
+  role: "Archère de Brumebourg"
+  peau: lysa
+  bras: fin
+  sans-pack: FLETCHER
+  main: BOW
+  chez: entrainement
+  salut:
+    - "Vingt flèches, dix-neuf dans la cible. La vingtième, c'est la faute du vent."
+    - "Un jour, la garde royale. Et toi, tu viendras me voir défiler."
+aldric:
+  nom: "Aldric"
+  role: "Chef du village"
+  peau: aldric
+  bras: large
+  sans-pack: CARTOGRAPHER
+  chez: chef
+  salut:
+    - "Un village tient debout tant que chacun fait sa part."
+    - "Ma jambe me dit qu'il va pleuvoir. L'autre n'est pas d'accord."
+tobin:
+  nom: "Tobin"
+  role: "Marchand ambulant"
+  peau: tobin
+  bras: large
+  sans-pack: FARMER
+  chez: marche
+  salut:
+    - "Prix d'ami ! Bon, c'est le même que pour les autres. Mais avec un sourire."
+    - "Ma charrette est toujours prête à partir. Par principe."
+bram:
+  nom: "Bram"
+  role: "Forgeron"
+  peau: bram
+  bras: large
+  sans-pack: TOOLSMITH
+  main: IRON_AXE
+  chez: forge
+  salut:
+    - "Mmh. Le fer n'attend pas."
+    - "Un cousin à moi dirait la même chose. Exactement la même chose."
+garreth:
+  nom: "Garreth"
+  role: "Garde du village"
+  peau: garreth
+  bras: large
+  sans-pack: WEAPONSMITH
+  main: IRON_SPEAR
+  chez: porte
+  salut:
+    - "Rien à signaler. Et c'est très bien comme ça."
+    - "Tu as entendu ? Non ? Moi non plus. Parfait."
+grelot:
+  nom: "Grelot"
+  role: "Un petit renard"
+  animal: renard
+  chez: auberge-foyer
+  salut:
+    - "Grelot ouvre un œil, te regarde, et se rendort."

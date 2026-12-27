@@ -1,0 +1,124 @@
+# Chapitre 1 : La brume se lève. Étapes 1 à 3 (Lot 5) ; l'attaque, la marque et Orin arrivent au Lot 6.
+#
+# Une étape se passe dans l'ordre du fichier. Types : parler, aller, faire, livrer.
+#   but         la ligne du journal et du tableau à droite (32 caractères au plus)
+#   avec, a     le personnage et le repère où il attend, pour cette étape seulement
+#   dialogue    une bulle par ligne, 190 caractères au plus ; le joueur ne parle jamais
+#   bouton      le dernier bouton du dialogue (« Continuer » par défaut)
+#   refuser     ajoute « Plus tard » à côté du dernier bouton
+# Quitter un dialogue ne fait rien perdre : le personnage reprend au début de l'étape.
+numero: 1
+titre: "La brume se lève"
+hub: brumebourg
+
+etapes:
+  # ---------------------------------------------------------------- 1. Le réveil
+  - id: reveil
+    partie: "Le réveil"
+    type: parler
+    but: "Écouter Lysa"
+    depart: chambre
+    avec: lysa
+    a: chambre-lysa
+    aussi: {grelot: chambre-lit}
+    dialogue:
+      - "Enfin ! Ça fait trois fois que je t'appelle. Tu dormais comme une pierre."
+      - "Lui non plus n'a pas bougé. Il est arrivé avec la brume, cette nuit, et il s'est couché au pied de ton lit. Comme s'il te connaissait."
+      - "Tobin l'a déjà baptisé Grelot. Il baptise tout ce qu'il espère vendre un jour."
+      - "Aldric te cherche. Il a sa tête des jours sérieux, alors ne traîne pas. Et passe voir Hilda en bas, elle a gardé ton petit déjeuner."
+    bouton: "Se lever"
+
+  - id: petit-dejeuner
+    partie: "Le réveil"
+    type: parler
+    but: "Voir Mère Hilda, en bas"
+    avec: hilda
+    dialogue:
+      - "Te voilà ! Tiens, mange. Personne ne quitte mon auberge le ventre vide."
+      - "Drôle de brume, cette nuit. Les anciens jurent qu'il y avait de la lumière dedans. Ils jurent beaucoup, les anciens. Mais là, ils ne riaient pas."
+      - "Aldric t'attend chez lui, la grande maison en haut des marches. Dis bonjour à Tobin, Bram et Garreth en chemin. Ça leur fera du bien, ils dorment mal en ce moment."
+    donne:
+      - {objet: BREAD, nombre: 6, nom: "Pain de Mère Hilda"}
+
+  # ---------------------------------------------------------------- 2. Le village
+  - id: village
+    partie: "Le village"
+    type: parler
+    but: "Saluer Tobin, Bram et Garreth"
+    ordre: libre
+    rencontres:
+      - avec: tobin
+        but: "Tobin, au marché"
+        dialogue:
+          - "Ah, tu tombes bien ! J'ai une affaire en or. Enfin, en blé. Mais un jour, en or !"
+          - "Retiens bien : tout ce qu'une île fait pousser, quelqu'un en veut. Tu ramasses, tu vends, tu recommences. C'est ça, le commerce."
+          - "Le jour où tu auras quelque chose à vendre, tape /boutique. Et si tu entends un bruit bizarre dehors, moi, je ne suis pas là."
+      - avec: bram
+        but: "Bram, à la forge"
+        dialogue:
+          - "Mmh. Des mains qui n'ont encore rien forgé. Ça se soigne."
+          - "Écoute bien, je ne le dis qu'une fois : l'eau d'un côté, la lave de l'autre, et la pierre naît au milieu. Toujours. Avec ça, on ne manque jamais de travail."
+          - "Un jour, tu verras d'autres villes. Il y aura un forgeron qui me ressemble. C'est un cousin. J'ai beaucoup de cousins."
+      - avec: garreth
+        but: "Garreth, à la porte"
+        dialogue:
+          - "Halte ! Qui va... ah, c'est toi. Je le savais. Je vérifiais."
+          - "Le pont vers la forêt a cédé cette nuit. Pas de vent, pas d'orage. Juste la brume. Et ce matin, il y avait des traces de l'autre côté."
+          - "Je n'ai pas peur. Je dis seulement que personne ne passe cette porte. Surtout pas moi."
+
+  # ---------------------------------------------------------------- 3. L'île
+  - id: aldric
+    partie: "L'île"
+    type: parler
+    but: "Voir Aldric, en haut des marches"
+    avec: aldric
+    dialogue:
+      - "Approche. Tu as vu le pont ? Quinze ans que Brumebourg dort tranquille. J'y ai laissé une jambe, et j'aimerais garder l'autre."
+      - "Quand la brume monte, elle apporte parfois un fragment de terre. On l'amarre au bord du village, et quelqu'un apprend à y faire pousser quelque chose."
+      - "Celui de cette nuit est pour toi. Un arbre, un coffre, et tout le reste à bâtir. Prends-en soin, et il prendra soin de toi."
+    bouton: "Accepter"
+    refuser: true
+    # Le joueur a déjà une île (ancien joueur, ou /ile tapé avant l'histoire) : ces bulles remplacent les autres.
+    si-ile:
+      - "Approche. Tu as vu le pont ? Quinze ans que Brumebourg dort tranquille. J'y ai laissé une jambe, et j'aimerais garder l'autre."
+      - "On m'a dit que tu avais déjà amarré un fragment de terre. Sans attendre ma permission. À ton âge, j'aurais fait pareil."
+      - "Alors fais-le grandir. Si les jours deviennent durs, ce que tu y feras pousser comptera pour tout le village."
+    ensuite: creer-ile
+
+  - id: premier-arbre
+    partie: "L'île"
+    type: faire
+    but: "Couper 4 bûches sur ton île"
+    aide: "Va sur ton île avec /ile, puis coupe ton arbre à la main."
+    faire: {casser: bois, nombre: 4, sur: ile}
+
+  - id: replanter
+    partie: "L'île"
+    type: faire
+    but: "Replanter une pousse d'arbre"
+    aide: "Les feuilles laissent tomber des pousses. Pose-en une sur de la terre."
+    faire: {poser: pousse, nombre: 1, sur: ile}
+
+  - id: generateur
+    partie: "L'île"
+    type: faire
+    but: "Miner 32 pierres au générateur"
+    aide: "L'eau d'un côté, la lave de l'autre : la pierre naît au milieu. Le détail est dans /wiki generateur."
+    faire: {casser: generateur, nombre: 32, sur: ile}
+
+  - id: consolider
+    partie: "L'île"
+    type: livrer
+    but: "Aider Aldric à consolider la porte"
+    aide: "N'importe quel bois convient. Reviens au village avec /hub."
+    avec: aldric
+    livrer:
+      - {objet: bois, nombre: 16, nom: "Bûches"}
+      - {objet: COBBLESTONE, nombre: 64, nom: "Pierre taillée"}
+    demande:
+      - "Le pont attendra. La porte, non. Il me faut du bois et de la pierre pour la consolider, et ton île en donne."
+      - "Seize bûches, soixante-quatre pierres. Garreth dormira mieux. Enfin, il dormira."
+    dialogue:
+      - "Du bon bois, de la vraie pierre. Tu apprends vite."
+      - "Reste au village, ce soir. La brume remonte plus tôt que d'habitude, et je n'aime pas ça."
+    recompense: {argent: 150}

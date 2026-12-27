@@ -46,6 +46,7 @@ La référence détaillée reste `PLAN-SKYBLOCK.md` dans le dépôt (version 5, 
 
 - [x] Sortie des pages MC GUI : bouton Fermer, touche pour quitter, rappel « Shift pour quitter » (Échap ne ferme pas) — plugin 1.1.1, confirmé en jeu
 - [ ] Plugin 1.3.1, à tester en jeu : `/generateur`, `/valeurs`, `/ile`, `/aide`, après `lp import glyphara-droits-commandes`
+- [ ] Lot 5, aperçus à valider avant le code (`apercus/lot5/`, textes dans `plugin/src/main/resources/histoire/`) : village provisoire, 6 personnages, bandeau de dialogue, journal, étapes 1 à 3
 - [x] Plugin 1.2.2, confirmé en jeu : un même refus (« Ce niveau s’ouvre au palier 2 ») s’affiche au plus une fois toutes les 5 secondes
 - [x] Plugin 1.3.0, confirmé en jeu : boutique en page et en coffre, `/vendre`, barre du bas et objets spéciaux jamais vendus, prix incohérents refusés dans la console, échanges de villageois rentables refusés
 - [ ] Économie, à regarder en bêta : un villageois maçon donne une émeraude ($40) contre 20 pierres cuites, soit $10 de pierre taillée. Il faut les miner, ce n’est pas une boucle, mais c’est quatre fois le prix de la boutique

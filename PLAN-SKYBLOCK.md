@@ -756,6 +756,17 @@ Entre les deux, les Lots 3 à 8 ajoutent chacun leurs fiches : valeurs et palier
 - `/histoire reprendre` relance l'étape. Côté admin, `/histoire aller <joueur> <chapitre> <étape>` sert à tester sans tout rejouer.
 - La compilation refuse un chapitre qui cite un personnage ou un objet absent, ou une ressource que l'île ne peut pas encore produire.
 
+**Vérifié pour le Lot 5** (vrai client, serveur jetable, 2026-12-27) :
+
+| Sujet | Constat |
+|---|---|
+| Personnages | Les mannequins du jeu portent nos peaux, lues dans le pack du serveur. Aucun plugin de PNJ à ajouter |
+| Sans le pack | La peau manquerait : ces joueurs verront un villageois du bon métier à la place **[à tester]** |
+| Bandeau | Le personnage reste visible au-dessus. MC GUI tourne la vue vers un point cardinal : le plugin place donc le joueur face au personnage |
+| Place | S'il manque de la place autour du joueur, MC GUI change de caméra et cache le personnage. Chaque repère de dialogue doit être dégagé |
+| Bulles | Une page par bulle, reliées par des liens : pas de clignotement. Le premier appui sur Espace est à lire par notre plugin |
+| Brume | Un biome à nous, dans un petit datapack livré avec le monde : couleur et distance de la brume, sans pack ni shader |
+
 **Wiki sans divulgation :** une fiche de personnage ou de lieu n'apparaît qu'une fois rencontré.
 
 ### 3.19 Groupes : `/groupe` **[validé]**
