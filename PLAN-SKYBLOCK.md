@@ -1003,7 +1003,7 @@ Les jars tiers ne vont pas dans git : seulement leur nom, leur version et leur S
 | Version 4 du plan | **Validée** le 2026-12-18, décisions 20 à 26 comprises |
 | **Lot 1** | **Déployé** le 2026-12-18 (`lot1-iles-menus`, plugin `Glyphara 1.0.0`). **Validé en jeu** le 2026-12-19 : tableaux des îles alignés, arrivée et générateur bons |
 | **Lot 2** | **Déployé** le 2026-12-20 à 14:41 (`lot2-generateur-wiki`, plugin `Glyphara 1.1.0`, journal TERMINE) : `/menus` sur deux colonnes, menu du générateur, `/wiki`, `/wiki fer` |
-| **Lot 3** | **En cours** depuis le 2026-12-26, branche `lot3-paliers-calcaire` : moteur du 2026-12-20 gardé, menus refaits en calcaire. L'ancienne branche `lot3-paliers` ne se fusionne pas |
+| **Lot 3** | **En ligne** depuis le 2026-12-27 (plugin `Glyphara 1.2.0`, mise à jour automatique) et **testé en jeu** le même jour : exploits bloqués, pages Palier et Classement, tableau à droite. Corrections en `1.2.1`, branche `corrections-lot3` : fond calcaire de tous les menus en coffre, message d'affichage unique, une barre par condition |
 | **Lot 4** | **Commencé** le 2026-12-20, au style « Arbre de progrès » : menus à refaire. Enregistré sur la VM seulement, branche locale `lot4-boutique`, non envoyée |
 | **Histoire et univers** | **Écrits** le 2026-12-21 (`HISTOIRE.md`) |
 | **Version 5 du plan** | **Validée** le 2026-12-26, décisions 31 à 37 comprises |

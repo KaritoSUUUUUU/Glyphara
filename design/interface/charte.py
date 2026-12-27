@@ -18,6 +18,7 @@ sys.path[:0] = [str(DESIGN / "commun"), str(DESIGN / "iles")]
 from rendu_blocs import NOMS, Vue, texture  # noqa: E402
 
 SORTIE = DESIGN.parent / "plugin/src/main/resources/pages"
+TEXTES = DESIGN.parent / "plugin/src/main/resources/textes"
 NEXO = DESIGN / "nexo"
 APERCUS = DESIGN.parent / "apercus/lot1"
 
@@ -386,11 +387,38 @@ def menus_nexo():
              tuiles(fond_generateur(False), "generateur") + tuiles(fond_generateur(True), "generateur_max"))
     declarer("glyphara_palier.yml", "Fonds du menu du palier, places dans le titre du coffre par le plugin Glyphara.",
              tuiles(fond_palier("pret"), "palier") + tuiles(fond_palier("attente"), "palier_attente") + tuiles(fond_palier("max"), "palier_max"))
+    pieces()
     images = {f"niveau_{n}_{etat}": tuile_niveau(n, etat) for n in range(1, 11) for etat in ("passe", "actuel", "futur")}
-    for nom in ("wiki", "valeur", "classement"):
+    for nom in ("wiki", "valeur", "classement", "chercher"):
         images[nom] = Image.new("RGBA", (32, 32))
         images[nom].alpha_composite(glyphe(nom, PALETTE["craie"], 2), (7, 7))
     modeles(images)
+
+
+# Boutons dessines : largeur en cases, couleurs, et le texte du plugin qu'ils portent.
+BOUTONS = {"retour": (3, BASALTE, "classement.yml", "retour"), "fermer": (3, BASALTE, "menus.yml", "fermer"), "accepter": (7, JADE, "regles.yml", "accepter"),
+           "partir": (5, JADE, "tutoriel.yml", "fin"), "palier": (6, JADE, "classement.yml", "mon-palier")}
+
+
+def pieces():
+    """Pieces des menus dont les cases changent : fenetres de 3 a 6 lignes, une case claire, une sombre, des boutons. Assemblees par FondNexo."""
+    base = NEXO / "pack/assets/glyphara/textures/gui"
+    y = "".join(tuiles(Fond(n).im, f"fenetre_{n}") for n in range(3, 7))
+
+    def piece(nom, im, lignes):
+        im.save(base / f"{nom}.png")
+        return "".join(f"glyphara_{nom}_{lg}:\n  texture: glyphara:gui/{nom}\n  font: glyphara:gui\n  ascent: {13 - 17 - 18 * lg}\n  height: 18\n" for lg in lignes)
+
+    for nom, couleur in (("case", PIERRE_CLAIRE), ("case_sombre", PALETTE["basalte"])):
+        f = Fond(3)
+        f.case(0, 0, couleur)
+        y += piece(nom, f.im.crop((14, 34, 50, 70)), range(6))
+    for nom, (n, tons, fichier, cle) in BOUTONS.items():
+        f, mot = Fond(3), yaml.safe_load((TEXTES / fichier).read_text())[cle]
+        assert police(16).getlength(mot) <= 36 * n - 20, f"« {mot} » ne tient pas dans {n} cases"
+        f.bouton(0, n, 0, mot, tons)
+        y += piece(f"bouton_{nom}", f.im.crop((14, 34, 14 + 36 * n, 70)), range(2, 6))
+    declarer("glyphara_pieces.yml", "Pieces des menus en coffre, assemblees dans le titre par le plugin Glyphara.", y)
 
 
 def tuiles(im, nom):

@@ -2,6 +2,7 @@ package fr.glyphara.menus;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.logging.Logger;
 
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
@@ -10,73 +11,81 @@ import org.bukkit.inventory.ItemStack;
 import fr.glyphara.noyau.Textes;
 import fr.glyphara.wiki.Fiche;
 import fr.glyphara.wiki.Wiki;
-import net.kyori.adventure.text.Component;
 
 /** Le wiki en coffre : memes fiches et memes liens que les pages. Ses clics restent en coffre. */
 public final class CoffresWiki {
-    private CoffresWiki() { }
+    private final Wiki w;
+    private final boolean avecPack;
+    private final Logger log;
 
-    public static void ouvrir(Player p, Wiki w, Wiki.Endroit ou) {
-        Coffres.Coffre c = ou.categorie() == null ? accueil(w) : ou.fiche() == null ? categorie(w, ou.categorie()) : fiche(w, ou.categorie(), ou.fiche());
-        p.openInventory(c.vue);
+    private CoffresWiki(Wiki w, boolean avecPack, Logger log) {
+        this.w = w;
+        this.avecPack = avecPack;
+        this.log = log;
     }
 
-    private static void poser(Coffres.Coffre c, int ou, ItemStack objet, String cle) {
-        c.vue.setItem(ou, objet);
-        if (cle != null) c.actions.put(ou, "wiki-coffre:" + cle);
+    /** @param avecPack le joueur a le pack de Nexo */
+    public static void ouvrir(Player p, Wiki w, Wiki.Endroit ou, boolean avecPack, Logger log) {
+        CoffresWiki k = new CoffresWiki(w, avecPack, log);
+        (ou.categorie() == null ? k.accueil() : ou.fiche() == null ? k.categorie(ou.categorie()) : k.fiche(ou.categorie(), ou.fiche())).ouvrir(p);
     }
 
-    private static Coffres.Coffre grille(String titre, int n) {
-        return Coffres.creer(Coffres.cases(n).getLast() / 9 + 2, Component.text(titre, Textes.ENCRE));
+    /** @param cle fiche, rubrique, ou vide pour l'accueil du wiki */
+    private static String vers(String cle) {
+        return "wiki-coffre:" + cle;
     }
 
-    private static Coffres.Coffre accueil(Wiki w) {
+    private Coffres.Coffre grille(String titre, int n) {
+        return Coffres.fenetre(Coffres.cases(n).getLast() / 9 + 2, titre, avecPack, log);
+    }
+
+    private Coffres.Coffre accueil() {
         List<Wiki.Categorie> l = w.categories();
         Coffres.Coffre c = grille(w.mot("titre"), l.size());
         List<Integer> cases = Coffres.cases(l.size());
         for (int i = 0; i < l.size(); i++) {
             var r = l.get(i).rubrique();
-            poser(c, cases.get(i), Coffres.objet(r.icone(), r.nom(), List.of(r.texte(), Textes.remplir(w.mot("nombre"), "nombre", l.get(i).fiches().size()))), l.get(i).cle());
+            c.poser(cases.get(i), Coffres.objet(r.icone(), r.nom(), List.of(r.texte(), Textes.remplir(w.mot("nombre"), "nombre", l.get(i).fiches().size()))), vers(l.get(i).cle()));
         }
-        int pied = c.vue.getSize() - 5;
-        poser(c, pied - 1, Coffres.objet(Material.SPYGLASS, w.mot("chercher"), w.mot("chercher-texte")), null);
-        c.vue.setItem(pied + 1, Coffres.objet(Material.BARRIER, w.mot("fermer"), ""));
-        c.actions.put(pied + 1, "fermer");
+        c.bouton(c.taille() - 6, 3, "fermer", Coffres.objet(Material.BARRIER, w.mot("fermer"), ""), "fermer");
+        c.sombre(c.taille() - 1, Coffres.dessin(Coffres.objet(Material.SPYGLASS, w.mot("chercher"), w.mot("chercher-texte")), "chercher", c.avecFond()), null);
         return c;
     }
 
-    private static Coffres.Coffre categorie(Wiki w, Wiki.Categorie k) {
+    private Coffres.Coffre categorie(Wiki.Categorie k) {
         Coffres.Coffre c = grille(w.mot("titre") + ", " + k.rubrique().nom(), k.fiches().size());
         List<Integer> cases = Coffres.cases(k.fiches().size());
         for (int i = 0; i < k.fiches().size(); i++) {
             Fiche f = k.fiches().get(i);
             ItemStack o = Coffres.objet(f.icone(), f.titre(), f.court());
             if (f.image().startsWith("n-")) o.setAmount(Integer.parseInt(f.image().substring(2)));
-            poser(c, cases.get(i), o, f.cle());
+            c.poser(cases.get(i), o, vers(f.cle()));
         }
-        poser(c, c.vue.getSize() - 5, Coffres.objet(Material.ARROW, w.mot("accueil"), ""), "");
+        c.bouton(c.taille() - 6, 3, "retour", Coffres.objet(Material.ARROW, w.mot("accueil"), ""), vers(""));
         return c;
     }
 
-    private static Coffres.Coffre fiche(Wiki w, Wiki.Categorie k, Fiche f) {
+    private Coffres.Coffre fiche(Wiki.Categorie k, Fiche f) {
         int n = f.barres().size() + f.objets().size();
-        Coffres.Coffre c = Coffres.creer(n == 0 ? 3 : 5, Component.text(w.mot("titre") + ", " + f.titre(), Textes.ENCRE));
+        Coffres.Coffre c = Coffres.fenetre(n == 0 ? 3 : 5, w.mot("titre") + ", " + f.titre(), avecPack, log);
         List<String> lignes = new ArrayList<>(List.of(f.texte()));
         lignes.addAll(f.faits());
         if (!f.detail().isEmpty()) lignes.add(f.detail() + " :");
-        poser(c, n == 0 ? 13 : 4, Coffres.objet(f.icone(), f.titre(), lignes), null);
+        c.poser(n == 0 ? 13 : 4, Coffres.objet(f.icone(), f.titre(), lignes), null);
         int ou = 18 + (9 - Math.min(9, n)) / 2;
         for (Fiche.Barre b : f.barres()) {
             ItemStack o = b.valeur() == 0 ? Coffres.objet(Material.GRAY_STAINED_GLASS_PANE, b.nom() + " : 0 %", "") : Coffres.nombre(Coffres.objet(f.icone(), b.nom() + " : " + b.valeur() + " %", ""), b.valeur());
-            poser(c, ou++, o, b.lien());
+            c.poser(ou++, o, b.lien() == null ? null : vers(b.lien()));
         }
-        for (Fiche.Objet o : f.objets()) poser(c, ou++, Coffres.nombre(Coffres.objet(o.matiere(), o.nom() + " : " + o.valeur().replace("× ", ""), ""), o.nombre()), o.lien().isEmpty() ? null : o.lien());
-        int pied = c.vue.getSize() - 5;
-        poser(c, pied, Coffres.objet(Material.BOOK, k.rubrique().toutes(), ""), k.cle());
+        for (Fiche.Objet o : f.objets()) {
+            c.poser(ou++, Coffres.nombre(Coffres.objet(o.matiere(), o.nom() + " : " + o.valeur().replace("× ", ""), ""), o.nombre()), o.lien().isEmpty() ? null : vers(o.lien()));
+        }
+        int pied = c.taille() - 5;
+        c.sombre(pied, Coffres.objet(Material.BOOK, k.rubrique().toutes(), ""), vers(k.cle()));
         if (k.fiches().size() > 1) {
             Fiche avant = Wiki.voisine(k, f, -1), apres = Wiki.voisine(k, f, 1);
-            poser(c, pied - 2, Coffres.objet(Material.ARROW, "← " + avant.titre(), ""), avant.cle());
-            poser(c, pied + 2, Coffres.objet(Material.ARROW, apres.titre() + " →", ""), apres.cle());
+            c.sombre(pied - 2, Coffres.objet(Material.ARROW, "← " + avant.titre(), ""), vers(avant.cle()));
+            c.sombre(pied + 2, Coffres.objet(Material.ARROW, apres.titre() + " →", ""), vers(apres.cle()));
         }
         return c;
     }

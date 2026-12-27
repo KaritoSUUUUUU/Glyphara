@@ -12,6 +12,7 @@ import fr.glyphara.paliers.Paliers.Classement;
 import fr.glyphara.paliers.Paliers.Rang;
 import fr.glyphara.paliers.Paliers.Vue;
 import fr.glyphara.paliers.ReglagesPaliers.Manque;
+import fr.glyphara.paliers.ReglagesPaliers.Palier;
 
 /** Ce que les pages affichent de personnel, calcule une fois a l'ouverture : %glyphara_cle% dans la page. Un texte, ou une classe de style. */
 public final class Valeurs {
@@ -27,16 +28,43 @@ public final class Valeurs {
             r.put("c_" + cle(m), v.manques().contains(m) ? "manque" : "ok");
             r.put("t_" + cle(m), etat(v, m, mots));
         }
-        long pleins = Math.min(PagesHtml.CRANS, (long) PagesHtml.CRANS * v.niveau() / Math.max(1, v.suivant().niveau()));
-        for (int i = 1; i <= PagesHtml.CRANS; i++) r.put("cran" + i, i <= pleins ? "plein" : "creux");
+        for (Manque m : v.suivant().conditions()) {
+            int pleins = pleins(v, m);
+            for (int i = 1; i <= crans(v.suivant(), m); i++) r.put(cran(m, i), i <= pleins ? "plein" : "creux");
+        }
         return r;
+    }
+
+    /** Une barre par condition. Celle du generateur a un cran par niveau demande : 1 sur 2 se lit d'un coup d'oeil. */
+    static int crans(Palier vise, Manque m) {
+        return m == Manque.GENERATEUR ? vise.generateur() : PagesHtml.CRANS;
+    }
+
+    static String cran(Manque m, int i) {
+        return "b_" + cle(m) + i;
+    }
+
+    /** Arrondi vers le bas : une barre pleine veut dire que cette condition est remplie. */
+    static int pleins(Vue v, Manque m) {
+        Palier vise = v.suivant();
+        long ici = switch (m) {
+            case GENERATEUR -> v.generateur();
+            case NIVEAU -> v.niveau();
+            case ARGENT -> v.argent();
+        }, but = switch (m) {
+            case GENERATEUR -> vise.generateur();
+            case NIVEAU -> vise.niveau();
+            case ARGENT -> vise.prix();
+        };
+        int crans = crans(vise, m);
+        return but <= 0 ? crans : (int) (Math.clamp(ici, 0, but) * crans / but);
     }
 
     static String ile(Vue v, Map<String, String> mots) {
         return Textes.remplir(mots.get("ile"), "niveau", Textes.nombre(v.niveau()), "cote", v.palier().cote(), "membres", v.membres(), "places", v.palier().membres());
     }
 
-    private static String cle(Manque m) {
+    static String cle(Manque m) {
         return switch (m) {
             case GENERATEUR -> "generateur";
             case NIVEAU -> "niveau";

@@ -21,6 +21,11 @@ public record ReglagesPaliers(List<Palier> paliers, int minutes) {
         public int cote() {
             return 2 * rayon + 1;
         }
+
+        /** Ce que les menus montrent, chacune avec sa barre : le prix, ou le generateur deja paye, puis le niveau d'ile. */
+        public List<Manque> conditions() {
+            return List.of(prix > 0 ? Manque.ARGENT : Manque.GENERATEUR, Manque.NIVEAU);
+        }
     }
 
     /** Ce qui manque pour passer un palier. */
