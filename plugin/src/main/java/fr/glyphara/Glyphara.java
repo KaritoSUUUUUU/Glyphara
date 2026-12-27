@@ -39,6 +39,7 @@ import fr.glyphara.menus.Coffres;
 import fr.glyphara.menus.CoffresWiki;
 import fr.glyphara.menus.CreationIle;
 import fr.glyphara.menus.Menu;
+import fr.glyphara.menus.PackNexo;
 import fr.glyphara.menus.MenuGenerateur;
 import fr.glyphara.menus.MenuPalier;
 import fr.glyphara.menus.Pages;
@@ -67,6 +68,7 @@ public final class Glyphara extends JavaPlugin implements Listener, PagesMcgui.E
     private Joueurs joueurs;
     private Compteurs compteurs;
     private IlesSuperior iles;
+    private PackNexo packNexo;
     private Coffres coffres;
     private Pages pages = Pages.AUCUNE;
     private Wiki wiki;
@@ -101,9 +103,10 @@ public final class Glyphara extends JavaPlugin implements Listener, PagesMcgui.E
         suivreBlocs();
         paliers = new Paliers(() -> reglages.paliers(), () -> reglages.valeurs(), iles, donnees, ZoneId.systemDefault(), getLogger());
         compteurs = new Compteurs(new NamespacedKey(this, "poses"), () -> reglages.compteurs(), joueurs, iles);
-        coffres = new Coffres(this::faire);
+        packNexo = new PackNexo();
+        coffres = new Coffres(this, packNexo, this::faire);
         ecran = new Ecran(() -> reglages.ecran(), paliers::progres);
-        for (Listener l : List.of(this, joueurs, iles, compteurs, coffres, ecran)) getServer().getPluginManager().registerEvents(l, this);
+        for (Listener l : List.of(this, joueurs, iles, compteurs, packNexo, coffres, ecran)) getServer().getPluginManager().registerEvents(l, this);
         if (getServer().getPluginManager().isPluginEnabled("MCGUI")) {
             PagesMcgui p = new PagesMcgui(this, this);
             getServer().getPluginManager().registerEvents(p, this);
@@ -231,7 +234,10 @@ public final class Glyphara extends JavaPlugin implements Listener, PagesMcgui.E
      */
     private boolean enPage(Player p, Joueur j, String page, Map<String, String> valeurs) {
         Repli r = j.enCoffre() ? Repli.CHOIX : pages.repli(p);
-        if (r == null) r = pages.ouvrir(p, page, valeurs);
+        if (r == null) {
+            Coffres.fermer(p);
+            r = pages.ouvrir(p, page, valeurs);
+        }
         if (r == null) return true;
         // une fois par raison et par connexion : repete a chaque menu, le message lasserait
         if (j.dire(r.message)) reglages.textes().envoyer(p, r.message);
@@ -259,7 +265,7 @@ public final class Glyphara extends JavaPlugin implements Listener, PagesMcgui.E
             reglages.textes().envoyer(p, "generateur-absent");
         } else {
             int palier = paliers.palier(iles.etat(p).id());
-            enCoffre(p, () -> MenuGenerateur.ouvrir(p, g, niveau, iles.argent(p), palier, wiki.nomsDesMinerais(), reglages.generateur(), pages.peut(p), getLogger()));
+            enCoffre(p, () -> MenuGenerateur.ouvrir(p, g, niveau, iles.argent(p), palier, wiki.nomsDesMinerais(), reglages.generateur(), packNexo.charge(p), getLogger()));
         }
     }
 
@@ -307,7 +313,7 @@ public final class Glyphara extends JavaPlugin implements Listener, PagesMcgui.E
         if (j == null) return;
         if (v == null) choisirIle(p);
         else if (!enPage(p, j, PagesHtml.PALIER + v.palier().numero(), Valeurs.palier(v, reglages.palier()))) {
-            enCoffre(p, () -> MenuPalier.ouvrir(p, v, reglages.paliers(), reglages.palier(), pages.peut(p), getLogger()));
+            enCoffre(p, () -> MenuPalier.ouvrir(p, v, reglages.paliers(), reglages.palier(), packNexo.charge(p), getLogger()));
         }
     }
 
@@ -344,7 +350,7 @@ public final class Glyphara extends JavaPlugin implements Listener, PagesMcgui.E
         paliers.aJour(System.currentTimeMillis());
         Paliers.Vue v = paliers.vue(p);
         Map<String, String> m = Valeurs.classement(paliers.classement(), v == null ? null : v.ile(), v == null ? 0 : v.niveau(), reglages.classement());
-        if (!enPage(p, j, PagesHtml.CLASSEMENT, m)) enCoffre(p, () -> MenuPalier.classement(p, paliers.classement(), m.get("mon_ile"), reglages.classement()));
+        if (!enPage(p, j, PagesHtml.CLASSEMENT, m)) enCoffre(p, () -> MenuPalier.classement(p, paliers.classement(), m.get("mon_ile"), reglages.classement(), packNexo.charge(p), getLogger()));
     }
 
     /** SuperiorSkyblock2 allait ouvrir un de ses menus. */
@@ -370,7 +376,7 @@ public final class Glyphara extends JavaPlugin implements Listener, PagesMcgui.E
         Wiki.Endroit ou = wiki.aller(cle);
         if (j == null || ou == null) return;
         if (!enCoffre && enPage(p, j, PagesWiki.nom(cle), Map.of())) return;
-        enCoffre(p, () -> CoffresWiki.ouvrir(p, wiki, ou));
+        enCoffre(p, () -> CoffresWiki.ouvrir(p, wiki, ou, packNexo.charge(p), getLogger()));
     }
 
     private void chercherWiki(Player p, String texte) {
@@ -412,7 +418,7 @@ public final class Glyphara extends JavaPlugin implements Listener, PagesMcgui.E
         } else if (iles.aUneIle(p)) {
             reglages.textes().envoyer(p, "ile-deja");
         } else {
-            enCoffre(p, () -> CreationIle.ouvrir(p, reglages.iles(), pages.peut(p), getLogger()));
+            enCoffre(p, () -> CreationIle.ouvrir(p, reglages.iles(), packNexo.charge(p), getLogger()));
         }
     }
 
@@ -491,12 +497,15 @@ public final class Glyphara extends JavaPlugin implements Listener, PagesMcgui.E
         if (p.getOpenInventory().getTopInventory().getHolder(false) != null) p.closeInventory();
     }
 
+    /** Le message ne sort que si l'affichage change : redemander les pages les ouvre, sans rien redire. */
     private void affichage(Player p, Joueur j, boolean enCoffre) {
+        boolean change = j.enCoffre() != enCoffre;
         j.enCoffre(enCoffre);
         j.pageVue(!enCoffre);
         Repli r = enCoffre ? Repli.CHOIX : pages.repli(p);
         if (r != null) j.dire(r.message);       // dit ici, pas une seconde fois a l'ouverture
-        reglages.textes().envoyer(p, enCoffre ? "affichage-coffre" : r == null ? "affichage-page" : r.message);
+        if (!enCoffre && r != null) reglages.textes().envoyer(p, r.message);
+        else if (change) reglages.textes().envoyer(p, enCoffre ? "affichage-coffre" : "affichage-page");
         ouvrir(p, reglages.accueil());
     }
 

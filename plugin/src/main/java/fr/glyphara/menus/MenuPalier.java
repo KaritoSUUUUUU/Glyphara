@@ -36,7 +36,7 @@ public final class MenuPalier {
         boolean fond = avecPack && FondNexo.charge(nom, log);
         int ici = v.palier().numero();
         Component titre = Component.text(Textes.remplir(mots.get("titre"), "palier", ici, "nom", v.palier().nom()), Textes.ENCRE);
-        Coffres.Coffre c = Coffres.creer(4, fond ? Component.text(FondNexo.balises(nom)).append(titre) : titre);
+        Coffres.Coffre c = Coffres.dessine(4, titre, fond ? nom : null);
         for (Palier x : r.paliers()) {
             if (x.numero() == 1) continue;      // donne d'office : neuf cases pour les neuf autres
             String etat = x.numero() < ici ? "passe" : x.numero() == ici ? "actuel" : "futur";
@@ -48,8 +48,7 @@ public final class MenuPalier {
             passer = Coffres.objet(Material.GRAY_DYE, mots.get("dernier-titre"), "");
         } else {
             int i = 0;
-            for (Manque m : Manque.values()) {
-                if (m == (v.suivant().prix() > 0 ? Manque.GENERATEUR : Manque.ARGENT)) continue;       // comme sur la page : le prix, ou le generateur deja paye
+            for (Manque m : v.suivant().conditions()) {
                 boolean ok = !v.manques().contains(m);
                 ItemStack o = Coffres.nombre(Coffres.objet(icone(m), Valeurs.condition(v, m, mots), ok ? mots.get("ok") : "`" + Valeurs.etat(v, m, mots) + "`"), nombre(v, m));
                 if (ok) o.editMeta(x -> x.setEnchantmentGlintOverride(true));
@@ -61,8 +60,8 @@ public final class MenuPalier {
         }
         c.poser(RACCOURCIS, Coffres.dessin(Coffres.objet(Material.GOLD_BLOCK, mots.get("valeurs"), ""), "valeur", fond), "wiki:valeurs");
         c.poser(RACCOURCIS + 1, Coffres.dessin(Coffres.objet(Material.SPYGLASS, mots.get("classement"), ""), "classement", fond), "classement");
-        c.pied(PIED, Coffres.objet(Material.ARROW, mots.get("retour"), ""), passer, v.suivant() == null ? null : "passer:" + ici, fond);
-        p.openInventory(c.vue);
+        c.pied(PIED, Coffres.objet(Material.ARROW, mots.get("retour"), ""), passer, v.suivant() == null ? null : "passer:" + ici);
+        c.ouvrir(p);
     }
 
     /** Sous « Passer » : ce qui manque, ou ce qu'on gagne. */
@@ -93,22 +92,27 @@ public final class MenuPalier {
     }
 
     /** Les niveaux a gauche, la semaine a droite. @param monIle la ligne qui resume l'ile du joueur */
-    public static void classement(Player p, Classement k, String monIle, Map<String, String> mots) {
-        Coffres.Coffre c = Coffres.creer(6, Component.text(mots.get("titre"), Textes.ENCRE));
+    public static void classement(Player p, Classement k, String monIle, Map<String, String> mots, boolean avecPack, Logger log) {
+        Coffres.Coffre c = Coffres.fenetre(6, mots.get("titre"), avecPack, log);
         colonne(c, 0, Material.BEACON, mots.get("niveau"), mots.get("valeur-niveau"), k.niveaux(), mots);
         colonne(c, 5, Material.CLOCK, mots.get("semaine"), mots.get("valeur-semaine"), k.semaine(), mots);
-        c.poser(47, Coffres.objet(Material.ARROW, mots.get("retour"), ""), "menus");
-        c.poser(51, Coffres.objet(Material.GRASS_BLOCK, mots.get("mon-palier"), monIle), "palier");
-        p.openInventory(c.vue);
+        c.bouton(45, 3, "retour", Coffres.objet(Material.ARROW, mots.get("retour"), ""), "menus");
+        c.bouton(48, 6, "palier", Coffres.objet(Material.GRASS_BLOCK, mots.get("mon-palier"), monIle), "palier");
+        c.ouvrir(p);
     }
 
     private static void colonne(Coffres.Coffre c, int gauche, Material icone, String titre, String valeur, List<Rang> l, Map<String, String> mots) {
-        c.poser(gauche, Coffres.objet(icone, titre, l.isEmpty() ? mots.get("vide") : ""), null);
-        for (int i = 0; i < Math.min(PagesHtml.RANGS, l.size()); i++) {
+        c.sombre(gauche, Coffres.objet(icone, titre, l.isEmpty() ? mots.get("vide") : ""), null);
+        for (int i = 0; i < PagesHtml.RANGS; i++) {
+            int ou = 9 * (1 + i / 4) + gauche + i % 4;
+            if (i >= l.size()) {
+                c.vide(ou);
+                continue;
+            }
             Rang r = l.get(i);
             ItemStack o = Coffres.objet(Valeurs.medaille(i + 1), (i + 1) + ". " + r.chef(),
                     List.of("`" + Textes.remplir(valeur, "valeur", Textes.nombre(r.valeur())) + "`", Textes.remplir(mots.get("palier"), "palier", r.palier())));
-            c.poser(9 * (1 + i / 4) + gauche + i % 4, Coffres.nombre(o, i + 1), null);
+            c.poser(ou, Coffres.nombre(o, i + 1), null);
         }
     }
 }
