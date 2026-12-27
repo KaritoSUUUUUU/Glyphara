@@ -19,30 +19,33 @@ Le socle, les îles, les menus, le générateur et la première version du wiki 
 
 ## Les lots à venir
 
-Le serveur ouvre au public après le lot 14 ; les donjons et les boss arrivent ensuite en mises à jour. Un point sécurité et bugs a lieu tous les 5 lots, avec une checklist de tests à faire en jeu.
+Le serveur ouvre au public après le lot 20, avec les chapitres 1 à 15 ; Cendrefort, le Seuil, les donjons et les boss arrivent ensuite en mises à jour. Un point sécurité et bugs a lieu tous les 5 lots, avec une checklist de tests à faire en jeu.
 
 | Lots | Contenu prévu | État |
 | --- | --- | --- |
-| 3 | Paliers d’île, valeur des blocs, classements | Aperçus faits, à coder |
-| 4 | Boutique et argent | À faire |
-| 5 | Quêtes quotidiennes et série de connexion | À faire |
+| 3 | Paliers d’île, valeur des blocs, classements | En cours : moteur gardé, menus en calcaire |
+| 4 | Boutique et argent | Commencé |
+| 5 | Moteur d’histoire, PNJ, dialogues, `/hub`, Brumebourg provisoire, début du chapitre 1 | À faire |
 | Après le 5 | Point sécurité et bugs n° 1 (exploits, duplication, argent, permissions) | À faire |
-| 6 | Wiki complet (liens, recherche, nouveautés), 20 premiers advancements | À faire |
+| 6 | Chapitre 1 complet, `/groupe`, combats | À faire |
+| 7 | Quêtes du jour et de la semaine, série de connexion | À faire |
+| 8 | Chapitres 2 à 5 (fin de l’Acte I) | À faire |
+| 9 | DiscordSRV : chat, console, liaison, rôles, statut, classements, annonces | À faire |
+| 10 | Wiki complet, 20 premiers advancements, sauvegarde hors disque | À faire |
+| Après le 10 | Point sécurité et bugs n° 2 | À faire |
 | — | Bêta fermée (condition : sauvegarde hors disque faite et restaurée une fois) | À faire |
-| 7 à 14 | Métiers (dont Mineur et Pêcheur), collections, forge (lot 9), runes gravées et outils évolutifs (lot 11), hôtel des ventes, marchand ambulant, événements, titres | À faire |
-| — | Ouverture au public | Après le lot 14 |
-| 15 à 18 | Grimoire runique, golems anciens (boss, lot 16), sets élémentaires et reliques, donjons runiques (lot 18) | Mises à jour |
-| À placer | Système d’histoire : chapitres, groupes de 1 à 4 (/groupe), dialogues avec joueur muet, journal de quête en page MC GUI, paliers d’île liés aux chapitres | Écrit, à intégrer au plan |
-| À placer | Hubs : Brumebourg (Azure Crown), Aurelia (Large Medieval Hub), Cendrefort (Aurelia détruite), le Seuil ; /hub vers le hub le plus avancé | 2 hubs choisis, à acheter |
-| À placer | DiscordSRV (chat du jeu, console, liaison des comptes), rôles de progression, statut et classements en direct, annonces depuis Publier | À faire |
+| 11 à 18 | Migration 26.x (11), interface (12), Aurelia et spawners (13), métiers et collections (14), golems-minions (15), forge et runes (16), hôtel des ventes (17), événements et social (18). Chapitres 6 à 15 répartis dans les lots 13 à 18 | À faire |
+| 19 | Vrais hubs : Brumebourg et Aurelia | Cartes à acheter |
+| 20 | Ouverture au public, avec 15 chapitres | À faire |
+| 21 à 27 | Cendrefort (21), grimoire (22), golems anciens (23), donjons (24), le Seuil et les sets (25), le château et le choix final (26), Nouveau cycle (27) | Mises à jour |
 | Idées | Site vitrine Glyphara, wiki web, carte BlueMap publique des hubs, cinématiques de chapitre, musique par hub, récompenses de vote, boutique cosmétique, Uptime Kuma, Geyser (Bedrock) | À trier |
 
-La référence détaillée reste `PLAN-SKYBLOCK.md` dans le dépôt : l’ordre exact peut bouger.
+La référence détaillée reste `PLAN-SKYBLOCK.md` dans le dépôt (version 5, validée le 2026-12-26) : l’ordre exact peut bouger.
 
 ## Points ouverts
 
 - [x] Sortie des pages MC GUI : bouton Fermer, touche pour quitter, rappel « Shift pour quitter » (Échap ne ferme pas) — plugin 1.1.1, confirmé en jeu
-- [ ] Plugin 1.1.2, à confirmer en jeu : E ferme la page (un second E ouvre l’inventaire), « Retour » remonte d’un niveau, tableau à droite et barre du haut
+- [x] Plugin 1.1.2, confirmé en jeu : E ferme la page (un second E ouvre l’inventaire), « Retour » remonte d’un niveau, tableau à droite et barre du haut
 - [ ] Changer l’adresse du site dans la barre du haut quand Glyphara aura le sien : `site`, dans `plugin/src/main/resources/config.yml`
 - [x] Remettre un vrai texte à la place de « Zeub » dans la description du wiki
 - [ ] Sauvegarde hors du disque (TrueNAS), testée par une restauration — obligatoire avant la bêta
@@ -51,7 +54,7 @@ La référence détaillée reste `PLAN-SKYBLOCK.md` dans le dépôt : l’ordre 
 - [ ] Copier les archives Aincrad hors de la VM (`/var/lib/pelican/archives/`, `/home/karito/archives/`)
 - [ ] Paper 1.21.11 n’est plus maintenu : vérifier quelles versions accepte ModelEngine R4.2.0 avant de migrer
 - [x] Écrire l’histoire et l’univers (bible de l’univers : 35 chapitres, 4 hubs, 20 PNJ)
-- [ ] Acheter les hubs choisis (Azure Crown pour Brumebourg, Large Medieval Hub pour Aurelia) et trouver le Seuil
+- [ ] Choisir le village de Brumebourg avant le lot 19 (piste : [Farmer’s Heaven](https://builtbybit.com/resources/spawn-farmers-heaven-150x150.106958/), 150 × 150 ; pas Azure Crown, c’est un château), acheter Large Medieval Hub pour Aurelia, trouver le Seuil
 - [x] Monter le Discord avec le script `creer_discord_glyphara.py` (rôles, salons, AutoMod)
 - [ ] Discord à finir à la main : mode Communauté, onboarding, forum d’idées, Ticket Tool
 - [ ] Discord avec Claude Code : DiscordSRV (chat du jeu, console, liaison des comptes avec récompense, rôles de progression automatiques), statut et classements en direct, annonces de mises à jour depuis le workflow Publier
