@@ -20,6 +20,8 @@ sans-ile: "<calcaire>Pas encore d'île"
 astuces:
   - "<jade>/menus</jade> <calcaire>tous les menus"
   - "<jade>/is</jade> <calcaire>ton île"
+  - "<jade>/palier</jade> <calcaire>agrandir l'île"
+  - "<jade>/classement</jade> <calcaire>les îles"
   - "<jade>/wiki</jade> <calcaire>tout savoir"
   - "<jade>/tutoriel</jade> <calcaire>premiers pas"
   - "<jade>/regles</jade> <calcaire>les règles"

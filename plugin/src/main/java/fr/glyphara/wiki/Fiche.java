@@ -18,11 +18,11 @@ public record Fiche(String cle, String titre, String court, Material icone, Stri
     /** Une colonne de graphique, en pour cent. lien : cle d'une fiche, ou vide. */
     public record Barre(String nom, int valeur, String lien) { }
 
-    public record Objet(Material matiere, String nom, int nombre, boolean pourcent, String lien) {
-        public String valeur() {
-            return pourcent ? nombre + " %" : "× " + nombre;
-        }
-    }
+    /**
+     * @param nombre quantite affichee sur l'objet, en coffre
+     * @param valeur ce qui s'ecrit a cote du nom : « 12 % », « × 8 », « 40 points »
+     */
+    public record Objet(Material matiere, String nom, int nombre, String valeur, String lien) { }
 
     public Fiche {
         barres = List.copyOf(barres);

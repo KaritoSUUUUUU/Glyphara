@@ -51,7 +51,7 @@ public final class CoffresWiki {
         for (int i = 0; i < k.fiches().size(); i++) {
             Fiche f = k.fiches().get(i);
             ItemStack o = Coffres.objet(f.icone(), f.titre(), f.court());
-            if (f.cle().equals("niveau-" + (i + 1))) o.setAmount(i + 1);
+            if (f.image().startsWith("n-")) o.setAmount(Integer.parseInt(f.image().substring(2)));
             poser(c, cases.get(i), o, f.cle());
         }
         poser(c, c.vue.getSize() - 5, Coffres.objet(Material.ARROW, w.mot("accueil"), ""), "");

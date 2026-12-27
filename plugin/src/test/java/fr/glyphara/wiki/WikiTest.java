@@ -62,8 +62,22 @@ public class WikiTest {
     void leWikiEstComplet() throws Exception {
         Wiki w = wiki();
         assertEquals(List.of(), w.problemes());
-        assertEquals(List.of("iles", "generateur", "minerais", "premiers-pas", "commandes"), w.categories().stream().map(Wiki.Categorie::cle).toList());
-        assertEquals(List.of(3, 8, 9, 8, 10), w.categories().stream().map(c -> c.fiches().size()).toList());
+        assertEquals(List.of("iles", "paliers", "generateur", "minerais", "valeurs", "premiers-pas", "commandes"), w.categories().stream().map(Wiki.Categorie::cle).toList());
+        assertEquals(List.of(3, 10, 8, 9, 5, 8, 12), w.categories().stream().map(c -> c.fiches().size()).toList());
+    }
+
+    @Test
+    void lesPaliersEtLesValeursDisentCeQueDisentLesReglages() throws Exception {
+        Wiki w = wiki();
+        Fiche autel = w.aller("autel").fiche(), arche = w.aller("arche").fiche(), metaux = w.aller("valeur-metaux").fiche();
+        assertEquals(List.of("Autel", "Île niv. 45, gén. 5"), List.of(autel.titre(), autel.court()));
+        assertEquals(List.of("Ton île fait 101 × 101 blocs.", "Ton équipe compte jusqu'à 6 membres.", "Tu peux acheter le générateur niveau 6."), autel.faits());
+        assertEquals("Il demande une île niveau 320, un générateur niveau 8 et $150 000.", arche.texte());
+        assertEquals(2, arche.faits().size());
+        assertEquals("4 000 points", metaux.objets().getLast().valeur());
+        assertEquals("1 point", w.aller("valeur-pierre").fiche().objets().getFirst().valeur());
+        assertEquals("100 points font un niveau d'île", metaux.detail());
+        assertEquals(List.of("autel"), w.chercher("autel").stream().map(Fiche::cle).toList());
     }
 
     @Test
@@ -76,7 +90,7 @@ public class WikiTest {
     @Test
     void sansGenerateurLeResteDuWikiMarche() throws Exception {
         Wiki w = Wiki.faire(Reglages.lire(ReglagesTest::jar), new Generateur(List.of()), m -> "bois");
-        assertEquals(List.of("iles", "premiers-pas", "commandes"), w.categories().stream().map(Wiki.Categorie::cle).toList());
+        assertEquals(List.of("iles", "paliers", "valeurs", "premiers-pas", "commandes"), w.categories().stream().map(Wiki.Categorie::cle).toList());
     }
 
     @Test

@@ -12,10 +12,11 @@ import fr.glyphara.noyau.Lecteur;
 /** textes/wiki.yml : ce que les autres fichiers ne disent pas. */
 public record ReglagesWiki(Map<String, String> mots, Map<String, Rubrique> rubriques, Map<String, String> phrases, Map<String, String> outils,
                            Map<Material, Minerai> minerais, Map<Material, String> objets, List<Commande> commandes) {
-    public static final List<String> RUBRIQUES = List.of("iles", "generateur", "minerais", "premiers-pas", "commandes");
+    public static final List<String> RUBRIQUES = List.of("iles", "paliers", "generateur", "minerais", "valeurs", "premiers-pas", "commandes");
     private static final List<String> MOTS = List.of("titre", "sous-titre", "nombre", "chercher", "chercher-texte", "accueil", "fermer"),
             PHRASES = List.of("ile", "ile-coffre", "niveau", "niveau-depart", "niveau-premier", "niveau-nouveau", "niveau-rien", "niveau-taux", "niveau-prix",
-                    "minerai-taux", "minerai-niveau", "minerai-outil", "etape"), OUTILS = List.of("bois", "pierre", "fer", "diamant");
+                    "minerai-taux", "minerai-niveau", "minerai-outil", "etape", "palier-depart", "palier-court", "palier-court-prix", "palier-premier", "palier-texte", "palier-prix",
+                    "palier-taille", "palier-membres", "palier-generateur", "valeur-court", "valeur-niveau", "valeur-points", "valeur-point", "valeur-seuils"), OUTILS = List.of("bois", "pierre", "fer", "diamant");
 
     public record Rubrique(String nom, String texte, String intro, String toutes, String glyphe, Material icone) { }
 
@@ -41,7 +42,7 @@ public record ReglagesWiki(Map<String, String> mots, Map<String, Rubrique> rubri
         for (Lecteur x : l.elements("commandes")) {
             commandes.add(new Commande(x.texte("commande"), x.texte("court"), x.texte("texte"), x.glyphe("glyphe"), x.matiere("icone")));
         }
-        if (commandes.size() > 10) l.erreur("commandes", commandes.size() + " commandes, 10 au plus sur une page");
+        if (commandes.size() > Wiki.MAX) l.erreur("commandes", commandes.size() + " commandes, " + Wiki.MAX + " au plus sur une page");
         Map<String, String> mots = new LinkedHashMap<>();
         for (String m : MOTS) mots.put(m, l.texte(m));
         return new ReglagesWiki(mots, rubriques, l.textes("phrases", PHRASES), l.textes("outils", OUTILS), minerais, objets, commandes);

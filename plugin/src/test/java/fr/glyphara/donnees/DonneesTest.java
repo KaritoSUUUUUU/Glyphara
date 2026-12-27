@@ -59,6 +59,30 @@ class DonneesTest {
     }
 
     @Test
+    void uneIleEstRetrouveeApresRedemarrage() throws Exception {
+        UUID a = UUID.randomUUID(), b = UUID.randomUUID();
+        FicheIle f = new FicheIle(a, 3, 20_000, 12, 15, -77);
+        try (Donnees d = ouvrir()) {
+            assertTrue(d.iles().join().isEmpty());
+            d.ecrireIles(List.of(f, new FicheIle(b, 1, 20_000, 0, 0, 0))).join();
+            d.ecrireIles(List.of(f.palier(4)));
+            d.oublierIle(b);
+        }
+        try (Donnees d = ouvrir()) {
+            assertEquals(java.util.Map.of(a, f.palier(4)), d.iles().join());
+        }
+    }
+
+    /** Le plugin 1.1 relit une base ecrite par celui-ci : sans cela, le retour arriere automatique serait impossible. */
+    @Test
+    void lAncienPluginPeutEncoreLireLaBase() throws Exception {
+        ouvrir().close();
+        try (var c = java.sql.DriverManager.getConnection("jdbc:sqlite:" + dossier.resolve("g.db")); var r = c.createStatement().executeQuery("PRAGMA user_version")) {
+            assertEquals(1, r.getInt(1));
+        }
+    }
+
+    @Test
     void laRetentionNeCompteQueCeuxQuiOntEuLeTempsDeRevenir() throws Exception {
         try (Donnees d = ouvrir()) {
             UUID fidele = UUID.randomUUID(), perdu = UUID.randomUUID();

@@ -8,6 +8,7 @@ import java.util.function.BiConsumer;
 
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -30,6 +31,23 @@ public final class Coffres implements Listener {
         @Override
         public Inventory getInventory() {
             return vue;
+        }
+
+        /** @param action null pour un objet qui ne fait rien */
+        void poser(int ou, ItemStack objet, String action) {
+            vue.setItem(ou, objet);
+            if (action != null) actions.put(ou, action);
+        }
+
+        /** Derniere ligne d'un menu : retour a gauche, achat a droite. Avec un fond, les deux boutons y sont dessines et toutes leurs cases repondent. */
+        void pied(int debut, ItemStack retour, ItemStack achat, String action, boolean fond) {
+            if (!fond) {
+                poser(debut + 1, retour, "menus");
+                poser(debut + 5, achat, action);
+                return;
+            }
+            for (ItemStack o : List.of(retour, achat)) o.editMeta(m -> m.setItemModel(NamespacedKey.minecraft("air")));
+            for (int i = 0; i < 9; i++) poser(debut + i, i < 3 ? retour : achat, i < 3 ? "menus" : action);
         }
     }
 
@@ -96,6 +114,19 @@ public final class Coffres implements Listener {
             m.addItemFlags(ItemFlag.values());
         });
         return i;
+    }
+
+    /** Une case de niveau ou de palier. @param etat passe, actuel ou futur */
+    static ItemStack niveau(int n, String etat, String titre, String texte, boolean avecImages) {
+        ItemStack o = objet(etat.equals("passe") ? Material.GREEN_STAINED_GLASS_PANE : etat.equals("actuel") ? Material.LIME_STAINED_GLASS_PANE : Material.GRAY_STAINED_GLASS_PANE, titre, texte);
+        if (!avecImages) o.setAmount(n);
+        return dessin(o, "niveau_" + n + "_" + etat, avecImages);
+    }
+
+    /** Remplace l'image de l'objet par une des notres, quand le joueur a le pack. @param nom voir charte.py > menus_nexo */
+    static ItemStack dessin(ItemStack o, String nom, boolean avecImages) {
+        if (avecImages) o.editMeta(m -> m.setItemModel(new NamespacedKey("glyphara", "menu/" + nom)));
+        return o;
     }
 
     /** Quantite affichee sur l'objet, jusqu'a 99. Le jeu n'ecrit rien pour 1. */

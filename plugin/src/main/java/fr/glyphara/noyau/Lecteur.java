@@ -92,6 +92,16 @@ public final class Lecteur {
         return s.getStringList(cle);
     }
 
+    /** Noms des cles d'une section, dans l'ordre du fichier. */
+    public List<String> cles(String cle) {
+        ConfigurationSection c = s.getConfigurationSection(cle);
+        if (c == null) {
+            erreur(cle, "section manquante");
+            return List.of();
+        }
+        return List.copyOf(c.getKeys(false));
+    }
+
     public List<Integer> entiers(String cle, int combien) {
         List<Integer> l = s.getIntegerList(cle);
         if (l.size() == combien) return l;

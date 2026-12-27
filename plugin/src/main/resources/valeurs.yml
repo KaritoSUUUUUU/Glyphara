@@ -1,0 +1,83 @@
+# Ce que rapporte chaque bloc pose sur une ile. Niveau d'ile = points / points-par-niveau.
+# Les blocs de l'ile de depart ne comptent pas : tout le monde commence a 0.
+# Le plugin donne lui-meme cette liste a SuperiorSkyblock2 : son worth.yml ne sert plus. Si la liste change, chaque ile est recomptee une fois.
+points-par-niveau: 100
+# Un meme bloc compte plein jusqu'au premier seuil, a moitie jusqu'au second, puis plus du tout.
+seuils: [1000, 5000]
+
+# Repere : 1 point vaut environ $0,50 de vente, quel que soit le bloc. Personne ne gagne a empiler un seul minerai.
+# Un minerai de cuivre, de redstone ou de lapis donne plusieurs objets d'un coup : leurs blocs valent donc moins que celui de charbon.
+# Minerais bruts, dalles et blocs absents de cette liste : 0. Neuf blocs au plus par famille.
+familles:
+  pierre:
+    nom: "Pierre"
+    texte: "Celle de ton générateur, mieux taillée."
+    icone: STONE_BRICKS
+    blocs: {COBBLESTONE: 1, STONE: 1, ANDESITE: 1, STONE_BRICKS: 2, SMOOTH_STONE: 2, POLISHED_ANDESITE: 2, DEEPSLATE_BRICKS: 2, MOSSY_STONE_BRICKS: 3, BRICKS: 3}
+  bois:
+    nom: "Bois"
+    texte: "Toutes les essences se valent, quelle que soit ton île."
+    icone: OAK_LOG
+    blocs: {OAK_PLANKS: 1, OAK_LOG: 4, BOOKSHELF: 15}
+  decoration:
+    nom: "Décoration"
+    texte: "Toutes les couleurs se valent."
+    icone: GLOWSTONE
+    blocs: {GLASS: 2, TERRACOTTA: 3, WHITE_WOOL: 4, WHITE_CONCRETE: 4, GLOWSTONE: 12, QUARTZ_BLOCK: 12}
+  metaux:
+    nom: "Métaux et gemmes"
+    texte: "En blocs, posés sur ton île."
+    icone: IRON_BLOCK
+    blocs: {COAL_BLOCK: 40, COPPER_BLOCK: 12, REDSTONE_BLOCK: 14, LAPIS_BLOCK: 10, IRON_BLOCK: 100, GOLD_BLOCK: 150, DIAMOND_BLOCK: 450, EMERALD_BLOCK: 700, NETHERITE_BLOCK: 4000}
+  machines:
+    nom: "Machines"
+    texte: "Utiles, et elles font monter ton île."
+    icone: ANVIL
+    blocs: {HOPPER: 60, ENCHANTING_TABLE: 130, ANVIL: 340, BEACON: 2500}
+
+noms:
+  COBBLESTONE: "Pierre taillée"
+  STONE: "Pierre"
+  ANDESITE: "Andésite"
+  STONE_BRICKS: "Pierre en briques"
+  SMOOTH_STONE: "Pierre lisse"
+  POLISHED_ANDESITE: "Andésite polie"
+  DEEPSLATE_BRICKS: "Ardoise en briques"
+  MOSSY_STONE_BRICKS: "Briques moussues"
+  BRICKS: "Briques"
+  OAK_PLANKS: "Planches"
+  OAK_LOG: "Bûche"
+  BOOKSHELF: "Bibliothèque"
+  GLASS: "Verre"
+  TERRACOTTA: "Terre cuite"
+  WHITE_WOOL: "Laine"
+  WHITE_CONCRETE: "Béton"
+  GLOWSTONE: "Pierre lumineuse"
+  QUARTZ_BLOCK: "Quartz"
+  COAL_BLOCK: "Charbon"
+  COPPER_BLOCK: "Cuivre"
+  REDSTONE_BLOCK: "Redstone"
+  LAPIS_BLOCK: "Lapis"
+  IRON_BLOCK: "Fer"
+  GOLD_BLOCK: "Or"
+  DIAMOND_BLOCK: "Diamant"
+  EMERALD_BLOCK: "Émeraude"
+  NETHERITE_BLOCK: "Netherite"
+  HOPPER: "Entonnoir"
+  ENCHANTING_TABLE: "Table d'enchantement"
+  ANVIL: "Enclume"
+  BEACON: "Balise"
+
+# Blocs comptes ensemble, sous le meme nom et les memes seuils : sans cela, 16 couleurs de laine donneraient 16 fois le plafond,
+# et une ile de depart sans chene serait desavantagee.
+pareils:
+  OAK_PLANKS: [SPRUCE_PLANKS, BIRCH_PLANKS, JUNGLE_PLANKS, ACACIA_PLANKS, DARK_OAK_PLANKS, MANGROVE_PLANKS, CHERRY_PLANKS, PALE_OAK_PLANKS, CRIMSON_PLANKS, WARPED_PLANKS]
+  OAK_LOG: [SPRUCE_LOG, BIRCH_LOG, JUNGLE_LOG, ACACIA_LOG, DARK_OAK_LOG, MANGROVE_LOG, CHERRY_LOG, PALE_OAK_LOG, CRIMSON_STEM, WARPED_STEM]
+  GLASS: [WHITE_STAINED_GLASS, ORANGE_STAINED_GLASS, MAGENTA_STAINED_GLASS, LIGHT_BLUE_STAINED_GLASS, YELLOW_STAINED_GLASS, LIME_STAINED_GLASS, PINK_STAINED_GLASS, GRAY_STAINED_GLASS,
+    LIGHT_GRAY_STAINED_GLASS, CYAN_STAINED_GLASS, PURPLE_STAINED_GLASS, BLUE_STAINED_GLASS, BROWN_STAINED_GLASS, GREEN_STAINED_GLASS, RED_STAINED_GLASS, BLACK_STAINED_GLASS]
+  TERRACOTTA: [WHITE_TERRACOTTA, ORANGE_TERRACOTTA, MAGENTA_TERRACOTTA, LIGHT_BLUE_TERRACOTTA, YELLOW_TERRACOTTA, LIME_TERRACOTTA, PINK_TERRACOTTA, GRAY_TERRACOTTA,
+    LIGHT_GRAY_TERRACOTTA, CYAN_TERRACOTTA, PURPLE_TERRACOTTA, BLUE_TERRACOTTA, BROWN_TERRACOTTA, GREEN_TERRACOTTA, RED_TERRACOTTA, BLACK_TERRACOTTA]
+  WHITE_WOOL: [ORANGE_WOOL, MAGENTA_WOOL, LIGHT_BLUE_WOOL, YELLOW_WOOL, LIME_WOOL, PINK_WOOL, GRAY_WOOL, LIGHT_GRAY_WOOL, CYAN_WOOL, PURPLE_WOOL, BLUE_WOOL, BROWN_WOOL, GREEN_WOOL, RED_WOOL, BLACK_WOOL]
+  WHITE_CONCRETE: [ORANGE_CONCRETE, MAGENTA_CONCRETE, LIGHT_BLUE_CONCRETE, YELLOW_CONCRETE, LIME_CONCRETE, PINK_CONCRETE, GRAY_CONCRETE, LIGHT_GRAY_CONCRETE, CYAN_CONCRETE,
+    PURPLE_CONCRETE, BLUE_CONCRETE, BROWN_CONCRETE, GREEN_CONCRETE, RED_CONCRETE, BLACK_CONCRETE]
+  ANVIL: [CHIPPED_ANVIL, DAMAGED_ANVIL]

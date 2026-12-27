@@ -4,7 +4,7 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>fr.glyphara</groupId>
   <artifactId>Glyphara</artifactId>
-  <version>1.1.2</version>
+  <version>1.2.0</version>
   <properties>
     <maven.compiler.release>21</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
@@ -14,6 +14,7 @@
   <repositories>
     <repository><id>papermc</id><url>https://repo.papermc.io/repository/maven-public/</url></repository>
     <repository><id>bg-software</id><url>https://repo.bg-software.com/repository/api/</url></repository>
+    <repository><id>placeholderapi</id><url>https://repo.extendedclip.com/releases/</url></repository>
   </repositories>
   <dependencies>
     <dependency>
@@ -30,6 +31,11 @@
     <!-- Celui de Paper 1.21.11, pour lire la touche d'inventaire (ToucheInventaire) -->
     <dependency>
       <groupId>io.netty</groupId><artifactId>netty-transport</artifactId><version>4.2.7.Final</version><scope>provided</scope>
+    </dependency>
+    <!-- MC GUI lui demande nos %glyphara_...% au moment de dessiner une page -->
+    <dependency>
+      <groupId>me.clip</groupId><artifactId>placeholderapi</artifactId><version>2.12.3</version><scope>provided</scope>
+      <exclusions><exclusion><groupId>*</groupId><artifactId>*</artifactId></exclusion></exclusions>
     </dependency>
     <dependency>
       <groupId>org.junit.jupiter</groupId><artifactId>junit-jupiter</artifactId><version>5.11.4</version><scope>test</scope>
