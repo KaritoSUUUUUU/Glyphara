@@ -20,6 +20,9 @@ public final class Joueur {
     private Map<String, Long> gains = new HashMap<>();
     private Set<String> etapesNeuves = new HashSet<>();
     private final Set<String> dits = new HashSet<>();
+    /** Delai, en millisecondes, avant de redire le meme refus. */
+    static final long SILENCE = 5_000;
+    private final Map<String, Long> refus = new HashMap<>();
 
     Joueur(UUID uuid, String nom, long session, boolean nouveau, boolean enCoffre, boolean pageVue, int regles) {
         this.uuid = uuid;
@@ -81,6 +84,12 @@ public final class Joueur {
     /** Retient un message jusqu'a la deconnexion. @return true la premiere fois */
     public boolean dire(String message) {
         return dits.add(message);
+    }
+
+    /** Un refus repete a chaque clic remplit le chat. @return false si le meme a ete dit il y a moins de quelques secondes */
+    public boolean redire(String message, long maintenant) {
+        refus.values().removeIf(t -> maintenant - t >= SILENCE);
+        return refus.putIfAbsent(message, maintenant) == null;
     }
 
     /** Ce qu'il faut ecrire maintenant. Les gains partent avec l'ecriture, qui est retentee telle quelle si elle echoue. */

@@ -6,6 +6,7 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.time.ZoneId;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -219,6 +220,12 @@ public final class Glyphara extends JavaPlugin implements Listener, PagesMcgui.E
         return j.regles() >= reglages.versionRegles();
     }
 
+    /** Un refus, que le joueur peut provoquer a chaque clic. */
+    private void refuser(Player p, String cle, Object... valeurs) {
+        Joueur j = joueurs.de(p);
+        if (j == null || j.redire(cle + Arrays.toString(valeurs), System.currentTimeMillis())) reglages.textes().envoyer(p, cle, valeurs);
+    }
+
     // ------------------------------------------------------------------------------------------ menus
     private void ouvrir(Player p, Menu m) {
         Joueur j = joueurs.de(p);
@@ -262,7 +269,7 @@ public final class Glyphara extends JavaPlugin implements Listener, PagesMcgui.E
         if (!iles.aUneIle(p)) {
             choisirIle(p);
         } else if (g.niveau(niveau) == null) {
-            reglages.textes().envoyer(p, "generateur-absent");
+            refuser(p, "generateur-absent");
         } else {
             int palier = paliers.palier(iles.etat(p).id());
             enCoffre(p, () -> MenuGenerateur.ouvrir(p, g, niveau, iles.argent(p), palier, wiki.nomsDesMinerais(), reglages.generateur(), packNexo.charge(p), getLogger()));
@@ -279,11 +286,11 @@ public final class Glyphara extends JavaPlugin implements Listener, PagesMcgui.E
                     p.getWorld().spawnParticle(Particle.HAPPY_VILLAGER, p.getLocation().add(0, 1, 0), 30, .6, .8, .6);
                 }
                 case TROP_CHER -> {
-                    reglages.textes().envoyer(p, "generateur-argent", "prix", Textes.argent(iles.generateur().niveau(vu).prixSuivant()), "argent", Textes.argent(iles.argent(p)));
+                    refuser(p, "generateur-argent", "prix", Textes.argent(iles.generateur().niveau(vu).prixSuivant()), "argent", Textes.argent(iles.argent(p)));
                     return;
                 }
                 case SANS_DROIT -> {
-                    reglages.textes().envoyer(p, "generateur-droit");
+                    refuser(p, "generateur-droit");
                     return;
                 }
                 case REFUSEE -> {       // SuperiorSkyblock2 vient de dire pourquoi
@@ -298,7 +305,7 @@ public final class Glyphara extends JavaPlugin implements Listener, PagesMcgui.E
     @Override
     public boolean peutAcheter(Player p, UUID ile, int niveau) {
         if (niveau <= ReglagesPaliers.generateurMax(paliers.palier(ile))) return true;
-        reglages.textes().envoyer(p, "generateur-palier", "palier", niveau - 1);
+        refuser(p, "generateur-palier", "palier", niveau - 1);
         return false;
     }
 
@@ -331,11 +338,11 @@ public final class Glyphara extends JavaPlugin implements Listener, PagesMcgui.E
                     }
                 }
                 case PAS_PRET -> {
-                    reglages.textes().envoyer(p, "palier-pas-pret", "manques", String.join(", ", v.manques().stream().map(m -> Valeurs.condition(v, m, reglages.palier())).toList()));
+                    refuser(p, "palier-pas-pret", "manques", String.join(", ", v.manques().stream().map(m -> Valeurs.condition(v, m, reglages.palier())).toList()));
                     return;
                 }
                 case SANS_DROIT -> {
-                    reglages.textes().envoyer(p, "palier-droit");
+                    refuser(p, "palier-droit");
                     return;
                 }
                 case SANS_ILE -> { }
@@ -413,10 +420,10 @@ public final class Glyphara extends JavaPlugin implements Listener, PagesMcgui.E
         Joueur j = joueurs.de(p);
         if (j == null) return;
         if (!aAccepte(j)) {
-            reglages.textes().envoyer(p, "regles-d-abord");
+            refuser(p, "regles-d-abord");
             ouvrir(p, reglages.regles());
         } else if (iles.aUneIle(p)) {
-            reglages.textes().envoyer(p, "ile-deja");
+            refuser(p, "ile-deja");
         } else {
             enCoffre(p, () -> CreationIle.ouvrir(p, reglages.iles(), packNexo.charge(p), getLogger()));
         }
