@@ -1,15 +1,18 @@
 #!/usr/bin/env python3
 """Les personnages de Brumebourg : 6 peaux de 64 x 64, dessinees au pixel par ce script.
 
-    python3 design/pnj/pnj.py <dossier>     ecrit hilda.png, lysa.png, aldric.png, tobin.png, bram.png, garreth.png
-
-Elles vont dans le pack du serveur (assets/glyphara/textures/entity/pnj/), portees par des mannequins du jeu.
+    python3 design/pnj/pnj.py     ecrit les peaux dans le pack du serveur (assets/glyphara/textures/entity/pnj/,
+                                  portees par des mannequins du jeu), les portraits p-*.png des dialogues et les
+                                  visages t-*.png du journal et du wiki
 """
 import random
-import sys
 from pathlib import Path
 
 from PIL import Image
+
+RACINE = Path(__file__).resolve().parents[2]
+PACK = RACINE / "serveur/plugins/Nexo/pack/assets/glyphara/textures/entity/pnj"
+PAGES = RACINE / "plugin/src/main/resources/pages"
 
 # faces d'un pave de peau : origine (u, v) du deplie, largeur l, hauteur h, profondeur p
 PAVES = {"tete": (0, 0, 8, 8, 8), "chapeau": (32, 0, 8, 8, 8), "corps": (16, 16, 8, 12, 4), "veste": (16, 32, 8, 12, 4),
@@ -377,10 +380,33 @@ def garreth():
 
 PERSONNAGES = (hilda, lysa, aldric, tobin, bram, garreth)
 
+
+def portrait(s):
+    """Buste vu de face, tire de la peau : tete, epaules, et le relief du deuxieme calque."""
+    b = Image.new("RGBA", (14, 15))
+    bras = 3 if s.fin else 4
+    morceaux = [("bras_d", "face", 3 - bras, 8), ("corps", "face", 3, 8), ("bras_g", "face", 11, 8), ("manche_d", "face", 3 - bras, 8), ("veste", "face", 3, 8), ("manche_g", "face", 11, 8),
+                ("tete", "face", 3, 0), ("chapeau", "face", 3, 0)]
+    for pave, face, x, y in morceaux:
+        u, v, l, h = s.faces(pave)[face]
+        m = s.im.crop((u, v, u + l, v + h))
+        coupe = max(0, -x)
+        b.alpha_composite(m.crop((coupe, 0, l, min(h, 15 - y))), (max(0, x), y))
+    return b.resize((112, 120), Image.NEAREST)
+
+
+def tete(s):
+    """Le visage seul, pour le journal et le wiki."""
+    b = s.im.crop((8, 8, 16, 16))
+    b.alpha_composite(s.im.crop((40, 8, 48, 16)))
+    return b.resize((32, 32), Image.NEAREST)
+
+
 if __name__ == "__main__":
-    d = Path(sys.argv[1])
-    d.mkdir(parents=True, exist_ok=True)
+    PACK.mkdir(parents=True, exist_ok=True)
     for f in PERSONNAGES:
         s = f()
-        s.im.save(d / f"{s.nom}.png")
-    print(len(PERSONNAGES), "peaux")
+        s.im.save(PACK / f"{s.nom}.png")
+        portrait(s).save(PAGES / f"p-{s.nom}.png")
+        tete(s).save(PAGES / f"t-{s.nom}.png")
+    print(len(PERSONNAGES), "peaux, portraits et visages")

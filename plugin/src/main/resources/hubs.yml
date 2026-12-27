@@ -1,0 +1,38 @@
+# Hubs : le monde de chaque village et ses reperes.
+# Les chapitres et les personnages citent un repere, jamais des coordonnees : changer de carte,
+# c'est remplacer le monde et les positions ci-dessous, sans toucher a l'histoire.
+# Fichier ecrit par design/hubs/brumebourg.py : une position se corrige la-bas aussi.
+#
+# regard : 0 = sud, 90 = ouest, 180 = nord, -90 = est
+# devant : ou se place le joueur pour parler a celui qui est la (sans rien : 2,3 blocs devant lui)
+
+brumebourg:
+  nom: "Brumebourg"
+  monde: hub_brumebourg
+  heure: 1200        # heure fixe du village, de 0 a 23999 (0 = lever du soleil, 6000 = midi)
+  accueil: place     # le repere ou arrive /hub
+  reperes:
+    # le joueur se reveille ici, devant son lit
+    chambre: {x: -17.5, y: 86.0625, z: -1.5, regard: 180}
+    # Lysa, a cote du lit
+    chambre-lysa: {x: -17.5, y: 86, z: -3.5, regard: 0, devant: [-17.5, 86.0625, -1.5]}
+    # Grelot dort au pied du lit
+    chambre-lit: {x: -15.5, y: 86, z: -2.5, regard: 90}
+    # Mere Hilda, derriere son comptoir
+    auberge: {x: -24.5, y: 81, z: 2.5, regard: -90}
+    # Grelot, devant la cheminee, apres le reveil
+    auberge-foyer: {x: -21.5, y: 81, z: -3.5, regard: 180}
+    # arrivee par /hub, une fois le chapitre 1 lance
+    place: {x: 4.5, y: 81, z: 3.5, regard: 45}
+    # Tobin, derriere son etal
+    marche: {x: 7.5, y: 81, z: 12.0, regard: 180}
+    # Bram, a son enclume
+    forge: {x: 17.5, y: 81, z: -3.0, regard: 90, devant: [15, 81, -2.5]}
+    # Garreth, devant la porte du village
+    porte: {x: -2.0, y: 81, z: 20.5, regard: 180}
+    # Lysa, a sa cible
+    entrainement: {x: 9.5, y: 81, z: 17.5, regard: 0}
+    # Aldric, devant sa maison
+    chef: {x: 0.5, y: 84, z: -17.5, regard: 0}
+    # l'arche ou l'on amarre les fragments de terre
+    amarre: {x: -22.0, y: 81, z: -19.5, regard: 90}

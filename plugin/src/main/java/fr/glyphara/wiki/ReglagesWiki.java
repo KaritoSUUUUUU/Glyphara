@@ -11,9 +11,9 @@ import fr.glyphara.noyau.Lecteur;
 /** textes/wiki.yml : ce que les autres fichiers ne disent pas. */
 public record ReglagesWiki(Map<String, String> mots, Map<String, Rubrique> rubriques, Map<String, String> phrases, Map<String, String> outils,
                            Map<Material, Minerai> minerais, Map<Material, String> objets) {
-    public static final List<String> RUBRIQUES = List.of("iles", "paliers", "generateur", "minerais", "valeurs", "premiers-pas", "commandes");
+    public static final List<String> RUBRIQUES = List.of("iles", "personnages", "paliers", "generateur", "minerais", "valeurs", "premiers-pas", "commandes");
     private static final List<String> MOTS = List.of("titre", "sous-titre", "nombre", "chercher", "chercher-texte", "accueil", "fermer"),
-            PHRASES = List.of("ile", "ile-coffre", "niveau", "niveau-depart", "niveau-premier", "niveau-nouveau", "niveau-rien", "niveau-taux", "niveau-prix",
+            PHRASES = List.of("personnage-inconnu", "ile", "ile-coffre", "niveau", "niveau-depart", "niveau-premier", "niveau-nouveau", "niveau-rien", "niveau-taux", "niveau-prix",
                     "minerai-taux", "minerai-niveau", "minerai-outil", "minerai-prix", "etape", "palier-depart", "palier-court", "palier-court-prix", "palier-premier", "palier-texte", "palier-prix",
                     "palier-taille", "palier-membres", "palier-generateur", "valeur-court", "valeur-niveau", "valeur-points", "valeur-point", "valeur-seuils"), OUTILS = List.of("bois", "pierre", "fer", "diamant");
 

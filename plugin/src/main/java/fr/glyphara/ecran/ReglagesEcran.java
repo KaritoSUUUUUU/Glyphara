@@ -17,8 +17,7 @@ import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
  */
 public record ReglagesEcran(boolean tableau, boolean barre, String adresse, String site, int astuceSecondes, String titre, String texteBarre, List<String> lignes,
                             String sansIle, List<String> astuces) {
-    /** {chapitre} n'a pas encore de valeur : le moteur d'histoire (Lot 5 du plan) la donnera, et sa ligne apparaitra. */
-    static final Set<String> VALEURS = Set.of("niveau", "xp", "jauge", "sans-ile", "chapitre", "astuce", "adresse", "site");
+    static final Set<String> VALEURS = Set.of("niveau", "xp", "jauge", "sans-ile", "chapitre", "chapitre-suite", "avance", "astuce", "adresse", "site");
     static final Pattern VALEUR = Pattern.compile("\\{([a-z-]+)}");
     /** Le jeu montre 15 lignes au plus. */
     private static final int LIGNES = 15, LARGEUR = 30;

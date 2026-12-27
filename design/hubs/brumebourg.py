@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Brumebourg provisoire : un village de 64 x 64, bati par script pour les chapitres 1 a 5.
 
-    python3 design/hubs/brumebourg.py <dossier>     ecrit brumebourg.txt (x y z etat) et hubs.yml (les reperes)
+    python3 design/hubs/brumebourg.py <dossier>     ecrit brumebourg.txt (x y z etat) et plugin/src/main/resources/hubs.yml (les reperes)
 
 Repere : (0, 0, 0) est le sol au centre de la place, le nord est -z. La vraie carte remplacera ce fichier au Lot 19 :
 seuls le monde et hubs.yml changeront, jamais les chapitres.
@@ -825,7 +825,7 @@ def raccorder():
 
 # reperes : x, y, z du bloc ou l'on se tient, et le regard (0 = sud, 90 = ouest, 180 = nord, -90 = est)
 REPERES = {
-    "chambre": (-17.5, 6, -1.5, 180, "le joueur se reveille ici, devant son lit"),
+    "chambre": (-17.5, 6.0625, -1.5, 180, "le joueur se reveille ici, devant son lit"),
     "chambre-lysa": (-17.5, 6, -3.5, 0, "Lysa, a cote du lit"),
     "chambre-lit": (-15.5, 6, -2.5, 90, "Grelot dort au pied du lit"),
     "auberge": (-24.5, 1, 2.5, -90, "Mere Hilda, derriere son comptoir"),
@@ -866,18 +866,38 @@ def batir():
     return M
 
 
+# ou se tient le joueur pour parler, quand 2,3 blocs droit devant ne conviennent pas (enclume, tapis)
+DEVANT = {"chambre-lysa": (-17.5, 6.0625, -1.5), "forge": (15, 1, -2.5)}
+
+HUBS = """# Hubs : le monde de chaque village et ses reperes.
+# Les chapitres et les personnages citent un repere, jamais des coordonnees : changer de carte,
+# c'est remplacer le monde et les positions ci-dessous, sans toucher a l'histoire.
+# Fichier ecrit par design/hubs/brumebourg.py : une position se corrige la-bas aussi.
+#
+# regard : 0 = sud, 90 = ouest, 180 = nord, -90 = est
+# devant : ou se place le joueur pour parler a celui qui est la (sans rien : 2,3 blocs devant lui)
+
+brumebourg:
+  nom: "Brumebourg"
+  monde: hub_brumebourg
+  heure: 1200        # heure fixe du village, de 0 a 23999 (0 = lever du soleil, 6000 = midi)
+  accueil: place     # le repere ou arrive /hub
+  reperes:
+"""
+
+
 def hubs_yml(y0):
-    lignes = ["# Reperes des hubs : les chapitres et les personnages citent le repere, jamais des coordonnees.",
-              "# Changer de carte = remplacer le monde et les positions ci-dessous.", "brumebourg:", "  monde: hub_brumebourg", "  reperes:"]
+    lignes = []
     for nom, (x, y, z, lacet, note) in REPERES.items():
-        lignes.append(f"    {nom}: {{x: {x}, y: {y0 + y}, z: {z}, regard: {lacet}}}".ljust(74) + f"# {note}")
-    return "\n".join(lignes) + "\n"
+        d = f", devant: [{DEVANT[nom][0]}, {y0 + DEVANT[nom][1]}, {DEVANT[nom][2]}]" if nom in DEVANT else ""
+        lignes += [f"    # {note}", f"    {nom}: {{x: {x}, y: {y0 + y}, z: {z}, regard: {lacet}{d}}}"]
+    return HUBS + "\n".join(lignes) + "\n"
 
 
 if __name__ == "__main__":
     d = Path(sys.argv[1])
     m = batir()
     (d / "brumebourg.txt").write_text("".join(f"{x} {y} {z} {e}\n" for (x, y, z), e in sorted(m.items())))
-    (d / "hubs.yml").write_text(hubs_yml(80))
+    (Path(__file__).resolve().parents[2] / "plugin/src/main/resources/hubs.yml").write_text(hubs_yml(80))
     xs, ys, zs = zip(*m)
     print(len(m), "blocs", (min(xs), min(ys), min(zs)), (max(xs), max(ys), max(zs)))

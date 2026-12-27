@@ -7,7 +7,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.jar.JarFile;
@@ -51,6 +53,12 @@ public final class PagesMcgui implements Pages, Listener {
 
         /** Le joueur s'est leve de lui-meme. */
         void quittee(Player p);
+
+        /** Une page s'est fermee ou a laisse la place a une autre, quelle qu'en soit la raison. */
+        void fermee(Player p);
+
+        /** Espace, devant un dialogue, quand MC GUI ne l'a pas entendu. */
+        void espace(Player p);
     }
 
     private final Plugin plugin;
@@ -65,6 +73,8 @@ public final class PagesMcgui implements Pages, Listener {
     private final Map<UUID, Integer> sorties = new HashMap<>();
     /** Joueurs arrives a leur page depuis /menus ou /aide : « Retour » les y ramene. Les autres ont tape une commande, il ferme. Valeur : la fin du nom des pages. */
     private final Map<UUID, String> origines = new HashMap<>();
+    /** Devant un dialogue, sans avoir encore touche une touche : MC GUI ignorera la premiere. */
+    private final Set<UUID> premiers = new HashSet<>();
     /** null si cette version de Paper ne le permet pas : E ouvre alors l'inventaire par-dessus la page. */
     private final ToucheInventaire inventaire;
     private Map<String, String> retours = Map.of();
@@ -127,6 +137,7 @@ public final class PagesMcgui implements Pages, Listener {
         reponses.remove(u);
         sorties.remove(u);
         origines.remove(u);
+        premiers.remove(u);
         valeurs.remove(u);
         if (inventaire != null) inventaire.retirer(e.getPlayer());
     }
@@ -140,9 +151,12 @@ public final class PagesMcgui implements Pages, Listener {
         else if (ici.equals(DOSSIER + MenuAide.PAGE)) origines.put(p.getUniqueId(), PagesHtml.DEPUIS_AIDE);
         String fin = origines.get(p.getUniqueId());
         if (ici != null && ici.startsWith(DOSSIER + PagesHtml.PALIER) && retours.containsKey(page + PagesHtml.DEPUIS_PALIER)) page += PagesHtml.DEPUIS_PALIER;
+        else if (ici != null && ici.startsWith(DOSSIER + "journal") && retours.containsKey(page + PagesHtml.DEPUIS_JOURNAL)) page += PagesHtml.DEPUIS_JOURNAL;
         else if (fin != null && retours.containsKey(page + fin)) page += fin;
         actualiser(p, v);
         descendre(p);       // MC GUI ferme la page precedente et ramene le joueur : voir ToucheInventaire.retirer
+        if (PagesHistoire.estDialogue(page)) premiers.add(p.getUniqueId());
+        else premiers.remove(p.getUniqueId());
         try {
             return MCGUI.open(p, DOSSIER + page) ? null : Repli.PAGE;
         } catch (IllegalStateException e) {     // pas la place de s'asseoir ici, ou pack perdu : le coffre prend le relais
@@ -223,6 +237,16 @@ public final class PagesMcgui implements Pages, Listener {
     public void touches(PlayerInputEvent e) {
         if (e.getInput().isSneak()) descendre(e.getPlayer());
         else if (e.getInput().isLeft() && !e.getPlayer().getCurrentInput().isLeft()) remonter(e.getPlayer());
+        else if (!premiers.isEmpty()) premiereTouche(e);
+    }
+
+    /** MC GUI prend le premier evenement de touches pour reference, sans y repondre : si c'est Espace, on y repond ici. Les suivants sont pour lui. */
+    private void premiereTouche(PlayerInputEvent e) {
+        Player p = e.getPlayer();
+        View v = premiers.contains(p.getUniqueId()) ? UIFramework.get().viewOf(p) : null;
+        if (v == null) return;
+        premiers.remove(p.getUniqueId());
+        if (v.shown() && e.getInput().isJump() && !p.getCurrentInput().isJump() && devantNous(p)) ecoute.espace(p);
     }
 
     private boolean devantNous(Player p) {
@@ -257,6 +281,8 @@ public final class PagesMcgui implements Pages, Listener {
         // ferme par un degat ou un autre plugin : encore assis, le jeu du joueur a ignore la teleportation de MC GUI
         if (descendre(p) && p.isOnline()) p.teleport(p.getLocation());
         if (inventaire != null && p.isOnline()) inventaire.oublierVol(p);
-        if (nous(e.getPage()) && e.getReason() == CloseReason.PLAYER) ecoute.quittee(p);
+        if (!nous(e.getPage())) return;
+        if (e.getReason() == CloseReason.PLAYER) ecoute.quittee(p);
+        ecoute.fermee(p);
     }
 }

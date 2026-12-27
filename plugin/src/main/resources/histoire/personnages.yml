@@ -6,9 +6,11 @@
 #   main      objet tenu
 #   chez      son repère habituel, quand aucune étape ne le place ailleurs
 #   salut     ce qu'il dit quand il n'a rien à te demander
+#   texte     sa fiche du wiki, visible une fois la rencontre faite ; `mot` est mis en valeur
 hilda:
   nom: "Mère Hilda"
   role: "Aubergiste"
+  texte: "Elle tient l'auberge de Brumebourg, à l'ouest de la place. Personne n'en sort le ventre vide, et personne n'a jamais vu le fond de sa marmite."
   peau: hilda
   bras: large
   sans-pack: BUTCHER
@@ -20,6 +22,7 @@ hilda:
 lysa:
   nom: "Lysa"
   role: "Archère de Brumebourg"
+  texte: "La meilleure archère du village, et la plus pressée d'en partir : elle rêve de la garde royale. Tu la trouveras à sa cible, au sud-est."
   peau: lysa
   bras: fin
   sans-pack: FLETCHER
@@ -31,6 +34,7 @@ lysa:
 aldric:
   nom: "Aldric"
   role: "Chef du village"
+  texte: "Il dirige Brumebourg depuis quinze ans, avec une jambe et beaucoup de patience. Sa maison est en haut des marches, au nord."
   peau: aldric
   bras: large
   sans-pack: CARTOGRAPHER
@@ -41,6 +45,7 @@ aldric:
 tobin:
   nom: "Tobin"
   role: "Marchand ambulant"
+  texte: "Il vend de tout, au même prix pour tout le monde, mais avec un sourire. Son étal est au sud de la place. Sa charrette reste attelée."
   peau: tobin
   bras: large
   sans-pack: FARMER
@@ -51,6 +56,7 @@ tobin:
 bram:
   nom: "Bram"
   role: "Forgeron"
+  texte: "Il parle peu et frappe juste. Sa forge est à l'est de la place. Il a des cousins forgerons dans toutes les villes du royaume."
   peau: bram
   bras: large
   sans-pack: TOOLSMITH
@@ -62,6 +68,7 @@ bram:
 garreth:
   nom: "Garreth"
   role: "Garde du village"
+  texte: "Il garde la porte sud, et vérifie tout deux fois. Il n'a pas peur : il le dit souvent."
   peau: garreth
   bras: large
   sans-pack: WEAPONSMITH

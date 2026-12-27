@@ -3,13 +3,15 @@
 barre: "<craie>Glyphara <calcaire>◆</calcaire> <jade>{site}"
 titre: "<jade><bold>Glyphara"
 # Une ligne disparait quand une de ses {valeurs} manque : {niveau}, {xp} et {jauge} sans ile, {sans-ile} avec une ile.
-# {chapitre} arrivera avec l'histoire : sa ligne est deja en place. 15 lignes au plus.
+# {chapitre} est l'etape en cours, {chapitre-suite} la fin de son texte s'il est long, {avance} ce qui est fait : « 12 / 32 ». 15 lignes au plus.
 lignes:
   - "<ardoise><st>                              "
   - "<craie>Niveau d'île <jade><bold>{niveau}"
   - "{jauge} <calcaire>{xp} XP"
   - "{sans-ile}"
   - "<laiton>{chapitre}"
+  - "<laiton>{chapitre-suite}"
+  - "<calcaire>{avance}"
   - ""
   - "{astuce}"
   - ""
@@ -20,6 +22,8 @@ sans-ile: "<calcaire>Pas encore d'île"
 astuces:
   - "<jade>/menus</jade> <calcaire>tous les menus"
   - "<jade>/aide</jade> <calcaire>les commandes"
+  - "<jade>/journal</jade> <calcaire>ton histoire"
+  - "<jade>/hub</jade> <calcaire>le village"
   - "<jade>/ile</jade> <calcaire>ton île"
   - "<jade>/generateur</jade> <calcaire>tes minerais"
   - "<jade>/palier</jade> <calcaire>agrandir l'île"

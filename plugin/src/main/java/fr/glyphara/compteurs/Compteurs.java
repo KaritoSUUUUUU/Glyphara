@@ -44,12 +44,19 @@ public final class Compteurs implements Listener {
     private final Iles iles;
     private final BlocsPoses poses;
     private final Map<UUID, Long> mouvements = new HashMap<>();
+    /** Prevenu de tout ce qui vient d'etre compte : l'histoire suit ainsi les memes regles, bloc pose puis recasse compris. */
+    private final Suivi suivi;
 
-    public Compteurs(NamespacedKey cle, Supplier<ReglagesCompteurs> reglages, Joueurs joueurs, Iles iles) {
+    public interface Suivi {
+        void compte(Player p, Type type, long n);
+    }
+
+    public Compteurs(NamespacedKey cle, Supplier<ReglagesCompteurs> reglages, Joueurs joueurs, Iles iles, Suivi suivi) {
         this.reglages = reglages;
         this.joueurs = joueurs;
         this.iles = iles;
         this.poses = new BlocsPoses(cle);
+        this.suivi = suivi;
     }
 
     /** Point d'entree unique, aussi pour la boutique et la forge des lots suivants. */
@@ -59,6 +66,7 @@ public final class Compteurs implements Listener {
         j.compter(type.name(), cle, n);
         if (type == Type.MINE) j.etape("premier-bloc");
         if (type == Type.RECOLTE) j.etape("premiere-recolte");
+        suivi.compte(p, type, n);
     }
 
     private boolean compte(Player p) {

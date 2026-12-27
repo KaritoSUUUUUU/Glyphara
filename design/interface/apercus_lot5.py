@@ -10,7 +10,6 @@ import sys
 from pathlib import Path
 
 import yaml
-from PIL import Image
 
 DESIGN = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(DESIGN / "pnj"))
@@ -52,29 +51,6 @@ BANDEAU = """.bandeau { left: 52px; top: 404px; width: 920px; height: 138px; }
 .suite .bouton { height: 34px; padding: 0 14px; white-space: nowrap; }
 .suite .touche { color: var(--encre); }
 .plus-tard { right: 52px; top: 370px; }"""
-
-
-def portrait(nom):
-    """Buste vu de face, tire de la peau : tete, epaules, et le relief du deuxieme calque."""
-    s = next(f for f in pnj.PERSONNAGES if f.__name__ == nom)()
-    b = Image.new("RGBA", (14, 15))
-    bras = 3 if s.fin else 4
-    morceaux = [("bras_d", "face", 3 - bras, 8), ("corps", "face", 3, 8), ("bras_g", "face", 11, 8), ("manche_d", "face", 3 - bras, 8), ("veste", "face", 3, 8), ("manche_g", "face", 11, 8),
-                ("tete", "face", 3, 0), ("chapeau", "face", 3, 0)]
-    for pave, face, x, y in morceaux:
-        u, v, l, h = s.faces(pave)[face]
-        m = s.im.crop((u, v, u + l, v + h))
-        coupe = max(0, -x)
-        b.alpha_composite(m.crop((coupe, 0, l, min(h, 15 - y))), (max(0, x), y))
-    return b.resize((112, 120), Image.NEAREST)
-
-
-def tete(nom):
-    """Le visage seul, pour le journal et le wiki."""
-    s = next(f for f in pnj.PERSONNAGES if f.__name__ == nom)()
-    b = s.im.crop((8, 8, 16, 16))
-    b.alpha_composite(s.im.crop((40, 8, 48, 16)))
-    return b.resize((32, 32), Image.NEAREST)
 
 
 def bandeau(etape, qui, bulles, i, bouton="Continuer"):
@@ -152,8 +128,8 @@ def journal():
 if __name__ == "__main__":
     d = Path(sys.argv[1])
     for f in pnj.PERSONNAGES:
-        portrait(f.__name__).save(d / f"p-{f.__name__}.png")
-        tete(f.__name__).save(d / f"t-{f.__name__}.png")
+        pnj.portrait(f()).save(d / f"p-{f.__name__}.png")
+        pnj.tete(f()).save(d / f"t-{f.__name__}.png")
     for et in CHAPITRE["etapes"]:
         for r in et.get("rencontres", [et] if "avec" in et else []):
             for i in range(len(r["dialogue"])):

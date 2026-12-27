@@ -1,15 +1,20 @@
 # Chapitre 1 : La brume se lève. Étapes 1 à 3 (Lot 5) ; l'attaque, la marque et Orin arrivent au Lot 6.
 #
-# Une étape se passe dans l'ordre du fichier. Types : parler, aller, faire, livrer.
-#   but         la ligne du journal et du tableau à droite (32 caractères au plus)
+# Une étape se passe dans l'ordre du fichier. Types : parler, faire, livrer.
+#   id          jamais changé une fois en ligne : la progression des joueurs le retient
+#   but         la ligne du journal et du tableau à droite, 34 caractères au plus
 #   avec, a     le personnage et le repère où il attend, pour cette étape seulement
 #   dialogue    une bulle par ligne, 190 caractères au plus ; le joueur ne parle jamais
-#   bouton      le dernier bouton du dialogue (« Continuer » par défaut)
+#   bouton      le dernier bouton du dialogue, 18 caractères au plus (« Continuer » par défaut)
 #   refuser     ajoute « Plus tard » à côté du dernier bouton
+#   donne       offert une fois par joueur ; ces objets ne se vendent pas
+#   livrer      le joueur donne ses ressources, une seule fois, et une seule fois pour tout son groupe
 # Quitter un dialogue ne fait rien perdre : le personnage reprend au début de l'étape.
 numero: 1
 titre: "La brume se lève"
 hub: brumebourg
+# Dans le journal, sous « À suivre ».
+suite: "La nuit tombe tôt, ce soir"
 
 etapes:
   # ---------------------------------------------------------------- 1. Le réveil
