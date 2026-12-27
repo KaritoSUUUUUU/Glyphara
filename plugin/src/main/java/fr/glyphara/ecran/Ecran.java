@@ -63,7 +63,7 @@ public final class Ecran implements Listener {
                 if (i < lignes.size() && l.get(i).equals(lignes.get(i))) continue;
                 Score s = objectif.getScore("glyphara" + i);
                 s.customName(l.get(i));
-                s.setScore(l.size() + 100 - i);
+                s.setScore(100 - i);        // jamais selon le nombre de lignes : celles qui ne changent pas gardent leur score
             }
             for (int i = l.size(); i < lignes.size(); i++) board.resetScores("glyphara" + i);
             lignes = l;

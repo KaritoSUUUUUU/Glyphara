@@ -19,13 +19,13 @@ brumebourg:
     # Grelot dort au pied du lit
     chambre-lit: {x: -15.5, y: 86, z: -2.5, regard: 90}
     # Mere Hilda, derriere son comptoir
-    auberge: {x: -24.5, y: 81, z: 2.5, regard: -90}
+    auberge: {x: -23.8, y: 81, z: 2.5, regard: -90, devant: [-21.6, 81, 2.5]}
     # Grelot, devant la cheminee, apres le reveil
     auberge-foyer: {x: -21.5, y: 81, z: -3.5, regard: 180}
     # arrivee par /hub, une fois le chapitre 1 lance
     place: {x: 4.5, y: 81, z: 3.5, regard: 45}
     # Tobin, derriere son etal
-    marche: {x: 7.5, y: 81, z: 12.0, regard: 180}
+    marche: {x: 7.5, y: 81, z: 12.0, regard: 180, devant: [7.5, 81, 9.6]}
     # Bram, a son enclume
     forge: {x: 17.5, y: 81, z: -3.0, regard: 90, devant: [15, 81, -2.5]}
     # Garreth, devant la porte du village

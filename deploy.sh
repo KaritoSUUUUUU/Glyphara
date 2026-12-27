@@ -168,8 +168,8 @@ trier_fichiers() {      # remplit A_POSER, REMPLACES, A_RETIRER, GARDES, IDENTIQ
                 [ -z "$j" ] || [ "${j#"$V"/}" = "$f" ] || ANCIENS+=("${j#"$V"/}")
             done < <(jars_du_plugin "$V/plugins" "$n")
             if cmp -s "$LOT/volume/$f" "$V/$f"; then IDENTIQUES=$((IDENTIQUES + 1)); else A_POSER+=("$f"); fi
-        elif [ "$racine" != plugins ] && [ -f "$V/$racine/level.dat" ]; then
-            GARDES+=("$f (monde $racine deja present)")       # un monde existant ne recoit jamais de fichier
+        elif [ "$racine" != plugins ] && [[ "$f" != "$racine"/datapacks/* ]] && [ -f "$V/$racine/level.dat" ]; then
+            GARDES+=("$f (monde $racine deja present)")       # un monde existant ne recoit jamais de fichier, sauf un datapack
         elif [ ! -e "$V/$f" ]; then A_POSER+=("$f")
         elif cmp -s "$LOT/volume/$f" "$V/$f"; then IDENTIQUES=$((IDENTIQUES + 1))
         elif d_origine "$f" ${REMPLACE[@]+"${REMPLACE[@]}"}; then A_POSER+=("$f"); REMPLACES+=("$f")

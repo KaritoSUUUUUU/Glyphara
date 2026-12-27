@@ -81,6 +81,11 @@ final class Acteurs {
         }
     }
 
+    /** Un « /kill @e » d'un responsable emporte aussi les personnages. */
+    boolean manquants() {
+        return acteurs.stream().anyMatch(a -> a.tout().stream().anyMatch(e -> !e.isValid()));
+    }
+
     void retirer() {
         mise++;
         for (Acteur a : acteurs) a.tout().forEach(Entity::remove);

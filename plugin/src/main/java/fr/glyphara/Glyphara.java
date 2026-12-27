@@ -716,7 +716,8 @@ public final class Glyphara extends JavaPlugin implements Listener, PagesMcgui.E
             case "regles" -> ouvrir(p, reglages.regles());
             case "accepter" -> {
                 boolean premiere = j.regles() == 0;
-                if (!aAccepte(j)) reglages.textes().envoyer(p, "regles-acceptees");
+                // au reveil, Lysa parle aussitot : le chat s'ecrirait par-dessus
+                if (!aAccepte(j) && !histoire.auReveil(j)) reglages.textes().envoyer(p, "regles-acceptees");
                 j.regles(reglages.versionRegles());
                 j.etape("regles");
                 if (histoire.auReveil(j)) {     // le chapitre 1 lui apprendra le reste ; le tutoriel l'attend dans /menus

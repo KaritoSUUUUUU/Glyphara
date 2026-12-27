@@ -1,7 +1,6 @@
 package fr.glyphara.histoire;
 
 import java.time.Duration;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -81,8 +80,23 @@ public final class Histoire implements Listener {
         boolean pack(Player p);
     }
 
-    /** Un dialogue en page. @param fin ce qui se passe au dernier bouton, null si rien */
-    private record Dialogue(Scene scene, Acteur acteur, Runnable fin) { }
+    /** Un dialogue en page. */
+    private static final class Dialogue {
+        final Scene scene;
+        final Acteur acteur;
+        /** Ce qui se passe au dernier bouton, null si rien. */
+        final Runnable fin;
+        /** Sa premiere page est-elle ouverte ? Avant, une page qui se ferme est celle d'un menu. */
+        boolean ouvert;
+        /** Ce qu'il reste a dire dans le chat une fois la page fermee : le chat s'ecrit par-dessus le bandeau. */
+        Runnable apres;
+
+        Dialogue(Scene scene, Acteur acteur, Runnable fin) {
+            this.scene = scene;
+            this.acteur = acteur;
+            this.fin = fin;
+        }
+    }
 
     /** Ticks entre deux clics sur un personnage. */
     private static final int PAUSE = 10;
@@ -102,6 +116,9 @@ public final class Histoire implements Listener {
     private final NamespacedKey marque;
     private final Map<UUID, Dialogue> dialogues = new HashMap<>();
     private final Map<UUID, Integer> clics = new HashMap<>();
+    /** Ticks entre deux retours des personnages disparus, et le tick du dernier. */
+    private static final int RELEVE = 200;
+    private int releve = -RELEVE;
     /** Ceux qui ne voient pas les autres joueurs en ce moment. */
     private final Set<UUID> seuls = new HashSet<>();
 
@@ -166,7 +183,7 @@ public final class Histoire implements Listener {
         Joueur j = joueurs.de(p);
         if (j == null) return;
         Ici ici = ici(j);
-        Hub h = nom.isEmpty() ? ici.chapitre().hub() : reglages.get().hubs().get(nom.toLowerCase(java.util.Locale.ROOT));
+        Hub h = nom.isEmpty() || ouverts().isEmpty() ? ici.chapitre().hub() : reglages.get().hubs().get(nom.toLowerCase(java.util.Locale.ROOT));
         if (h == null || !hubs.ouvert(h)) {
             if (j.redire("hub " + nom, System.currentTimeMillis())) textes.get().envoyer(p, h == null ? "hub-inconnu" : "hub-ferme", "nom", h == null ? nom : h.nom(), "hubs", String.join(", ", ouverts().stream().map(Hub::cle).toList()));
             return;
@@ -281,7 +298,7 @@ public final class Histoire implements Listener {
     /** @param fin au dernier bouton ; elle verifie elle-meme que le joueur en est toujours la */
     private void dire(Player p, Acteur a, Scene s, Runnable fin) {
         Dialogue avant = dialogues.put(p.getUniqueId(), new Dialogue(s, a, fin));
-        if (!jeu.pages(p) || avant != null && avant.acteur() == a) {     // une fenetre s'ouvre n'importe ou ; et s'il enchaine, le joueur est deja en face
+        if (!jeu.pages(p) || avant != null && avant.acteur == a) {     // une fenetre s'ouvre n'importe ou ; et s'il enchaine, le joueur est deja en face
             ouvrir(p, s, fin);
             return;
         }
@@ -300,13 +317,14 @@ public final class Histoire implements Listener {
 
     private boolean enCours(Player p, Scene s) {
         Dialogue d = dialogues.get(p.getUniqueId());
-        if (d == null || d.scene() != s) return false;
+        if (d == null || d.scene != s) return false;
         if (p.isConnected() && !p.isDead()) return true;
         dialogues.remove(p.getUniqueId());
         return false;
     }
 
     private void ouvrir(Player p, Scene s, Runnable fin) {
+        dialogues.get(p.getUniqueId()).ouvert = true;
         if (jeu.dialogueEnPage(p, s.page(1))) return;
         dialogues.remove(p.getUniqueId());
         montrer(p);
@@ -316,21 +334,27 @@ public final class Histoire implements Listener {
     /** Le meme dialogue dans la fenetre du jeu : elle marche sans pack, avec un shader, et Echap la ferme. */
     private void fenetre(Player p, Scene s, int i, Runnable fin) {
         boolean derniere = i == s.bulles().size();
-        List<ActionButton> boutons = new ArrayList<>();
-        boutons.add(bouton(p, derniere ? s.bouton() : reglages.get().mot("continuer"), () -> {
+        ActionButton suite = bouton(p, derniere ? s.bouton() : reglages.get().mot("continuer"), () -> {
             if (!derniere) fenetre(p, s, i + 1, fin);
             else if (fin != null) fin.run();
-        }));
-        if (!derniere || fin != null) boutons.add(ActionButton.builder(Component.text(reglages.get().mot("plus-tard"))).width(150).build());
+        });
+        // ces deux formes gardent leurs boutons en bas de l'ecran : la souris reste sur « Continuer », quelle que soit la longueur du texte
+        DialogType forme = derniere && fin == null ? DialogType.notice(suite) : DialogType.confirmation(suite, bouton(p, reglages.get().mot("plus-tard"), p::closeInventory));
         Component titre = Component.text(s.qui().nom(), Textes.CRAIE).append(Component.text("  " + s.qui().role(), Textes.CALCAIRE));
-        p.showDialog(Dialog.create(b -> b.empty().base(DialogBase.builder(titre).canCloseWithEscape(true).pause(false).body(List.of(DialogBody.plainMessage(Component.text(s.bulles().get(i - 1)), 310))).build())
-                .type(DialogType.multiAction(boutons).columns(2).build())));
+        p.showDialog(Dialog.create(b -> b.empty().base(DialogBase.builder(titre).canCloseWithEscape(true).pause(false)
+                // entre deux bulles, la fenetre attend au lieu de se fermer : sinon la souris revient au centre
+                .afterAction(derniere ? DialogBase.DialogAfterAction.CLOSE : DialogBase.DialogAfterAction.WAIT_FOR_RESPONSE)
+                .body(List.of(DialogBody.plainMessage(Component.text(s.bulles().get(i - 1)), 310))).build())
+                .type(forme)));
     }
 
+    /** closeInventory ferme aussi l'ecran d'attente, que closeDialog laisse ouvert. */
     private ActionButton bouton(Player p, String texte, Runnable faire) {
         return ActionButton.builder(Component.text(texte)).width(150).action(DialogAction.customClick((vue, qui) -> Bukkit.getScheduler().runTask(plugin, () -> {
             // une fenetre gardee ouverte pendant un voyage ne vaut plus rien
-            if (p.isConnected() && hubs.ici(p) != null) faire.run();
+            if (!p.isConnected()) return;
+            if (hubs.ici(p) != null) faire.run();
+            else p.closeInventory();
         }), ClickCallback.Options.builder().uses(1).lifetime(Duration.ofMinutes(10)).build())).build();
     }
 
@@ -338,22 +362,28 @@ public final class Histoire implements Listener {
     /** Le dernier bouton d'un dialogue en page. */
     public void suite(Player p) {
         Dialogue d = dialogues.get(p.getUniqueId());
-        if (d == null || d.scene().bulle(jeu.page(p)) != d.scene().bulles().size()) return;
-        if (d.fin() != null) d.fin().run();
+        if (d == null || d.scene.bulle(jeu.page(p)) != d.scene.bulles().size()) return;
+        if (d.fin != null) d.fin.run();
         if (dialogues.get(p.getUniqueId()) == d) {      // rien ne s'est enchaine
-            dialogues.remove(p.getUniqueId());
             jeu.fermer(p);
-            montrer(p);
+            finir(p);
         }
+    }
+
+    private void finir(Player p) {
+        Dialogue d = dialogues.remove(p.getUniqueId());
+        if (!p.isConnected()) return;
+        montrer(p);
+        if (d != null && d.apres != null) d.apres.run();
     }
 
     /** Le tout premier appui sur Espace, que MC GUI ignore : voir PagesMcgui.touches. */
     public void espace(Player p) {
         Dialogue d = dialogues.get(p.getUniqueId());
-        int i = d == null ? 0 : d.scene().bulle(jeu.page(p));
+        int i = d == null ? 0 : d.scene.bulle(jeu.page(p));
         if (i == 0) return;
-        if (i == d.scene().bulles().size()) suite(p);
-        else jeu.dialogueEnPage(p, d.scene().page(i + 1));
+        if (i == d.scene.bulles().size()) suite(p);
+        else jeu.dialogueEnPage(p, d.scene.page(i + 1));
     }
 
     /** Une de nos pages vient de se fermer, quelle qu'en soit la raison. Le personnage reprendra au debut de l'etape. */
@@ -361,9 +391,8 @@ public final class Histoire implements Listener {
         Bukkit.getScheduler().runTask(plugin, () -> {
             Dialogue d = dialogues.get(p.getUniqueId());
             String page = p.isConnected() ? jeu.page(p) : null;
-            if (d == null || page != null && page.startsWith(Scene.PAGE)) return;
-            dialogues.remove(p.getUniqueId());
-            if (p.isConnected()) montrer(p);
+            if (d == null || !d.ouvert || page != null && page.startsWith(Scene.PAGE)) return;
+            finir(p);
         });
     }
 
@@ -428,14 +457,22 @@ public final class Histoire implements Listener {
         }
         for (Besoin b : e.livraison().besoins()) prendre(p.getInventory(), b);
         Progression.valider(valides, c, e);
-        if (payer) textes.get().envoyer(p, "histoire-recompense", "montant", Textes.argent(e.argent()), "nom", a.qui().nom());
+        joueurs.ecrireTout();
         for (Joueur x : valides) {
             Player y = Bukkit.getPlayer(x.uuid);
-            if (y != null) avancer(y, x, c, e);
+            if (y != null && y != p) avancer(y, x, c, e);
         }
         dire(p, a, reglages.get().livraison(c, e, "merci"), null);
+        Runnable suite = () -> {
+            if (payer) textes.get().envoyer(p, "histoire-recompense", "montant", Textes.argent(e.argent()), "nom", a.qui().nom());
+            avancer(p, j, c, e);
+        };
+        Dialogue d = dialogues.get(p.getUniqueId());
+        if (d == null) suite.run();     // dans la fenetre du jeu, qui ne cache pas le chat
+        else d.apres = suite;
     }
 
+    /** Annonce l'etape suivante a ce joueur. */
     private void avancer(Player p, Joueur j, Chapitre c, Etape finie) {
         joueurs.ecrireTout();
         montrer(p);
@@ -491,6 +528,11 @@ public final class Histoire implements Listener {
     // ------------------------------------------------------------------------------------------ ce que chacun voit
     /** A appeler chaque seconde. */
     public void rafraichir() {
+        int t = Bukkit.getCurrentTick();
+        if (t - releve >= RELEVE && acteurs.manquants()) {
+            releve = t;
+            acteurs.placer(reglages.get(), hubs);
+        }
         for (Player p : Bukkit.getOnlinePlayers()) {
             Hub h = hubs.ici(p);
             if (h != null) hubs.rattraper(p, h);
@@ -508,7 +550,7 @@ public final class Histoire implements Listener {
         }
         Ici ici = ici(j);
         Dialogue d = dialogues.get(p.getUniqueId());
-        acteurs.montrer(p, h, j, ici, jeu.pack(p), d == null ? null : d.acteur());
+        acteurs.montrer(p, h, j, ici, jeu.pack(p), d == null ? null : d.acteur);
         String depart = ici.etape() == null || !ici.chapitre().hub().equals(h) ? "" : ici.etape().depart();
         isoler(p, d != null || !depart.isEmpty() && p.getLocation().distanceSquared(Hubs.lieu(h, h.reperes().get(depart))) < CHAMBRE * CHAMBRE);
     }

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Brumebourg provisoire : un village de 64 x 64, bati par script pour les chapitres 1 a 5.
 
-    python3 design/hubs/brumebourg.py <dossier>     ecrit brumebourg.txt (x y z etat) et plugin/src/main/resources/hubs.yml (les reperes)
+    python3 design/hubs/brumebourg.py <dossier>     ecrit brumebourg.txt (x y z etat, texte du panneau) et plugin/src/main/resources/hubs.yml (les reperes)
 
 Repere : (0, 0, 0) est le sol au centre de la place, le nord est -z. La vraie carte remplacera ce fichier au Lot 19 :
 seuls le monde et hubs.yml changeront, jamais les chapitres.
@@ -828,7 +828,7 @@ REPERES = {
     "chambre": (-17.5, 6.0625, -1.5, 180, "le joueur se reveille ici, devant son lit"),
     "chambre-lysa": (-17.5, 6, -3.5, 0, "Lysa, a cote du lit"),
     "chambre-lit": (-15.5, 6, -2.5, 90, "Grelot dort au pied du lit"),
-    "auberge": (-24.5, 1, 2.5, -90, "Mere Hilda, derriere son comptoir"),
+    "auberge": (-23.8, 1, 2.5, -90, "Mere Hilda, derriere son comptoir"),
     "auberge-foyer": (-21.5, 1, -3.5, 180, "Grelot, devant la cheminee, apres le reveil"),
     "place": (4.5, 1, 3.5, 45, "arrivee par /hub, une fois le chapitre 1 lance"),
     "marche": (7.5, 1, 12.0, 180, "Tobin, derriere son etal"),
@@ -866,8 +866,12 @@ def batir():
     return M
 
 
+# ce qu'un joueur traverse
+LIBRES = "air|.*carpet|short_grass|bush|fern|poppy|dandelion|azure_bluet|oxeye_daisy|cornflower|wildflowers|.*_sign|.*torch|redstone_wire"
+PANNEAUX = {(-12, 3, 2): "Auberge", (12, 4, -2): "Forge"}
+
 # ou se tient le joueur pour parler, quand 2,3 blocs droit devant ne conviennent pas (enclume, tapis)
-DEVANT = {"chambre-lysa": (-17.5, 6.0625, -1.5), "forge": (15, 1, -2.5)}
+DEVANT = {"chambre-lysa": (-17.5, 6.0625, -1.5), "auberge": (-21.6, 1, 2.5), "marche": (7.5, 1, 9.6), "forge": (15, 1, -2.5)}
 
 HUBS = """# Hubs : le monde de chaque village et ses reperes.
 # Les chapitres et les personnages citent un repere, jamais des coordonnees : changer de carte,
@@ -886,6 +890,27 @@ brumebourg:
 """
 
 
+def devant(nom):
+    if nom in DEVANT:
+        return DEVANT[nom]
+    x, y, z, lacet, _ = REPERES[nom]
+    return x - math.sin(math.radians(lacet)) * 2.3, y, z + math.cos(math.radians(lacet)) * 2.3
+
+
+def places_libres(m):
+    """Un joueur coince dans un bloc verrait la camera de MC GUI changer de place."""
+    for nom in REPERES:
+        if nom in ("auberge-foyer", "chambre-lit"):     # Grelot ne parle pas
+            continue
+        for x, y, z in (devant(nom), REPERES[nom][:3]):
+            for bx in {math.floor(x - .3), math.floor(x + .3)}:
+                for bz in {math.floor(z - .3), math.floor(z + .3)}:
+                    for by in (int(y), int(y) + 1):
+                        e = m.get((bx, by, bz), "air")
+                        if not re.match(LIBRES, e):
+                            print("ATTENTION,", nom, "est dans", e, (bx, by, bz))
+
+
 def hubs_yml(y0):
     lignes = []
     for nom, (x, y, z, lacet, note) in REPERES.items():
@@ -897,7 +922,9 @@ def hubs_yml(y0):
 if __name__ == "__main__":
     d = Path(sys.argv[1])
     m = batir()
-    (d / "brumebourg.txt").write_text("".join(f"{x} {y} {z} {e}\n" for (x, y, z), e in sorted(m.items())))
+    places_libres(m)
+    assert all("sign" in m[p] for p in PANNEAUX)
+    (d / "brumebourg.txt").write_text("".join(f"{x} {y} {z} {e} {PANNEAUX.get((x, y, z), '')}".rstrip() + "\n" for (x, y, z), e in sorted(m.items())))
     (Path(__file__).resolve().parents[2] / "plugin/src/main/resources/hubs.yml").write_text(hubs_yml(80))
     xs, ys, zs = zip(*m)
     print(len(m), "blocs", (min(xs), min(ys), min(zs)), (max(xs), max(ys), max(zs)))
