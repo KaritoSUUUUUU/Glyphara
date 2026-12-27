@@ -44,7 +44,7 @@ public record Wiki(ReglagesWiki textes, List<Categorie> categories, List<String>
                 case "minerais" -> minerais(t, g, outil, r.rayons());
                 case "valeurs" -> valeurs(t, r.valeurs());
                 case "premiers-pas" -> etapes(t, r.tutoriel().entrees());
-                default -> commandes(t);
+                default -> commandes(r.aide());
             };
             if (f.size() > MAX) p.add("wiki : " + f.size() + " fiches dans " + cle + ", " + MAX + " au plus");
             if (!f.isEmpty()) c.add(new Categorie(cle, t.rubriques().get(cle), List.copyOf(f)));
@@ -140,9 +140,10 @@ public record Wiki(ReglagesWiki textes, List<Categorie> categories, List<String>
         return r;
     }
 
-    private static List<Fiche> commandes(ReglagesWiki t) {
-        return t.commandes().stream().map(c -> new Fiche(cle(c.commande()), c.commande(), c.court(), c.icone(), "g-" + c.glyphe() + "-jade", "", c.texte(), "",
-                List.of(), List.of(), List.of())).toList();
+    /** Une fiche par groupe. */
+    private static List<Fiche> commandes(ReglagesAide a) {
+        return a.groupes().stream().map(g -> new Fiche("commandes-" + g.cle(), g.nom(), String.join(", ", g.commandes().stream().map(c -> c.commande().replace(' ', '\u00a0')).toList()), g.icone(),
+                "g-" + g.glyphe() + "-jade", "", g.texte(), "", List.of(), List.of(), List.of(), g.commandes())).toList();
     }
 
     private static String nom(ReglagesWiki t, Material m, List<String> p) {
@@ -185,7 +186,7 @@ public record Wiki(ReglagesWiki textes, List<Categorie> categories, List<String>
         String q = cle(texte);
         if (q.isEmpty()) return List.of();
         List<Fiche> toutes = categories.stream().flatMap(c -> c.fiches().stream()).toList();
-        for (Fiche f : toutes) if (f.cle().equals(q)) return List.of(f);
+        for (Fiche f : toutes) if (f.cle().equals(q) || f.commandes().stream().anyMatch(c -> cle(c.commande()).equals(q))) return List.of(f);
         return toutes.stream().filter(f -> {
             String ou = f.cle() + "-" + cle(f.court());
             return java.util.Arrays.stream(q.split("-")).allMatch(ou::contains);

@@ -7,9 +7,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.jar.JarFile;
@@ -65,8 +63,8 @@ public final class PagesMcgui implements Pages, Listener {
     private final boolean personnelles;
     /** Tick de la derniere fermeture par nos soins, pour chaque joueur. */
     private final Map<UUID, Integer> sorties = new HashMap<>();
-    /** Joueurs arrives a leur page depuis /menus : « Retour » les y ramene. Les autres ont tape une commande, il ferme. */
-    private final Set<UUID> depuisMenus = new HashSet<>();
+    /** Joueurs arrives a leur page depuis /menus ou /aide : « Retour » les y ramene. Les autres ont tape une commande, il ferme. Valeur : la fin du nom des pages. */
+    private final Map<UUID, String> origines = new HashMap<>();
     /** null si cette version de Paper ne le permet pas : E ouvre alors l'inventaire par-dessus la page. */
     private final ToucheInventaire inventaire;
     private Map<String, String> retours = Map.of();
@@ -128,7 +126,7 @@ public final class PagesMcgui implements Pages, Listener {
         UUID u = e.getPlayer().getUniqueId();
         reponses.remove(u);
         sorties.remove(u);
-        depuisMenus.remove(u);
+        origines.remove(u);
         valeurs.remove(u);
         if (inventaire != null) inventaire.retirer(e.getPlayer());
     }
@@ -137,10 +135,12 @@ public final class PagesMcgui implements Pages, Listener {
     public Repli ouvrir(Player p, String page, Map<String, String> v) {
         if (!v.isEmpty() && !personnelles) return Repli.SERVEUR;
         String ici = MCGUI.page(p);
-        if (ici == null) depuisMenus.remove(p.getUniqueId());
-        else if (ici.equals(DOSSIER + Menu.ACCUEIL)) depuisMenus.add(p.getUniqueId());
+        if (ici == null) origines.remove(p.getUniqueId());
+        else if (ici.equals(DOSSIER + Menu.ACCUEIL)) origines.put(p.getUniqueId(), PagesHtml.DEPUIS_MENUS);
+        else if (ici.equals(DOSSIER + MenuAide.PAGE)) origines.put(p.getUniqueId(), PagesHtml.DEPUIS_AIDE);
+        String fin = origines.get(p.getUniqueId());
         if (ici != null && ici.startsWith(DOSSIER + PagesHtml.PALIER) && retours.containsKey(page + PagesHtml.DEPUIS_PALIER)) page += PagesHtml.DEPUIS_PALIER;
-        else if (depuisMenus.contains(p.getUniqueId()) && retours.containsKey(page + PagesHtml.DEPUIS_MENUS)) page += PagesHtml.DEPUIS_MENUS;
+        else if (fin != null && retours.containsKey(page + fin)) page += fin;
         actualiser(p, v);
         descendre(p);       // MC GUI ferme la page precedente et ramene le joueur : voir ToucheInventaire.retirer
         try {

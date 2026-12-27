@@ -28,7 +28,7 @@ class EcranTest {
     void leNiveauLaisseLaPlaceAPasEncoreDIle() throws Exception {
         ReglagesEcran r = livre();
         assertEquals(List.of("Pas encore d'île", "/menus tous les menus", "play.karito.fr"), tableau(r, Ecran.valeurs(r, null, 0)));
-        assertEquals(List.of("Niveau d'île 12", "■■■■■■■■■■ 45 / 100 XP", "/is ton île", "play.karito.fr"), tableau(r, Ecran.valeurs(r, new Progres(12, 45), 6)));
+        assertEquals(List.of("Niveau d'île 12", "■■■■■■■■■■ 45 / 100 XP", "/aide les commandes", "play.karito.fr"), tableau(r, Ecran.valeurs(r, new Progres(12, 45), 6)));
     }
 
     @Test
@@ -48,7 +48,7 @@ class EcranTest {
         Set<String> vues = new HashSet<>();
         for (int s = 0; s < r.astuceSecondes() * r.astuces().size(); s++) vues.add(Ecran.valeurs(r, null, 1_800_000_000L + s).get("astuce"));
         assertEquals(new HashSet<>(r.astuces()), vues);
-        assertEquals(7, vues.size());
+        assertEquals(11, vues.size());
     }
 
     /** Le site change dans config.yml, et un config.yml d'avant ces reglages reste valide. */

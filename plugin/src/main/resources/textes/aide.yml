@@ -1,0 +1,143 @@
+# Les commandes des joueurs : la page /aide et la rubrique « Commandes » du wiki. Une commande ajoutee ici arrive dans les deux.
+# action : ce que fait un clic dans /aide. Celles de menus.yml, ou
+#   valeurs  ouvre la valeur des blocs
+#   lancer   ferme le menu et tape la commande : pour celles qui repondent dans le chat
+#   taper    ferme le menu et prepare la commande dans le chat : pour celles qui attendent un mot. « suite » dit quoi faire
+#   rien     pas dans /aide, seulement dans le wiki
+# court : 18 caracteres au plus. 4 groupes au plus, 7 commandes au plus par groupe dans /aide.
+titre: "Toutes les commandes"
+sous-titre: "Clique sur une commande pour l'ouvrir."
+fermer: "Fermer"
+groupes:
+  - cle: ile
+    nom: "Île"
+    texte: "Ton île et ton équipe."
+    glyphe: prairie
+    icone: GRASS_BLOCK
+    commandes:
+      - commande: "/ile"
+        court: "Ton île"
+        texte: "Te ramène sur ton île, ou t'en fait choisir une si tu n'en as pas. `/is` fait la même chose."
+        icone: GRASS_BLOCK
+        action: ile
+      - commande: "/is invite"
+        court: "Inviter un joueur"
+        texte: "Ajoute son pseudo : `/is invite` puis le nom. Le nombre de places dépend de ton palier."
+        icone: PLAYER_HEAD
+        action: taper
+        suite: "écris le pseudo du joueur"
+      - commande: "/is accept"
+        court: "Rejoindre une île"
+        texte: "Rejoint l'île qui t'invite : `/is accept` puis le pseudo de celui qui t'a invité."
+        icone: LIME_DYE
+        action: taper
+        suite: "écris le pseudo de celui qui t'invite"
+      - commande: "/is kick"
+        court: "Exclure un membre"
+        texte: "Retire un membre de ton île : `/is kick` puis son pseudo."
+        icone: IRON_DOOR
+        action: taper
+        suite: "écris le pseudo du membre"
+      - commande: "/is leave"
+        court: "Quitter l'équipe"
+        texte: "Quitte l'île où l'on t'a invité. Tes objets posés là-bas y restent."
+        icone: OAK_BOAT
+        action: taper
+        suite: "valide avec Entrée"
+  - cle: progression
+    nom: "Progression"
+    texte: "Faire grandir ton île."
+    glyphe: palier
+    icone: BEACON
+    commandes:
+      - commande: "/palier"
+        court: "Agrandir l'île"
+        texte: "Ce qu'il faut pour le palier suivant, et ce qu'il donne."
+        icone: BEACON
+        action: palier
+      - commande: "/generateur"
+        court: "Plus de minerais"
+        texte: "Tes taux, ceux du niveau suivant et son prix. En plus court : `/gen`."
+        icone: LAVA_BUCKET
+        action: ameliorations
+      - commande: "/valeurs"
+        court: "Points par bloc"
+        texte: "Ce que rapporte chaque bloc posé. `/valeurs metaux` ouvre une seule famille."
+        icone: GOLD_BLOCK
+        action: valeurs
+      - commande: "/classement"
+        court: "Les îles en tête"
+        texte: "Les plus hautes îles, et celles qui ont le plus monté depuis lundi."
+        icone: SPYGLASS
+        action: classement
+  - cle: economie
+    nom: "Économie"
+    texte: "Vendre, acheter, donner."
+    glyphe: boutique
+    icone: EMERALD
+    commandes:
+      - commande: "/boutique"
+        court: "Acheter et vendre"
+        texte: "Tous les rayons. `/boutique graines` ouvre un seul rayon."
+        icone: EMERALD
+        action: boutique
+      - commande: "/vendre"
+        court: "L'objet en main"
+        texte: "Vend l'objet en main. `/vendre tout` vend ton sac, sans ta barre du bas ni tes objets renommés, enchantés ou spéciaux."
+        icone: HOPPER
+        action: taper
+        suite: "valide avec Entrée pour vendre ce que tu tiens, ou ajoute « tout »"
+      - commande: "/balance"
+        court: "Ton argent"
+        texte: "Affiche l'argent que tu as."
+        icone: GOLD_INGOT
+        action: lancer
+      - commande: "/pay"
+        court: "Donner de l'argent"
+        texte: "Ajoute un pseudo et un montant : `/pay` puis le nom, puis `50`."
+        icone: GOLD_NUGGET
+        action: taper
+        suite: "écris un pseudo, puis un montant"
+  - cle: aide
+    nom: "Aide"
+    texte: "S'y retrouver, demander."
+    glyphe: wiki
+    icone: KNOWLEDGE_BOOK
+    commandes:
+      - commande: "/menus"
+        court: "Le menu principal"
+        texte: "Tout au même endroit. Affichage : `/menus coffre` ou `/menus page`."
+        icone: NETHER_STAR
+        action: menus
+      - commande: "/wiki"
+        court: "Tout savoir"
+        texte: "Avec un mot, il ouvre la bonne fiche : `/wiki fer`."
+        icone: BOOK
+        action: wiki
+      - commande: "/tutoriel"
+        court: "Les premiers pas"
+        texte: "Les huit étapes du début."
+        icone: WOODEN_PICKAXE
+        action: tutoriel
+      - commande: "/regles"
+        court: "Les règles"
+        texte: "Ce qui est permis, et ce qui ne l'est pas."
+        icone: WRITABLE_BOOK
+        action: regles
+      - commande: "/msg"
+        court: "Message privé"
+        texte: "Un pseudo, puis ton message. `/r` répond."
+        icone: PAPER
+        action: taper
+        suite: "écris un pseudo, puis ton message"
+      - commande: "/helpop"
+        court: "Appeler de l'aide"
+        texte: "Puis ton message : les responsables le lisent."
+        icone: BELL
+        action: taper
+        suite: "écris ton message"
+      - commande: "/aide"
+        court: "Cette liste"
+        texte: "La liste complète, à cliquer. Aussi : `/commandes`."
+        icone: COMPASS
+        action: rien
