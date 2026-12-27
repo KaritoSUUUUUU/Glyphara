@@ -23,7 +23,7 @@ Le serveur ouvre au public après le lot 20, avec les chapitres 1 à 15 ; Cendre
 
 | Lots | Contenu prévu | État |
 | --- | --- | --- |
-| 3 | Paliers d’île, valeur des blocs, classements | En ligne (1.2.0) et testé en jeu le 2026-12-27 ; corrections en 1.2.1 |
+| 3 | Paliers d’île, valeur des blocs, classements | En ligne (1.2.1) et testé en jeu le 2026-12-27 |
 | 4 | Boutique et argent | Moteur écrit, aperçus des menus en calcaire à valider |
 | 5 | Moteur d’histoire, PNJ, dialogues, `/hub`, Brumebourg provisoire, début du chapitre 1 | À faire |
 | Après le 5 | Point sécurité et bugs n° 1 (exploits, duplication, argent, permissions) | À faire |
@@ -45,7 +45,8 @@ La référence détaillée reste `PLAN-SKYBLOCK.md` dans le dépôt (version 5, 
 ## Points ouverts
 
 - [x] Sortie des pages MC GUI : bouton Fermer, touche pour quitter, rappel « Shift pour quitter » (Échap ne ferme pas) — plugin 1.1.1, confirmé en jeu
-- [ ] Plugin 1.2.1, à tester en jeu : menus en coffre sur fond calcaire, un seul message quand on change d’affichage, une barre par condition sur la page Palier
+- [ ] Plugin 1.2.2, à tester en jeu : un même refus (« Ce niveau s’ouvre au palier 2 ») s’affiche au plus une fois toutes les 5 secondes
+- [x] Plugin 1.2.1, confirmé en jeu : menus en coffre sur fond calcaire, un seul message quand on change d’affichage, une barre par condition sur la page Palier
 - [x] Plugin 1.1.2, confirmé en jeu : E ferme la page (un second E ouvre l’inventaire), « Retour » remonte d’un niveau, tableau à droite et barre du haut
 - [ ] Changer l’adresse du site dans la barre du haut quand Glyphara aura le sien : `site`, dans `plugin/src/main/resources/config.yml`
 - [x] Remettre un vrai texte à la place de « Zeub » dans la description du wiki
