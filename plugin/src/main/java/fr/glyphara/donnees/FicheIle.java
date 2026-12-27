@@ -8,7 +8,7 @@ import java.util.UUID;
  * @param semaine lundi de la semaine en cours, en jours
  * @param lundi   plus haut niveau jamais atteint avant cette semaine : cacher ses blocs le dimanche ne fait rien gagner le lundi
  * @param record  plus haut niveau jamais atteint
- * @param compte  empreinte de la liste de blocs avec laquelle l'ile a ete recomptee, 0 si jamais
+ * @param compte  empreinte de valeurs.yml quand l'ile a ete recomptee, 0 si jamais
  */
 public record FicheIle(UUID ile, int palier, long semaine, int lundi, int record, int compte) {
     public FicheIle palier(int p) {
@@ -20,9 +20,12 @@ public record FicheIle(UUID ile, int palier, long semaine, int lundi, int record
         return new FicheIle(ile, palier, s, s == semaine ? lundi : record, Math.max(record, niveau), compte);
     }
 
-    /** Recomptee : les blocs retrouves n'ont pas ete poses cette semaine. */
+    /**
+     * Recomptee : les blocs retrouves n'ont pas ete poses cette semaine. L'ancien record ne compte plus : il a peut-etre ete mesure
+     * a une autre echelle, et l'ile devrait le rattraper avant de reapparaitre au classement de la semaine.
+     */
     public FicheIle recomptee(int empreinte, int niveau) {
-        return new FicheIle(ile, palier, semaine, Math.max(lundi, niveau), Math.max(record, niveau), empreinte);
+        return new FicheIle(ile, palier, semaine, niveau, niveau, empreinte);
     }
 
     /** Niveaux gagnes cette semaine. */
