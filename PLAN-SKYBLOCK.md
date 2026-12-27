@@ -761,11 +761,14 @@ Entre les deux, les Lots 3 à 8 ajoutent chacun leurs fiches : valeurs et palier
 | Sujet | Constat |
 |---|---|
 | Personnages | Les mannequins du jeu portent nos peaux, lues dans le pack du serveur. Aucun plugin de PNJ à ajouter |
-| Sans le pack | La peau manquerait : ces joueurs verront un villageois du bon métier à la place **[à tester]** |
+| Sans le pack | La peau manquerait : ces joueurs voient un villageois du bon métier à la place |
 | Bandeau | Le personnage reste visible au-dessus. MC GUI tourne la vue vers un point cardinal : le plugin place donc le joueur face au personnage |
 | Place | S'il manque de la place autour du joueur, MC GUI change de caméra et cache le personnage. Chaque repère de dialogue doit être dégagé |
 | Bulles | Une page par bulle, reliées par des liens : pas de clignotement. Le premier appui sur Espace est à lire par notre plugin |
 | Brume | Un biome à nous, dans un petit datapack livré avec le monde : couleur et distance de la brume, sans pack ni shader |
+| Changement de monde | MC GUI garde une image du monde derrière la page. Ouverte pendant l'écran de chargement, elle montrerait l'ancien monde : le plugin attend que le joueur voie le hub |
+| Discussion | Les messages s'affichent par-dessus le bandeau : ceux d'une étape attendent la fin du dialogue |
+| WorldGuard | Refuser l'apparition des créatures dans le hub bloquerait aussi nos personnages : le hub interdit seulement de casser, poser et se battre |
 
 **Wiki sans divulgation :** une fiche de personnage ou de lieu n'apparaît qu'une fois rencontré.
 
@@ -778,7 +781,7 @@ Les règles viennent de la bible : 1 à 4 joueurs, le chef lance le chapitre.
 | Un membre en est au même point | Il valide l'étape avec le groupe |
 | Un membre est plus avancé | Il aide, ne perd rien, ne valide rien. Petite récompense, une fois par jour |
 | Un membre est moins avancé | Il participe au combat, sans avancer dans l'histoire |
-| Ressources à livrer | Chaque membre qui valide apporte les siennes |
+| Ressources à livrer | **Une seule livraison pour tout le groupe, payée une seule fois.** Tous ceux qui valident l'étape sont marqués : aucun ne peut la refaire, ni seul, ni dans un autre groupe |
 | Dialogue | Chacun lit à son rythme ; le combat part quand tous sont prêts |
 | Difficulté | Vie des ennemis × 1, 1,6, 2,2 et 2,8 pour 1 à 4 joueurs |
 | Tous à terre | Le combat recommence, rien n'est perdu |
@@ -956,6 +959,9 @@ Tous les 5 lots, sans nouveauté dedans. Livrable : un rapport, les corrections,
 - [ ] **Objets spéciaux :** renommé, enchanté, objet Nexo, première rune, objet de quête. Ni `/vendre`, ni `/vendre tout`, ni les menus ne les prennent.
 - [ ] **Barre du bas :** aucun menu ni `/vendre tout` n'y touche.
 - [ ] **Duplication :** clics répétés, inventaire plein, déconnexion ou mort pendant un achat ou une vente. Argent et objets tombent juste au centime.
+- [ ] **Livraison à Aldric :** 16 bûches et 64 pierres contre $150, une seule fois par joueur. Double appui, `/histoire reprendre`, déconnexion au moment du clic, redémarrage, mode créatif : jamais deux paiements, jamais un paiement sans les objets.
+- [ ] **Livraison en groupe** (dès le Lot 6) : un seul paiement pour le groupe. Un membre qui l'a déjà faite, seul ou ailleurs, ne la refait pas en changeant de groupe.
+- [ ] **Objets d'histoire :** le pain de Hilda ne se vend pas, ne se jette pas et ne se reçoit qu'une fois.
 
 ### Contenu d'un lot
 
@@ -1028,7 +1034,8 @@ Les jars tiers ne vont pas dans git : seulement leur nom, leur version et leur S
 | **Lot 1** | **Déployé** le 2026-12-18 (`lot1-iles-menus`, plugin `Glyphara 1.0.0`). **Validé en jeu** le 2026-12-19 : tableaux des îles alignés, arrivée et générateur bons |
 | **Lot 2** | **Déployé** le 2026-12-20 à 14:41 (`lot2-generateur-wiki`, plugin `Glyphara 1.1.0`, journal TERMINE) : `/menus` sur deux colonnes, menu du générateur, `/wiki`, `/wiki fer` |
 | **Lot 3** | **En ligne** depuis le 2026-12-27 (plugin `Glyphara 1.2.0`, mise à jour automatique) et **testé en jeu** le même jour : exploits bloqués, pages Palier et Classement, tableau à droite. Corrections `1.2.1` (fond calcaire de tous les menus en coffre, message d'affichage unique, une barre par condition) **confirmées en jeu** le même jour. `1.2.2` : un même refus ne se répète pas avant 5 secondes. `1.2.3` : 200 points par niveau d'île |
-| **Lot 4** | **En ligne et testé en jeu** le 2026-12-27 (plugin `Glyphara 1.3.0`), échange de villageois rentable bloqué compris. `1.3.1` : `/generateur`, `/valeurs`, `/ile` et `/aide`. L'ancien début, au style « Arbre de progrès », reste sur la VM (branche locale `lot4-boutique`) |
+| **Lot 4** | **En ligne et testé en jeu** le 2026-12-27 (plugin `Glyphara 1.3.0`), échange de villageois rentable bloqué compris. `1.3.1`, confirmée en jeu : `/generateur`, `/valeurs`, `/ile` et `/aide`. L'ancien début, au style « Arbre de progrès », reste sur la VM (branche locale `lot4-boutique`) |
+| **Lot 5** | **Codé et essayé sur serveur jetable** le 2026-12-27 (plugin `Glyphara 1.4.0`, lot `lot5-hub`) : moteur d'histoire, hub provisoire de Brumebourg, journal, étapes 1 à 3 du chapitre 1. **À mettre en ligne et à tester en jeu** |
 | **Histoire et univers** | **Écrits** le 2026-12-21 (`HISTOIRE.md`) |
 | **Version 5 du plan** | **Validée** le 2026-12-26, décisions 31 à 37 comprises |
 | **Mise à jour automatique** (GitHub vers Pelican) | **Active** depuis le 2026-12-20, avec et sans redémarrage. La première avec redémarrage a échoué parce que Pelican autorisait 0 sauvegarde : limite passée à 3 le 2026-12-26. Le programme remplace ses propres sauvegardes quand la limite est atteinte (branche `maj-sauvegardes`). Les autres plugins et les mondes passent toujours par un lot et `deploy.sh` |

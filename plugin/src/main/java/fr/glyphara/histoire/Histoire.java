@@ -23,6 +23,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockPlaceEvent;
+import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerInteractAtEntityEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
@@ -119,6 +120,8 @@ public final class Histoire implements Listener {
     /** Ticks entre deux retours des personnages disparus, et le tick du dernier. */
     private static final int RELEVE = 200;
     private int releve = -RELEVE;
+    /** Ceux qui voyagent, et ce qui suivra quand leur jeu montrera le nouveau monde. */
+    private final Map<UUID, Runnable> voyages = new HashMap<>();
     /** Ceux qui ne voient pas les autres joueurs en ce moment. */
     private final Set<UUID> seuls = new HashSet<>();
 
@@ -191,12 +194,35 @@ public final class Histoire implements Listener {
         String depart = ici.etape() != null && ici.chapitre().hub().equals(h) ? ici.etape().depart() : "";
         jeu.fermer(p);
         Bukkit.getScheduler().runTaskLater(plugin, () -> {
-            if (p.isConnected() && !p.isDead()) hubs.aller(p, h, depart).thenAccept(fait -> {
+            if (!p.isConnected() || p.isDead()) return;
+            boolean voyage = !h.equals(hubs.ici(p));
+            Runnable suite = () -> {
+                if (!depart.isEmpty()) commencer(p);
+            };
+            hubs.aller(p, h, depart).thenAccept(fait -> {
                 if (!fait) return;
                 montrer(p);
-                if (!depart.isEmpty()) Bukkit.getScheduler().runTaskLater(plugin, () -> commencer(p), 10);
+                if (!voyage) {
+                    Bukkit.getScheduler().runTaskLater(plugin, suite, 5);
+                    return;
+                }
+                voyages.put(p.getUniqueId(), suite);
+                // Si rien ne le signale, la suite part quand meme au bout de 10 secondes
+                Bukkit.getScheduler().runTaskLater(plugin, () -> {
+                    if (voyages.remove(p.getUniqueId(), suite)) suite.run();
+                }, 200);
             });
         }, 2);
+    }
+
+    /**
+     * MC GUI garde une image du monde derriere la page : ouverte pendant l'ecran de chargement, elle montrerait encore l'ancien monde.
+     * Le jeu ne bouge pas le joueur tant que cet ecran est la, et Hubs le pose un peu au-dessus du sol : sa chute dit que le monde s'affiche.
+     */
+    @EventHandler
+    public void charge(PlayerMoveEvent e) {
+        Runnable suite = voyages.remove(e.getPlayer().getUniqueId());
+        if (suite != null) Bukkit.getScheduler().runTaskLater(plugin, suite, 10);
     }
 
     /** Celui qui attend le joueur a son point de depart prend la parole de lui-meme. */
@@ -575,6 +601,7 @@ public final class Histoire implements Listener {
         UUID u = e.getPlayer().getUniqueId();
         dialogues.remove(u);
         clics.remove(u);
+        voyages.remove(u);
         seuls.remove(u);
         acteurs.oublier(e.getPlayer());
     }

@@ -89,7 +89,8 @@ public final class Hubs implements Listener {
     /** @param repere vide pour l'accueil du hub */
     CompletableFuture<Boolean> aller(Player p, Hub h, String repere) {
         p.leaveVehicle();
-        return p.teleportAsync(lieu(h, h.reperes().get(repere.isEmpty() ? h.accueil() : repere)), TeleportCause.PLUGIN);
+        // Un peu au-dessus du sol : la petite chute signale que le joueur voit le hub (voir Histoire.charge)
+        return p.teleportAsync(lieu(h, h.reperes().get(repere.isEmpty() ? h.accueil() : repere)).add(0, .1, 0), TeleportCause.PLUGIN);
     }
 
     /** A appeler chaque seconde : qui tombe du village y revient, sans attendre le fond du vide. */
