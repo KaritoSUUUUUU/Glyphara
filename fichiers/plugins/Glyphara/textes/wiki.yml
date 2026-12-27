@@ -1,4 +1,4 @@
-# Le wiki en jeu, /wiki. Les fiches se font toutes seules : iles.yml, paliers.yml, valeurs.yml, tutoriel.yml et les niveaux de generateur de SuperiorSkyblock2.
+# Le wiki en jeu, /wiki. Les fiches se font toutes seules : iles.yml, paliers.yml, valeurs.yml, tutoriel.yml, aide.yml et les niveaux de generateur de SuperiorSkyblock2.
 # Ici : les titres, les descriptions et les noms francais. Un minerai ou un objet sans nom ici est signale au demarrage.
 titre: "Wiki"
 sous-titre: "{nombre} fiches, tirées des réglages du serveur."
@@ -53,7 +53,7 @@ categories:
   commandes:
     nom: "Commandes"
     texte: "Celles qui te serviront."
-    intro: "À taper dans le chat."
+    intro: "À taper dans le chat, ou à cliquer dans `/aide`."
     toutes: "Toutes les commandes"
     glyphe: commande
     icone: WRITABLE_BOOK
@@ -62,7 +62,7 @@ phrases:
   ile-coffre: "Dans le coffre de départ"
   niveau: "Niveau {niveau}"
   niveau-depart: "Départ"
-  niveau-premier: "Ce que donne ton générateur au début. La suite s'achète avec `/is upgrade`."
+  niveau-premier: "Ce que donne ton générateur au début. La suite s'achète avec `/generateur`."
   niveau-nouveau: "Nouveau à ce niveau : {noms}."
   niveau-rien: "Rien de nouveau, mais moins de pierre et plus de minerais."
   niveau-taux: "Sur 100 blocs minés"
@@ -130,65 +130,3 @@ objets:
   BIRCH_SAPLING: "Pousse de bouleau"
   SUGAR_CANE: "Canne à sucre"
   BREAD: "Pain"
-# Liste choisie : les commandes d'administration n'ont rien a faire ici. 12 au plus.
-commandes:
-  - commande: "/is"
-    court: "Ton île"
-    texte: "Te ramène sur ton île, ou t'en fait choisir une si tu n'en as pas."
-    glyphe: prairie
-    icone: GRASS_BLOCK
-  - commande: "/is upgrade"
-    court: "Le générateur"
-    texte: "Ouvre le menu du générateur : tes taux, ceux du niveau suivant et son prix."
-    glyphe: generateur
-    icone: LAVA_BUCKET
-  - commande: "/palier"
-    court: "Agrandir l'île"
-    texte: "Ce qu'il faut pour le palier suivant, et ce qu'il donne."
-    glyphe: palier
-    icone: BEACON
-  - commande: "/boutique"
-    court: "Acheter et vendre"
-    texte: "Tous les rayons. Avec le nom d'un rayon, elle s'ouvre droit dessus : `/boutique graines`."
-    glyphe: boutique
-    icone: EMERALD
-  - commande: "/vendre"
-    court: "Vendre"
-    texte: "Vend l'objet que tu tiens. `/vendre tout` vend ton sac, mais jamais ta barre du bas ni un objet renommé, enchanté ou spécial."
-    glyphe: butin
-    icone: HOPPER
-  - commande: "/classement"
-    court: "Les plus hautes îles"
-    texte: "Les plus hautes îles, et celles qui ont le plus monté depuis lundi."
-    glyphe: classement
-    icone: GOLD_BLOCK
-  - commande: "/is invite"
-    court: "Inviter"
-    texte: "Tape `/is invite` suivi d'un pseudo. Il te rejoint avec `/is accept` suivi du tien. Le nombre de places dépend de ton palier."
-    glyphe: ami
-    icone: PLAYER_HEAD
-  - commande: "/is kick"
-    court: "Exclure"
-    texte: "Retire un membre de ton île : `/is kick` suivi de son pseudo."
-    glyphe: ami
-    icone: IRON_DOOR
-  - commande: "/is leave"
-    court: "Partir"
-    texte: "Quitte l'île où l'on t'a invité. Tes objets posés là-bas y restent."
-    glyphe: air
-    icone: OAK_BOAT
-  - commande: "/menus"
-    court: "Tout au même endroit"
-    texte: "Le menu principal. `/menus coffre` et `/menus page` changent son affichage."
-    glyphe: glyphara
-    icone: NETHER_STAR
-  - commande: "/wiki"
-    court: "Ce wiki"
-    texte: "Ajoute un mot pour aller droit à une fiche, par exemple `/wiki fer`. Avec un shader : `/wiki coffre`."
-    glyphe: wiki
-    icone: BOOK
-  - commande: "/balance"
-    court: "Ton argent"
-    texte: "Affiche l'argent que tu as. Pour en donner : `/pay` suivi d'un pseudo et du montant."
-    glyphe: regle
-    icone: GOLD_INGOT
