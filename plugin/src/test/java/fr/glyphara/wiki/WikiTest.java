@@ -76,7 +76,7 @@ public class WikiTest {
         assertEquals(2, arche.faits().size());
         assertEquals("4 000 points", metaux.objets().getLast().valeur());
         assertEquals("1 point", w.aller("valeur-pierre").fiche().objets().getFirst().valeur());
-        assertEquals("100 points font un niveau d'île", metaux.detail());
+        assertEquals("200 points font un niveau d'île", metaux.detail());
         assertEquals(List.of("autel"), w.chercher("autel").stream().map(Fiche::cle).toList());
     }
 

@@ -286,12 +286,12 @@ Un niveau par île. Taux en % :
 
 **Réglages du Lot 3** (`valeurs.yml` et `paliers.yml` du plugin, images dans `apercus/lot3/`) **[validé le 2026-12-20]** :
 
-- **100 points font un niveau.** Les blocs de l'île de départ ne comptent pas : tout le monde commence à 0.
+- **200 points font un niveau** **[validé le 2026-12-27]**, 100 au départ : 2 blocs de diamant suffisaient au palier 2. Le bloc de diamant garde sa valeur (450 points, 2 par dollar comme les autres minerais). Baisser le seul diamant aurait poussé à le vendre pour empiler de la pierre. Un palier déjà passé reste acquis. Les blocs de l'île de départ ne comptent pas : tout le monde commence à 0.
 - **Rendement décroissant :** un même bloc compte plein jusqu'à 1 000, à moitié jusqu'à 5 000, puis plus du tout. SuperiorSkyblock2 ne sait pas le faire, notre plugin calcule le niveau à partir de son comptage des blocs.
 - **Valeurs alignées sur la vente :** environ 2 points par $1 de minerai, quel que soit le minerai. Minerais bruts, dalles et blocs absents de la liste valent 0.
 - **Deux classements au lieu de trois :** niveau d'île, et niveaux gagnés depuis lundi. « Valeur » donnerait le même ordre que « niveau ».
 - **La semaine se compte depuis le plus haut niveau déjà atteint :** casser ses blocs le dimanche et les reposer le lundi ne fait rien gagner.
-- **SuperiorSkyblock2 ne compte que les blocs de `block-values/worth.yml`**, écrit par `outils/valeurs_superior.py` à partir de `valeurs.yml`. Si la liste change, chaque île est recomptée une fois, l'une après l'autre.
+- **SuperiorSkyblock2 ne compte que les blocs dont il connaît la valeur.** Le plugin lui donne lui-même la liste de `valeurs.yml`. Si ce fichier change, chaque île est recomptée une fois, l'une après l'autre.
 
 ### 3.4 Quêtes et défis
 
@@ -316,8 +316,11 @@ Une seule monnaie. La règle : **tout ce qui crée de l'argent doit avoir en fac
 | Événements | Forge, taxe du marché (5 %) |
 | | Gravure de runes, respec du grimoire, paliers d'île, Grand Glyphe |
 
-- **Boutique par catégories**, `/vendre` pour l'objet en main, `/vendre tout`, et coffre de vente automatique plus tard.
-- **Garde-fou automatique :** un test refuse tout objet achetable moins cher que son prix de vente, recettes comprises. C'est la faille la plus courante des Skyblocks.
+- **Boutique par catégories** (`/boutique`), `/vendre` pour l'objet en main, `/vendre tout`, et coffre de vente automatique plus tard.
+- **Jamais vendus :** la barre du bas (seul `/vendre` vend l'objet tenu en main), et tout objet spécial : renommé, enchanté, usé, marqué par un plugin, objets de Nexo, et objets d'histoire à partir du Lot 5. Une liste noire, `jamais-vendre` dans `boutique.yml`, complète la règle.
+- **Règle de sécurité :** pour chaque objet, l'achat coûte strictement plus que la vente, bonus de vente au plafond compris (+15 %). Vaut aussi pour ce qui se fabrique avec des objets achetés, même en chaîne. Le plugin le vérifie au démarrage et à chaque `/glyphara recharger` : un prix incohérent n'est pas chargé, et la console dit pourquoi. C'est la faille la plus courante des Skyblocks.
+- **Villageois :** un troc est refusé quand la boutique vend ce qu'il demande pour moins que ce que rapporte ce qu'il donne. Sans cela, 10 boules d'argile à $10 deviennent une émeraude à $40.
+- **Objets d'histoire (Lot 5) :** chacun portera la marque invisible `glyphara:histoire`, déjà dans la liste noire.
 - **Prix dans un seul fichier**, lu par la boutique, les minions et la valeur d'île.
 
 ### 3.6 Minions : des golems
@@ -413,7 +416,7 @@ Ces temps sont des ordres de grandeur. **Le calendrier dépend surtout de tes va
 | Vitesse des golems | +40 % |
 
 - Au plafond de minage, le générateur 8 arrive vers 20 heures au lieu de 31,5. La simulation sera relancée à chaque lot.
-- **Le test anti-boucle de la boutique (section 3.5) devra compter le bonus de vente au plafond.** Sinon, un objet sans danger aujourd'hui devient une planche à billets le jour où le métier donne +15 %.
+- **Le test anti-boucle de la boutique (section 3.5) compte déjà le bonus de vente au plafond** (`Controle.BONUS`, 15 %, à suivre si ce plafond change). Sinon, un objet sans danger aujourd'hui devient une planche à billets le jour où le métier donne +15 %.
 - Pas de stats Attaque ou Défense : uniquement des effets lisibles (« 8 % de chance de doubler le minerai »).
 
 **3. Compter dès le Lot 1.** Un seul module enregistre les actions (bloc miné, récolte, mob, pêche, vente, fabrication), et tous les systèmes le lisent. Les collections, les métiers et l'essence du grimoire seront donc **rétroactifs** : personne ne perdra ses heures de bêta ou de début de serveur.
@@ -547,25 +550,25 @@ Le bonus du palier 3 passe par le calculateur commun : il compte dans le plafond
 
 **Un palier demande trois choses :** un niveau d'île, un générateur ou de l'argent (table ci-dessous, inchangée), et maintenant **un chapitre terminé** **[validé]**.
 
-- **Un chapitre pas encore sorti ne bloque rien.** Le palier s'ouvre alors sans lui. Sinon, après l'ouverture, un joueur atteindrait le palier 8 vers 35 heures et devrait attendre la sortie de Cendrefort.
+- **Un chapitre pas encore sorti ne bloque rien.** Le palier s'ouvre alors sans lui. Sinon, après l'ouverture, un joueur atteindrait le palier 8 vers 39 heures et devrait attendre la sortie de Cendrefort.
 - **Un palier obtenu n'est jamais repris**, même quand son chapitre sort plus tard.
 - **Le membre le plus avancé de l'île compte.** L'histoire est personnelle, le palier appartient à l'île.
 - **L'île ouvre des systèmes par les paliers, les hubs par les chapitres.** L'hôtel des ventes, la banque, l'académie et le marché noir suivent donc l'histoire du joueur, pas son île.
 
-**Table du Lot 3 [validé le 2026-12-20]**, dans `paliers.yml`. L'argent des paliers 2 à 8 est le prix du générateur : on ne paie pas deux fois. Le palier n autorise l'achat du générateur n + 1. Dans `paliers.yml`, une clé `chapitre` s'ajoute dès le Lot 3 ; elle reste sans effet tant que le chapitre n'est pas sorti.
+**Table du Lot 3 [validé le 2026-12-20, temps recalculés à 200 points par niveau le 2026-12-27]**, dans `paliers.yml`. L'argent des paliers 2 à 8 est le prix du générateur : on ne paie pas deux fois. Le palier n autorise l'achat du générateur n + 1. Dans `paliers.yml`, une clé `chapitre` s'ajoute dès le Lot 3 ; elle reste sans effet tant que le chapitre n'est pas sorti.
 
 | Palier | Niveau d'île | Générateur | Prix | Taille | Équipe | Arrive vers (`outils/simulation_paliers.py`) |
 |---|---|---|---|---|---|---|
 | 1 Éclat | 0 | 1 | | 51 × 51 | 4 | début |
-| 2 Fragment | 5 | 2 | | 61 × 61 | 4 | 0,3 h |
-| 3 Îlot | 12 | 3 | | 71 × 71 | 5 | 1,7 h |
-| 4 Veilleur | 25 | 4 | | 81 × 81 | 5 | 4 h |
-| 5 Autel | 45 | 5 | | 101 × 101 | 6 | 7,5 h |
-| 6 Sanctuaire | 80 | 6 | | 121 × 121 | 6 | 13 h |
-| 7 Bastion | 130 | 7 | | 141 × 141 | 7 | 22 h |
-| 8 Citadelle | 200 | 8 | | 161 × 161 | 7 | 35 h |
-| 9 Arche | 320 | 8 | $150 000 | 181 × 181 | 8 | 50 h |
-| 10 Couronne | 500 | 8 | $300 000 | 201 × 201 | 8 | 78 h |
+| 2 Fragment | 5 | 2 | | 61 × 61 | 4 | 0,6 h |
+| 3 Îlot | 12 | 3 | | 71 × 71 | 5 | 2,3 h |
+| 4 Veilleur | 25 | 4 | | 81 × 81 | 5 | 5 h |
+| 5 Autel | 45 | 5 | | 101 × 101 | 6 | 9 h |
+| 6 Sanctuaire | 80 | 6 | | 121 × 121 | 6 | 15 h |
+| 7 Bastion | 130 | 7 | | 141 × 141 | 7 | 25 h |
+| 8 Citadelle | 200 | 8 | | 161 × 161 | 7 | 39 h |
+| 9 Arche | 320 | 8 | $150 000 | 181 × 181 | 8 | 55 h |
+| 10 Couronne | 500 | 8 | $300 000 | 201 × 201 | 8 | 86 h |
 
 **Un invité ou un nouveau membre** profite du palier de l'île, mais doit avoir atteint lui-même le chapitre 14 pour accéder à l'hôtel des ventes. Cela freine les doubles comptes.
 
@@ -933,6 +936,16 @@ Tous les 5 lots, sans nouveauté dedans. Livrable : un rapport, les corrections,
 | 4 | Lot 20 | Hôtel des ventes, objets uniques, coupure du serveur au pire moment, anti-triche |
 | 5 | Lot 25 | Boss, donjons, butin, objets liés |
 
+**Tests d'exploit de la boutique, au point n° 1.** À refaire sur le vrai serveur, avec un compte non op :
+
+- [ ] **Règle des prix :** acheter puis revendre chaque objet présent des deux côtés perd toujours de l'argent.
+- [ ] **Prix incohérent :** mettre l'achat au prix de la vente, puis en dessous. Le plugin refuse l'objet et l'écrit dans la console, au démarrage comme après `/glyphara recharger`.
+- [ ] **Recettes :** acheter, fabriquer, fondre ou casser, puis revendre ne rapporte rien, recettes ajoutées par d'autres plugins comprises.
+- [ ] **Villageois :** argile et verre achetés, contre émeraudes : troc refusé. Blé cultivé contre émeraudes : accepté.
+- [ ] **Objets spéciaux :** renommé, enchanté, objet Nexo, première rune, objet de quête. Ni `/vendre`, ni `/vendre tout`, ni les menus ne les prennent.
+- [ ] **Barre du bas :** aucun menu ni `/vendre tout` n'y touche.
+- [ ] **Duplication :** clics répétés, inventaire plein, déconnexion ou mort pendant un achat ou une vente. Argent et objets tombent juste au centime.
+
 ### Contenu d'un lot
 
 ```
@@ -1003,8 +1016,8 @@ Les jars tiers ne vont pas dans git : seulement leur nom, leur version et leur S
 | Version 4 du plan | **Validée** le 2026-12-18, décisions 20 à 26 comprises |
 | **Lot 1** | **Déployé** le 2026-12-18 (`lot1-iles-menus`, plugin `Glyphara 1.0.0`). **Validé en jeu** le 2026-12-19 : tableaux des îles alignés, arrivée et générateur bons |
 | **Lot 2** | **Déployé** le 2026-12-20 à 14:41 (`lot2-generateur-wiki`, plugin `Glyphara 1.1.0`, journal TERMINE) : `/menus` sur deux colonnes, menu du générateur, `/wiki`, `/wiki fer` |
-| **Lot 3** | **En ligne** depuis le 2026-12-27 (plugin `Glyphara 1.2.0`, mise à jour automatique) et **testé en jeu** le même jour : exploits bloqués, pages Palier et Classement, tableau à droite. Corrections en `1.2.1`, branche `corrections-lot3` : fond calcaire de tous les menus en coffre, message d'affichage unique, une barre par condition |
-| **Lot 4** | **Commencé** le 2026-12-20, au style « Arbre de progrès » : menus à refaire. Enregistré sur la VM seulement, branche locale `lot4-boutique`, non envoyée |
+| **Lot 3** | **En ligne** depuis le 2026-12-27 (plugin `Glyphara 1.2.0`, mise à jour automatique) et **testé en jeu** le même jour : exploits bloqués, pages Palier et Classement, tableau à droite. Corrections `1.2.1` (fond calcaire de tous les menus en coffre, message d'affichage unique, une barre par condition) **confirmées en jeu** le même jour. `1.2.2` : un même refus ne se répète pas avant 5 secondes. `1.2.3` : 200 points par niveau d'île |
+| **Lot 4** | **Codé** le 2026-12-27 (plugin `Glyphara 1.3.0`, branche `lot4-boutique-calcaire`), menus en calcaire d'après les aperçus validés. Essayé sur un Paper jetable avec un vrai client. À tester en jeu. L'ancien début, au style « Arbre de progrès », reste sur la VM (branche locale `lot4-boutique`) |
 | **Histoire et univers** | **Écrits** le 2026-12-21 (`HISTOIRE.md`) |
 | **Version 5 du plan** | **Validée** le 2026-12-26, décisions 31 à 37 comprises |
 | **Mise à jour automatique** (GitHub vers Pelican) | **Active** depuis le 2026-12-20, avec et sans redémarrage. La première avec redémarrage a échoué parce que Pelican autorisait 0 sauvegarde : limite passée à 3 le 2026-12-26. Le programme remplace ses propres sauvegardes quand la limite est atteinte (branche `maj-sauvegardes`). Les autres plugins et les mondes passent toujours par un lot et `deploy.sh` |

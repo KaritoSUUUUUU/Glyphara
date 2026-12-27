@@ -75,7 +75,8 @@ public class PaliersTest {
         assertEquals(3000, v.points(Map.of(Material.COBBLESTONE, 5000L)));
         assertEquals(3000, v.points(Map.of(Material.COBBLESTONE, 1_000_000L)));
         assertEquals(0, v.points(Map.of(Material.DIRT, 500L, Material.DIAMOND_ORE, 64L)));
-        assertEquals(7, v.niveau(Map.of(Material.EMERALD_BLOCK, 1L, Material.COBBLESTONE, 99L)));
+        assertEquals(3, v.niveau(Map.of(Material.EMERALD_BLOCK, 1L, Material.COBBLESTONE, 99L)));
+        assertEquals(4, v.niveau(Map.of(Material.DIAMOND_BLOCK, 2L)));      // le palier 2 demande un niveau 5
     }
 
     /** Seize couleurs de laine ne valent pas seize plafonds, et toutes les essences de bois se valent. */
@@ -134,9 +135,9 @@ public class PaliersTest {
         @Override public void agrandir(UUID i, int rayon, int membres) { tailles.put(i, rayon + "/" + membres); }
         @Override public void recompter(UUID i, Runnable fini) { recomptees.add(i); fini.run(); }
         @Override public boolean peutAmeliorer(Player p) { return droit; }
-        @Override public boolean prendre(Player p, long n) { if (argent < n) return false; argent -= n; return true; }
-        @Override public long argent(Player p) { return argent; }
-        @Override public boolean donner(Player p, long n) { argent += n; return true; }
+        @Override public boolean prendreCentimes(Player p, long n) { if (argent * 100 < n) return false; argent -= n / 100; return true; }
+        @Override public long centimes(Player p) { return argent * 100; }
+        @Override public boolean donnerCentimes(Player p, long n) { argent += n / 100; return true; }
     }
 
     private Donnees base() throws Exception {
@@ -161,7 +162,7 @@ public class PaliersTest {
             assertEquals("25/4", i.tailles.get(i.ile));
             assertEquals(List.of(Manque.GENERATEUR, Manque.NIVEAU), p.vue(null).manques());
             assertEquals(Passage.PAS_PRET, p.passer(null));
-            i.blocs(i.ile, 1);      // niveau 7
+            i.blocs(i.ile, 2);      // niveau 7
             i.generateur = 2;
             i.droit = false;
             assertEquals(Passage.SANS_DROIT, p.passer(null));
@@ -184,7 +185,7 @@ public class PaliersTest {
         for (var p : r.paliers()) assertEquals(List.of(), ReglagesPaliers.manques(p, p.niveau(), p.generateur(), p.prix()));
     }
 
-    /** Le tableau de droite : 100 points par niveau, donc 1 XP par point, et la meme echelle si le reglage change. */
+    /** Le tableau de droite va de 0 a 99 XP, quel que soit le nombre de points par niveau. */
     @Test
     void lesPointsFontLeNiveauEtLXp() throws Exception {
         assertEquals(new Paliers.Progres(0, 0), Paliers.Progres.de(0, 100));
@@ -197,8 +198,8 @@ public class PaliersTest {
             assertNull(p.progres(null));
             i.ile = ILES.getFirst();
             i.blocs.put(i.ile, Map.of(Material.EMERALD_BLOCK, 1L, Material.COBBLESTONE, 45L));
-            assertEquals(new Paliers.Progres(7, 45), p.progres(null));
-            assertEquals(7, p.vue(null).niveau());
+            assertEquals(new Paliers.Progres(3, 72), p.progres(null));      // 745 points
+            assertEquals(3, p.vue(null).niveau());
         }
     }
 
@@ -239,8 +240,8 @@ public class PaliersTest {
         Reglages r = reglages();
         FaussesIles i = new FaussesIles();
         UUID a = ILES.get(0), b = ILES.get(1);
-        i.blocs(a, 10);     // niveau 70
-        i.blocs(b, 20);
+        i.blocs(a, 20);     // niveau 70
+        i.blocs(b, 40);
         try (Donnees d = base()) {
             Paliers p = service(r, i, d);
             long maintenant = System.currentTimeMillis();
@@ -249,21 +250,52 @@ public class PaliersTest {
             assertEquals(List.of(), p.classement().semaine());      // deja la avant les paliers : recomptees, pas gagnees
             assertEquals(java.util.Set.of(a, b), new java.util.HashSet<>(i.recomptees));
             assertEquals(2, i.recomptees.size());
-            i.blocs(a, 30);
+            i.blocs(a, 60);
             p.rafraichir(maintenant);
             assertEquals(List.of(140), p.classement().semaine().stream().map(Rang::valeur).toList());
-            i.blocs(a, 5);          // caches avant lundi, reposes apres
+            i.blocs(a, 10);         // caches avant lundi, reposes apres
             p.rafraichir(maintenant + 7 * JOUR);
-            i.blocs(a, 30);
+            i.blocs(a, 60);
             p.rafraichir(maintenant + 7 * JOUR);
             assertEquals(List.of(), p.classement().semaine());
-            i.blocs(a, 31);
+            i.blocs(a, 62);
             p.rafraichir(maintenant + 7 * JOUR);
             assertEquals(List.of(7), p.classement().semaine().stream().map(Rang::valeur).toList());
             assertEquals(1, Classement.place(p.classement().niveaux(), a));
             assertEquals(0, Classement.place(p.classement().niveaux(), ILES.get(5)));
             p.supprimee(a);
             assertEquals(1, p.palier(a));
+        }
+    }
+
+    /** De 100 a 200 points par niveau : une ile ne doit pas rester bloquee sous un record mesure a l'ancienne echelle. */
+    @Test
+    void changerLEchelleNeFigePasLeClassementDeLaSemaine() throws Exception {
+        Reglages neuf = reglages(), ancien = Reglages.lire(f -> ReglagesTest.jar(f).replace("points-par-niveau: 200", "points-par-niveau: 100"));
+        assertNotEquals(neuf.valeurs().empreinte(), ancien.valeurs().empreinte());
+        FaussesIles i = new FaussesIles();
+        UUID a = i.ile = ILES.getFirst();
+        i.generateur = 2;
+        i.blocs(a, 20);
+        long maintenant = System.currentTimeMillis();
+        try (Donnees d = base()) {
+            Paliers p = service(ancien, i, d);
+            p.rafraichir(maintenant);
+            assertEquals(140, p.classement().niveaux().getFirst().valeur());
+            assertEquals(Passage.FAIT, p.passer(null));
+        }
+        i.recomptees.clear();
+        try (Donnees d = base()) {
+            Paliers p = service(neuf, i, d);
+            p.rafraichir(maintenant);
+            assertEquals(List.of(a), i.recomptees);
+            assertEquals(70, p.classement().niveaux().getFirst().valeur());
+            assertEquals(List.of(), p.classement().semaine());
+            assertEquals(2, p.palier(a));       // un palier passe reste acquis
+            i.blocs(a, 22);
+            p.rafraichir(maintenant);
+            assertEquals(List.of(7), p.classement().semaine().stream().map(Rang::valeur).toList());
+            assertEquals(1, i.recomptees.size());
         }
     }
 }

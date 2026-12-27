@@ -15,6 +15,7 @@ import ai.resourcepack.ui.html.Page;
 import ai.resourcepack.ui.html.css.Selector;
 import ai.resourcepack.ui.libs.jsoup.nodes.Document;
 import ai.resourcepack.ui.libs.jsoup.nodes.Element;
+import fr.glyphara.boutique.Boutique.Stock;
 import fr.glyphara.noyau.Reglages;
 import fr.glyphara.noyau.ReglagesTest;
 import fr.glyphara.paliers.Paliers;
@@ -103,7 +104,45 @@ class MenusTest {
     private static Map<String, String> valeurs(String nom, Reglages r) {
         if (nom.startsWith(PagesHtml.PALIER)) return Valeurs.palier(vue(r, Integer.parseInt(nom.split("[-_]")[1]), 63, 5, 4_200), r.palier());
         if (nom.startsWith(PagesHtml.CLASSEMENT)) return Valeurs.classement(PaliersTest.classement(), PaliersTest.ILES.get(2), 139, r.classement());
+        if (nom.startsWith("boutique")) return Valeurs.boutique(r.rayons(), SAC, 185_050, nom.equals("boutique-minerais-iron_ingot") ? new Valeurs.Note("minerais-iron_ingot", "Vendu pour $320", true) : null, r.boutique());
         return Map.of();
+    }
+
+    /** Un joueur au palier 2 qui rentre de sa mine, et qui garde du charbon dans sa barre du bas. */
+    private static final Map<String, Stock> SAC = Map.of("minerais-cobblestone", new Stock(1_640, 82_000, 0), "minerais-coal", new Stock(96, 19_200, 1_024), "minerais-copper_ingot", new Stock(74, 4_440, 0),
+            "minerais-iron_ingot", new Stock(18, 9_000, 0), "recoltes-wheat", new Stock(45, 4_500, 0), "butin-oak_log", new Stock(24, 3_600, 0), "terrain-dirt", new Stock(12, 0, 0));
+
+    @Test
+    void laBoutiqueDitCeQueLeJoueurA() throws Exception {
+        Reglages r = Reglages.lire(ReglagesTest::jar);
+        var v = Valeurs.boutique(r.rayons(), SAC, 185_050, null, r.boutique());
+        assertEquals(List.of("1 897 objets à vendre sur toi", "Pierre, charbon, fer et 3 autres.", "$1 227,40", "principal"), List.of(v.get("sac_titre"), v.get("sac_texte"), v.get("sac_prix"), v.get("sac_etat")));
+        assertEquals(List.of("×96", "96 à vendre", "pret", "$192", "Et 1 024 dans ta barre du bas."), java.util.stream.Stream.of("nb", "n", "64", "tout", "ligne").map(x -> v.get("minerais_coal_" + x)).toList());
+        assertEquals(List.of("", "eteint", "eteint", ""), java.util.stream.Stream.of("nb", "64", "etat", "ligne").map(x -> v.get("minerais_diamond_" + x)).toList());
+        assertEquals(List.of("principal", "eteint", "eteint", "Il te manque $1 349,50 pour 4.", "non"), java.util.stream.Stream.of("0", "1", "2", "ligne", "ton").map(x -> v.get("animaux_horse_spawn_egg_" + x)).toList());
+        assertEquals(List.of("Rien sur toi", "$45 sur toi"), List.of(Valeurs.boutique(r.rayons(), Map.of(), 0, null, r.boutique()).get("recoltes_sac"), v.get("recoltes_sac")));
+        var vide = Valeurs.boutique(r.rayons(), Map.of(), 0, new Valeurs.Note("", "Vendu : 3 objets, $5", true), r.boutique());
+        assertEquals(List.of("Rien à vendre sur toi", "Vendu : 3 objets, $5", "fait", "eteint"), List.of(vide.get("sac_titre"), vide.get("sac_texte"), vide.get("sac_ton"), vide.get("sac_etat")));
+    }
+
+    /** Le cadre de droite n'est pas haut : la description la plus longue et le refus le plus long doivent y tenir ensemble. */
+    @Test
+    void lesRefusTiennentSousLesDescriptions() throws Exception {
+        Reglages r = Reglages.lire(ReglagesTest::jar);
+        Path d = Files.createDirectories(Path.of("target/refus"));
+        try (var l = Files.list(Path.of("src/main/resources/pages"))) {
+            for (Path f : l.toList()) Files.copy(f, d.resolve(f.getFileName()), StandardCopyOption.REPLACE_EXISTING);
+        }
+        for (var x : r.rayons().rayons()) {
+            var a = x.articles().stream().max(java.util.Comparator.comparingInt(y -> y.texte().length())).orElseThrow();
+            for (String mot : x.vente() ? List.of("rien-barre", "pas-assez", "creatif") : List.of("trop-cher", "creatif", "echec")) {
+                String phrase = fr.glyphara.noyau.Textes.remplir(r.boutique().get(mot), "nombre", 64, "manque", "$11 111 111,50"), nom = PagesBoutique.nom(a.cle());
+                Path f = Files.writeString(d.resolve(nom + ".html"), remplie(nom, PagesHtml.toutes(r, WikiTest.wiki(r)).get(nom), Valeurs.boutique(r.rayons(), SAC, 0, new Valeurs.Note(a.cle(), phrase, false), r.boutique())));
+                Page page = Page.load(f, new Page.Loader(false, null));
+                tient(nom + " " + mot, page.document, HtmlRenderer.render(page, page.document, 2048, 1152, 2, 0, Selector.State.NONE));
+            }
+        }
+        assertEquals("", String.join("\n", deborde));
     }
 
     private static Paliers.Vue vue(Reglages r, int palier, int niveau, int generateur, long argent) {
@@ -167,7 +206,7 @@ class MenusTest {
         for (String f : List.of("creation", "generateur", "generateur_max", "palier", "palier_attente", "palier_max")) {
             for (int i = 0; i < 4; i++) assertTrue(Files.exists(nexo.resolve("pack/assets/glyphara/textures/gui/" + f + "_" + i + ".png")), f + " : lance python3 design/interface/charte.py");
         }
-        for (String f : List.of("niveau_1_passe", "niveau_9_actuel", "niveau_10_futur", "wiki", "valeur", "classement", "chercher")) assertTrue(Files.exists(nexo.resolve("pack/assets/glyphara/items/menu/" + f + ".json")), f);
+        for (String f : List.of("niveau_1_passe", "niveau_9_actuel", "niveau_10_futur", "wiki", "valeur", "classement", "chercher", "rayon_boutique", "rayon_minerai", "rayon_lanterne_actuel")) assertTrue(Files.exists(nexo.resolve("pack/assets/glyphara/items/menu/" + f + ".json")), f);
     }
 
     /** De n'importe quelle page, « Retour » repete finit par sortir, et chaque pas mene a une page qui existe. */
@@ -185,12 +224,14 @@ class MenusTest {
         assertEquals("menus", retours.get("palier-3_menus"));
         assertEquals("palier", retours.get("classement_palier"));
         assertEquals("palier", retours.get("wiki-valeurs_palier"));
+        assertEquals("menus", retours.get("boutique_menus"));
+        assertEquals("boutique:", retours.get("boutique-minerais-coal"));
         for (String page : retours.keySet()) {
             String ici = page;
             for (int pas = 0; !retours.get(ici).isEmpty(); pas++) {
                 assertTrue(pas < 9, page);
                 String a = retours.get(ici);
-                ici = a.startsWith("wiki:") ? PagesWiki.nom(a.substring(5)) : a.startsWith("tutoriel:") ? PagesHtml.etape(Integer.parseInt(a.substring(9))) : a.equals("palier") ? "palier-1" : a;
+                ici = a.equals("boutique:") ? "boutique" : a.startsWith("wiki:") ? PagesWiki.nom(a.substring(5)) : a.startsWith("tutoriel:") ? PagesHtml.etape(Integer.parseInt(a.substring(9))) : a.equals("palier") ? "palier-1" : a;
                 assertTrue(retours.containsKey(ici), page + " -> " + a);
             }
         }
@@ -248,6 +289,8 @@ class MenusTest {
         assertEquals(List.of(13), Coffres.cases(1));
         assertEquals(List.of(10, 12, 14, 16), Coffres.cases(4));
         assertEquals(List.of(11, 13, 15, 20, 22, 24), Coffres.cases(6));
+        assertEquals(List.of(9, 11, 13, 15, 17, 18, 20, 22, 24, 26), Coffres.cases(10, 5));
+        assertEquals(List.of(9, 11, 13, 15, 17, 19, 21, 23, 25), Coffres.cases(9, 5));
         for (int n = 1; n <= 12; n++) {
             List<Integer> c = Coffres.cases(n);
             assertEquals(n, new HashSet<>(c).size());

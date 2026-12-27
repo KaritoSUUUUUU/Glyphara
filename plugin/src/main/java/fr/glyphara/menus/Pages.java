@@ -20,6 +20,14 @@ public interface Pages {
 
     void fermer(Player p);
 
+    /** La page ouverte devant ce joueur, null s'il n'y en a pas une des notres. */
+    default String page(Player p) {
+        return null;
+    }
+
+    /** Change ce que la page ouverte affiche, sans la rouvrir. Elle doit demander a etre relue : voir PagesBoutique. */
+    default void actualiser(Player p, java.util.Map<String, String> valeurs) { }
+
     Pages AUCUNE = new Pages() {
         @Override
         public Repli repli(Player p) {

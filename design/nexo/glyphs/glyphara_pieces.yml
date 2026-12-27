@@ -239,3 +239,73 @@ glyphara_bouton_palier_5:
   font: glyphara:gui
   ascent: -94
   height: 18
+glyphara_bouton_tout_vendre_2:
+  texture: glyphara:gui/bouton_tout_vendre
+  font: glyphara:gui
+  ascent: -40
+  height: 18
+glyphara_bouton_tout_vendre_3:
+  texture: glyphara:gui/bouton_tout_vendre
+  font: glyphara:gui
+  ascent: -58
+  height: 18
+glyphara_bouton_tout_vendre_4:
+  texture: glyphara:gui/bouton_tout_vendre
+  font: glyphara:gui
+  ascent: -76
+  height: 18
+glyphara_bouton_tout_vendre_5:
+  texture: glyphara:gui/bouton_tout_vendre
+  font: glyphara:gui
+  ascent: -94
+  height: 18
+glyphara_bouton_rayon_2:
+  texture: glyphara:gui/bouton_rayon
+  font: glyphara:gui
+  ascent: -40
+  height: 18
+glyphara_bouton_rayon_3:
+  texture: glyphara:gui/bouton_rayon
+  font: glyphara:gui
+  ascent: -58
+  height: 18
+glyphara_bouton_rayon_4:
+  texture: glyphara:gui/bouton_rayon
+  font: glyphara:gui
+  ascent: -76
+  height: 18
+glyphara_bouton_rayon_5:
+  texture: glyphara:gui/bouton_rayon
+  font: glyphara:gui
+  ascent: -94
+  height: 18
+glyphara_libelle_vente_0:
+  texture: glyphara:gui/libelle_vente
+  font: glyphara:gui
+  ascent: -4
+  height: 18
+glyphara_libelle_achat_0:
+  texture: glyphara:gui/libelle_achat
+  font: glyphara:gui
+  ascent: -4
+  height: 18
+glyphara_libelle_clic_vendre_a_1:
+  texture: glyphara:gui/libelle_clic_vendre_a
+  font: glyphara:gui
+  ascent: -22
+  height: 18
+glyphara_libelle_clic_vendre_b_1:
+  texture: glyphara:gui/libelle_clic_vendre_b
+  font: glyphara:gui
+  ascent: -22
+  height: 18
+glyphara_libelle_clic_acheter_a_1:
+  texture: glyphara:gui/libelle_clic_acheter_a
+  font: glyphara:gui
+  ascent: -22
+  height: 18
+glyphara_libelle_clic_acheter_b_1:
+  texture: glyphara:gui/libelle_clic_acheter_b
+  font: glyphara:gui
+  ascent: -22
+  height: 18

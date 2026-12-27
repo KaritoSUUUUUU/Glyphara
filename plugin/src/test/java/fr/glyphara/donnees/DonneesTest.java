@@ -58,6 +58,19 @@ class DonneesTest {
         }
     }
 
+    /** Dix clics sur un niveau verrouille : un message toutes les cinq secondes, et un autre refus n'attend pas. */
+    @Test
+    void leMemeRefusNeRemplitPasLeChat() throws Exception {
+        try (Donnees d = ouvrir()) {
+            Joueur j = d.arriver(UUID.randomUUID(), "Bo", T0).join();
+            assertTrue(j.redire("palier 2", T0));
+            for (int i = 1; i < 20; i++) assertFalse(j.redire("palier 2", T0 + i * 250));
+            assertTrue(j.redire("palier 3", T0 + 300));
+            assertTrue(j.redire("palier 2", T0 + Joueur.SILENCE));
+            assertFalse(j.redire("palier 2", T0 + Joueur.SILENCE + 1));
+        }
+    }
+
     @Test
     void uneIleEstRetrouveeApresRedemarrage() throws Exception {
         UUID a = UUID.randomUUID(), b = UUID.randomUUID();

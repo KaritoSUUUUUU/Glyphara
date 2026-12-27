@@ -7,4 +7,9 @@ public record Entree(String glyphe, Material icone, String court, String titre, 
     public boolean visible(String mode) {
         return affichage.isEmpty() || affichage.equals(mode);
     }
+
+    /** Un reglage plutot qu'une destination : la page le met en haut, a cote du titre. */
+    public boolean enTete() {
+        return action.equals("affichage-coffre");
+    }
 }

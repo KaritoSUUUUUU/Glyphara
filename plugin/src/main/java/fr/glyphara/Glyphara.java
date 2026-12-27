@@ -6,6 +6,8 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.time.ZoneId;
+import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -24,8 +26,13 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.PlayerDeathEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 
+import fr.glyphara.boutique.Boutique;
+import fr.glyphara.boutique.Controle;
+import fr.glyphara.boutique.Marchands;
+import fr.glyphara.boutique.ReglagesBoutique;
 import fr.glyphara.compteurs.Compteurs;
 import fr.glyphara.donnees.Donnees;
 import fr.glyphara.donnees.Joueur;
@@ -40,9 +47,11 @@ import fr.glyphara.menus.CoffresWiki;
 import fr.glyphara.menus.CreationIle;
 import fr.glyphara.menus.Menu;
 import fr.glyphara.menus.PackNexo;
+import fr.glyphara.menus.MenuBoutique;
 import fr.glyphara.menus.MenuGenerateur;
 import fr.glyphara.menus.MenuPalier;
 import fr.glyphara.menus.Pages;
+import fr.glyphara.menus.PagesBoutique;
 import fr.glyphara.menus.PagesHtml;
 import fr.glyphara.menus.PagesMcgui;
 import fr.glyphara.menus.PagesWiki;
@@ -74,6 +83,11 @@ public final class Glyphara extends JavaPlugin implements Listener, PagesMcgui.E
     private Wiki wiki;
     private Ecran ecran;
     private Paliers paliers;
+    private Boutique boutique;
+    /** Ce que coute au mieux, avec l'argent de la boutique, chaque objet qu'on peut y acheter ou en fabriquer. Voir Controle. */
+    private Map<Material, Double> couts = Map.of();
+    /** Dernier echange de chaque joueur, redit sur sa page jusqu'a son prochain clic. */
+    private final Map<UUID, Valeurs.Note> echanges = new HashMap<>();
     private long prochainClassement;
 
     // ------------------------------------------------------------------------------------------ demarrage et arret
@@ -103,10 +117,12 @@ public final class Glyphara extends JavaPlugin implements Listener, PagesMcgui.E
         suivreBlocs();
         paliers = new Paliers(() -> reglages.paliers(), () -> reglages.valeurs(), iles, donnees, ZoneId.systemDefault(), getLogger());
         compteurs = new Compteurs(new NamespacedKey(this, "poses"), () -> reglages.compteurs(), joueurs, iles);
+        boutique = new Boutique(() -> reglages.rayons(), iles, compteurs);
+        Marchands marchands = new Marchands(() -> couts, () -> reglages.rayons(), p -> refuserEchange(p, reglages.boutique().get("troc")));
         packNexo = new PackNexo();
         coffres = new Coffres(this, packNexo, this::faire);
         ecran = new Ecran(() -> reglages.ecran(), paliers::progres);
-        for (Listener l : List.of(this, joueurs, iles, compteurs, packNexo, coffres, ecran)) getServer().getPluginManager().registerEvents(l, this);
+        for (Listener l : List.of(this, joueurs, iles, compteurs, marchands, packNexo, coffres, ecran)) getServer().getPluginManager().registerEvents(l, this);
         if (getServer().getPluginManager().isPluginEnabled("MCGUI")) {
             PagesMcgui p = new PagesMcgui(this, this);
             getServer().getPluginManager().registerEvents(p, this);
@@ -121,12 +137,13 @@ public final class Glyphara extends JavaPlugin implements Listener, PagesMcgui.E
         }, t, t);
         Bukkit.getScheduler().runTaskTimer(this, ecran::rafraichir, 20, 20);
         Bukkit.getScheduler().runTask(this, () -> {       // SuperiorSkyblock2 charge ses iles apres son demarrage
+            controlerPrix().forEach(x -> getLogger().severe(x));
             preparerWiki();
             ecran.appliquer();
             List<String> p = problemes();
             p.forEach(x -> getLogger().severe(x));
             Bukkit.getScheduler().runTaskTimer(this, this::classer, 100, 20 * 20);      // SuperiorSkyblock2 rend les blocs des iles un peu apres elles
-            if (p.isEmpty()) getLogger().info("Pret : " + reglages.iles().size() + " iles de depart, " + iles.generateur().niveaux().size() + " niveaux de generateur, " + reglages.paliers().paliers().size() + " paliers, " + wiki.nombre() + " fiches de wiki, menus en " + (pages == Pages.AUCUNE ? "coffre" : "page et en coffre") + ".");
+            if (p.isEmpty()) getLogger().info("Pret : " + reglages.iles().size() + " iles de depart, " + iles.generateur().niveaux().size() + " niveaux de generateur, " + reglages.paliers().paliers().size() + " paliers, " + wiki.nombre() + " fiches de wiki, " + reglages.rayons().nombre() + " articles en boutique, menus en " + (pages == Pages.AUCUNE ? "coffre" : "page et en coffre") + ".");
         });
         Bukkit.getOnlinePlayers().forEach(joueurs::charger);
     }
@@ -165,6 +182,20 @@ public final class Glyphara extends JavaPlugin implements Listener, PagesMcgui.E
 
     private void suivreBlocs() {
         iles.suivre(reglages.valeurs().suivis(), reglages.valeurs().parNiveau());
+    }
+
+    /**
+     * La regle de la boutique, sur les recettes de ce serveur : acheter coute plus que vendre. Un prix refuse n'est pas charge.
+     * Ce n'est pas un des problemes() : le reste marche, et une mise a jour ne doit pas etre annulee pour cela.
+     *
+     * @return une ligne par prix refuse
+     */
+    private List<String> controlerPrix() {
+        List<Controle.Recette> recettes = Controle.duServeur();
+        Map<Material, String> refus = Controle.refus(reglages.rayons(), recettes);
+        if (!refus.isEmpty()) reglages = reglages.avec(reglages.rayons().sans(refus.keySet()));
+        couts = Controle.couts(reglages.rayons().achats(), recettes);
+        return refus.values().stream().map(x -> "Prix refuse, l'objet n'est ni vendu ni achete : " + x + " Corrige boutique.yml puis /glyphara recharger.").toList();
     }
 
     /** Relit les niveaux au rythme de paliers.yml, puis les murs du spawn s'ils ont change. */
@@ -219,6 +250,12 @@ public final class Glyphara extends JavaPlugin implements Listener, PagesMcgui.E
         return j.regles() >= reglages.versionRegles();
     }
 
+    /** Un refus, que le joueur peut provoquer a chaque clic. */
+    private void refuser(Player p, String cle, Object... valeurs) {
+        Joueur j = joueurs.de(p);
+        if (j == null || j.redire(cle + Arrays.toString(valeurs), System.currentTimeMillis())) reglages.textes().envoyer(p, cle, valeurs);
+    }
+
     // ------------------------------------------------------------------------------------------ menus
     private void ouvrir(Player p, Menu m) {
         Joueur j = joueurs.de(p);
@@ -262,7 +299,7 @@ public final class Glyphara extends JavaPlugin implements Listener, PagesMcgui.E
         if (!iles.aUneIle(p)) {
             choisirIle(p);
         } else if (g.niveau(niveau) == null) {
-            reglages.textes().envoyer(p, "generateur-absent");
+            refuser(p, "generateur-absent");
         } else {
             int palier = paliers.palier(iles.etat(p).id());
             enCoffre(p, () -> MenuGenerateur.ouvrir(p, g, niveau, iles.argent(p), palier, wiki.nomsDesMinerais(), reglages.generateur(), packNexo.charge(p), getLogger()));
@@ -279,11 +316,11 @@ public final class Glyphara extends JavaPlugin implements Listener, PagesMcgui.E
                     p.getWorld().spawnParticle(Particle.HAPPY_VILLAGER, p.getLocation().add(0, 1, 0), 30, .6, .8, .6);
                 }
                 case TROP_CHER -> {
-                    reglages.textes().envoyer(p, "generateur-argent", "prix", Textes.argent(iles.generateur().niveau(vu).prixSuivant()), "argent", Textes.argent(iles.argent(p)));
+                    refuser(p, "generateur-argent", "prix", Textes.argent(iles.generateur().niveau(vu).prixSuivant()), "argent", Textes.argent(iles.argent(p)));
                     return;
                 }
                 case SANS_DROIT -> {
-                    reglages.textes().envoyer(p, "generateur-droit");
+                    refuser(p, "generateur-droit");
                     return;
                 }
                 case REFUSEE -> {       // SuperiorSkyblock2 vient de dire pourquoi
@@ -298,7 +335,7 @@ public final class Glyphara extends JavaPlugin implements Listener, PagesMcgui.E
     @Override
     public boolean peutAcheter(Player p, UUID ile, int niveau) {
         if (niveau <= ReglagesPaliers.generateurMax(paliers.palier(ile))) return true;
-        reglages.textes().envoyer(p, "generateur-palier", "palier", niveau - 1);
+        refuser(p, "generateur-palier", "palier", niveau - 1);
         return false;
     }
 
@@ -331,11 +368,11 @@ public final class Glyphara extends JavaPlugin implements Listener, PagesMcgui.E
                     }
                 }
                 case PAS_PRET -> {
-                    reglages.textes().envoyer(p, "palier-pas-pret", "manques", String.join(", ", v.manques().stream().map(m -> Valeurs.condition(v, m, reglages.palier())).toList()));
+                    refuser(p, "palier-pas-pret", "manques", String.join(", ", v.manques().stream().map(m -> Valeurs.condition(v, m, reglages.palier())).toList()));
                     return;
                 }
                 case SANS_DROIT -> {
-                    reglages.textes().envoyer(p, "palier-droit");
+                    refuser(p, "palier-droit");
                     return;
                 }
                 case SANS_ILE -> { }
@@ -401,6 +438,68 @@ public final class Glyphara extends JavaPlugin implements Listener, PagesMcgui.E
         }
     }
 
+    // ------------------------------------------------------------------------------------------ boutique
+    private Map<String, String> valeursBoutique(Player p) {
+        return Valeurs.boutique(reglages.rayons(), boutique.stocks(p), iles.centimes(p), echanges.get(p.getUniqueId()), reglages.boutique());
+    }
+
+    /** @param cle un rayon, un article, ou vide pour l'accueil. @param enCoffre reste en coffre, quel que soit l'affichage choisi par le joueur */
+    private void ouvrirBoutique(Player p, String cle, boolean enCoffre) {
+        Joueur j = joueurs.de(p);
+        ReglagesBoutique.Endroit ou = reglages.rayons().aller(cle);
+        if (j == null || ou == null) return;
+        echanges.remove(p.getUniqueId());
+        if (!enCoffre && enPage(p, j, PagesBoutique.nom(cle), valeursBoutique(p))) return;
+        enCoffre(p, () -> MenuBoutique.ouvrir(p, reglages.rayons(), ou, boutique.stocks(p), iles.centimes(p), reglages.boutique(), packNexo.charge(p), getLogger()));
+    }
+
+    /** Un echange demande par un clic. Sur une page, le compte rendu s'y ecrit ; ailleurs, il va dans le chat. @param quoi article ou rayon, puis « : » et un nombre */
+    private void echanger(Player p, String sens, String quoi) {
+        String cle = quoi.substring(0, quoi.lastIndexOf(':'));
+        int n = Integer.parseInt(quoi.substring(cle.length() + 1));
+        ReglagesBoutique.Endroit ou = reglages.rayons().aller(cle);
+        // un prix a pu changer, ou disparaitre, pendant que le joueur regardait
+        if (ou == null || sens.equals("acheter") == (ou.rayon() == null || ou.rayon().vente()) || sens.equals("acheter") && ou.article() == null) return;
+        Boutique.Resultat r = sens.equals("acheter") ? boutique.acheter(p, ou.article(), n) : boutique.vendre(p, ou, n, sens.equals("lot"));
+        if (surBoutique(p)) {
+            echanges.put(p.getUniqueId(), new Valeurs.Note(cle, Textes.remplir(reglages.boutique().get(r.fait() && ou.article() != null ? r.cle() + "-ici" : r.cle()), r.valeurs()), r.fait()));
+            pages.actualiser(p, valeursBoutique(p));
+            if (r.fait()) p.playSound(p, Sound.ENTITY_EXPERIENCE_ORB_PICKUP, .4f, 1.2f);
+        } else {
+            rendreCompte(p, r);
+            if (r.fait() && Coffres.ouvert(p)) ouvrirBoutique(p, cle, true);
+        }
+    }
+
+    private boolean surBoutique(Player p) {
+        String page = pages.page(p);
+        return page != null && page.startsWith(PagesBoutique.nom(""));
+    }
+
+    private String phrase(Boutique.Resultat r) {
+        return Textes.remplir(reglages.boutique().get(r.cle()), r.valeurs());
+    }
+
+    private void rendreCompte(Player p, Boutique.Resultat r) {
+        if (!r.fait()) {
+            refuserEchange(p, phrase(r));
+            return;
+        }
+        reglages.textes().dire(p, phrase(r));
+        p.playSound(p, Sound.ENTITY_EXPERIENCE_ORB_PICKUP, .4f, 1.2f);
+    }
+
+    private void refuserEchange(Player p, String phrase) {
+        Joueur j = joueurs.de(p);
+        if (j == null || j.redire(phrase, System.currentTimeMillis())) reglages.textes().dire(p, phrase);
+    }
+
+    /** /boutique graines : le nom d'un rayon, sans accents, ou sa cle. */
+    private void allerAuRayon(Player p, String nom) {
+        String cle = Wiki.cle(nom);
+        ouvrirBoutique(p, reglages.rayons().rayons().stream().filter(x -> x.cle().equals(cle) || Wiki.cle(x.nom()).equals(cle)).map(ReglagesBoutique.Rayon::cle).findFirst().orElse(""), false);
+    }
+
     /** Verse la recompense du tutoriel, une seule fois. Vaut aussi pour ceux qui l'ont fini avant qu'elle existe. */
     private void recompenser(Player p, Joueur j) {
         if (reglages.recompense() == 0 || !j.aEtape("tutoriel") || j.aEtape("recompense-tutoriel") || !iles.donner(p, reglages.recompense())) return;
@@ -413,10 +512,10 @@ public final class Glyphara extends JavaPlugin implements Listener, PagesMcgui.E
         Joueur j = joueurs.de(p);
         if (j == null) return;
         if (!aAccepte(j)) {
-            reglages.textes().envoyer(p, "regles-d-abord");
+            refuser(p, "regles-d-abord");
             ouvrir(p, reglages.regles());
         } else if (iles.aUneIle(p)) {
-            reglages.textes().envoyer(p, "ile-deja");
+            refuser(p, "ile-deja");
         } else {
             enCoffre(p, () -> CreationIle.ouvrir(p, reglages.iles(), packNexo.charge(p), getLogger()));
         }
@@ -455,7 +554,17 @@ public final class Glyphara extends JavaPlugin implements Listener, PagesMcgui.E
             ouvrirWiki(p, action.substring(action.indexOf(':') + 1), action.startsWith("wiki-coffre:"));
             return;
         }
+        if (action.startsWith("boutique:") || action.startsWith("boutique-coffre:")) {
+            ouvrirBoutique(p, action.substring(action.indexOf(':') + 1), action.startsWith("boutique-coffre:"));
+            return;
+        }
+        for (String sens : List.of("vendre", "lot", "acheter")) {
+            if (!action.startsWith(sens + ":")) continue;
+            echanger(p, sens, action.substring(sens.length() + 1));
+            return;
+        }
         switch (action) {
+            case "boutique" -> ouvrirBoutique(p, "", false);
             case "menus" -> ouvrir(p, reglages.accueil());
             case "ameliorations" -> ouvrirGenerateur(p);
             case "palier" -> ouvrirPalier(p);
@@ -515,6 +624,11 @@ public final class Glyphara extends JavaPlugin implements Listener, PagesMcgui.E
         Joueur j = joueurs.de(p);
         if (j == null) return;
         j.pageVue(true);
+        // un lien vers une autre page de la boutique : ce qu'elle montre est refait, et le dernier compte rendu s'efface
+        if (faire.isEmpty() && surBoutique(p)) {
+            echanges.remove(p.getUniqueId());
+            pages.actualiser(p, valeursBoutique(p));
+        }
         if (!faire.isEmpty()) Bukkit.getScheduler().runTask(this, () -> faire(p, faire));
     }
 
@@ -528,6 +642,11 @@ public final class Glyphara extends JavaPlugin implements Listener, PagesMcgui.E
     public void quittee(Player p) {
         Joueur j = joueurs.de(p);
         if (j != null && !j.pageVue()) reglages.textes().envoyer(p, "page-illisible");
+    }
+
+    @EventHandler
+    public void depart(PlayerQuitEvent e) {
+        echanges.remove(e.getPlayer().getUniqueId());
     }
 
     // ------------------------------------------------------------------------------------------ mort
@@ -555,6 +674,11 @@ public final class Glyphara extends JavaPlugin implements Listener, PagesMcgui.E
             case "regles" -> ouvrir(p, reglages.regles());
             case "palier" -> ouvrirPalier(p);
             case "classement" -> ouvrirClassement(p);
+            case "boutique" -> allerAuRayon(p, String.join(" ", a));
+            case "vendre" -> {
+                if (a.length > 1 || a.length == 1 && !a[0].equalsIgnoreCase("tout")) return false;
+                rendreCompte(p, a.length == 0 ? boutique.vendreMain(p) : boutique.vendre(p, reglages.rayons().aller(""), 0, false));
+            }
             case "wiki" -> {
                 if (a.length == 0) ouvrirWiki(p, "", false);
                 else chercherWiki(p, String.join(" ", a));
@@ -573,11 +697,13 @@ public final class Glyphara extends JavaPlugin implements Listener, PagesMcgui.E
             case "recharger" -> {
                 try {
                     reglages = Reglages.lire(this::duDossier);
+                    List<String> p = new java.util.ArrayList<>(controlerPrix());
+                    p.forEach(x -> getLogger().severe(x));
                     suivreBlocs();
                     preparerWiki();
                     ecran.appliquer();
                     prochainClassement = 0;     // les murs aussi
-                    List<String> p = problemes();
+                    p.addAll(problemes());
                     p.forEach(x -> s.sendMessage(Component.text(x)));
                     s.sendMessage(Component.text(p.isEmpty() ? "Reglages recharges." : "Reglages recharges, avec les problemes ci-dessus."));
                 } catch (ErreurReglages e) {
@@ -625,6 +751,8 @@ public final class Glyphara extends JavaPlugin implements Listener, PagesMcgui.E
     public List<String> onTabComplete(CommandSender s, Command c, String nom, String[] a) {
         List<String> l = a.length != 1 ? List.of() : switch (c.getName()) {
             case "menus" -> List.of("page", "coffre");
+            case "boutique" -> reglages.rayons().rayons().stream().map(ReglagesBoutique.Rayon::cle).toList();
+            case "vendre" -> List.of("tout");
             case "wiki" -> java.util.stream.Stream.concat(java.util.stream.Stream.of("coffre"), wiki.cles().stream()).toList();
             case "glyphara" -> List.of("recharger", "stats", "compteurs");
             default -> List.of();

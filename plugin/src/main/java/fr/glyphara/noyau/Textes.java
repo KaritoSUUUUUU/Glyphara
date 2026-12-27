@@ -46,6 +46,14 @@ public final class Textes {
         a.sendMessage(MM.deserialize(remplir(messages.getOrDefault("prefixe", "") + messages.getOrDefault(cle, cle), v)));
     }
 
+    /** Une phrase deja prete, `commande` en laiton. Elle ne peut pas contenir de balise. */
+    public void dire(Audience a, String phrase) {
+        String[] m = MM.escapeTags(phrase).split("`", -1);
+        StringBuilder s = new StringBuilder(messages.getOrDefault("prefixe", ""));
+        for (int i = 0; i < m.length; i++) s.append(i % 2 == 0 ? m[i] : "<laiton>" + m[i] + "</laiton>");
+        a.sendMessage(MM.deserialize(s.toString()));
+    }
+
     /** remplir("Niveau {n}", "n", 3) */
     public static String remplir(String modele, Object... valeurs) {
         for (int i = 0; i + 1 < valeurs.length; i += 2) modele = modele.replace("{" + valeurs[i] + "}", String.valueOf(valeurs[i + 1]));
@@ -60,6 +68,11 @@ public final class Textes {
     /** 20000 donne $20 000 */
     public static String argent(long n) {
         return "$" + nombre(n);
+    }
+
+    /** 2050 centimes donnent $20,50, et 2000 donnent $20 */
+    public static String prix(long centimes) {
+        return argent(centimes / 100) + (centimes % 100 == 0 ? "" : String.format(java.util.Locale.ROOT, ",%02d", centimes % 100));
     }
 
     /** Texte d'objet : sans l'italique que le jeu ajoute aux noms. */

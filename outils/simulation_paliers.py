@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Temps pour atteindre chaque palier d'ile, pour un joueur qui mine seul.
+"""Simulation d'economie : revenu par heure, et temps pour atteindre chaque palier d'ile, pour un joueur qui mine seul.
 
     python3 outils/simulation_paliers.py
 
-Lit paliers.yml et valeurs.yml du plugin, et les generateurs livres dans serveur/. Hypotheses, a regler en beta :
-2 000 blocs mines par heure ; prix de vente supposes du plan, section 3.2 ; chaque point d'ile pose est un revenu perdu ;
+Lit paliers.yml, valeurs.yml et boutique.yml du plugin, et les generateurs livres dans serveur/. Hypotheses, a regler en beta :
+2 000 blocs mines par heure, sans Fortune ; chaque point d'ile pose est un revenu perdu ;
 un bloc pose par seconde ; jusqu'au palier 3 des blocs a 1 point, ensuite la moitie des points vient de blocs de metal.
 """
 from pathlib import Path
@@ -12,11 +12,11 @@ from pathlib import Path
 import yaml
 
 RACINE = Path(__file__).resolve().parent.parent
-VENTE = {"COBBLESTONE": .5, "COAL_ORE": 2, "COPPER_ORE": 2, "REDSTONE_ORE": 3, "LAPIS_ORE": 3, "IRON_ORE": 5, "GOLD_ORE": 8, "DIAMOND_ORE": 25, "EMERALD_ORE": 40}
+# objet vendu pour chaque bloc du generateur, et nombre moyen qu'il en donne sans Fortune
+BUTIN = {"COBBLESTONE": ("COBBLESTONE", 1), "COAL_ORE": ("COAL", 1), "COPPER_ORE": ("COPPER_INGOT", 3.5), "REDSTONE_ORE": ("REDSTONE", 4.5), "LAPIS_ORE": ("LAPIS_LAZULI", 6.5),
+         "IRON_ORE": ("IRON_INGOT", 1), "GOLD_ORE": ("GOLD_INGOT", 1), "DIAMOND_ORE": ("DIAMOND", 1), "EMERALD_ORE": ("EMERALD", 1)}
 MINERAI = {"COAL_BLOCK": "COAL_ORE", "COPPER_BLOCK": "COPPER_ORE", "REDSTONE_BLOCK": "REDSTONE_ORE", "LAPIS_BLOCK": "LAPIS_ORE", "IRON_BLOCK": "IRON_ORE",
            "GOLD_BLOCK": "GOLD_ORE", "DIAMOND_BLOCK": "DIAMOND_ORE", "EMERALD_BLOCK": "EMERALD_ORE"}
-# objets donnes en moyenne par un minerai, sans Fortune : neuf objets font un bloc
-BUTIN = {"COPPER_ORE": 3.5, "REDSTONE_ORE": 4.5, "LAPIS_ORE": 6.5}
 PAR_HEURE, DEPART = 2000, 500
 
 
@@ -24,9 +24,11 @@ def lire():
     ressources = RACINE / "plugin/src/main/resources"
     reglages = yaml.safe_load((ressources / "paliers.yml").read_text()) | yaml.safe_load((ressources / "valeurs.yml").read_text())
     g = yaml.safe_load((RACINE / "serveur/plugins/SuperiorSkyblock2/modules/upgrades/config.yml").read_text())
+    prix = {a: x["prix"] for a, x in yaml.safe_load((ressources / "boutique.yml").read_text())["rayons"]["minerais"]["articles"].items()}
+    vente = {bloc: prix[objet] * n for bloc, (objet, n) in BUTIN.items()}
     niveaux = list(g["upgrades"]["generator-rates"].values())
-    revenu = [PAR_HEURE * sum(VENTE[m] * t for m, t in n["generator-rates"]["normal"].items()) / sum(n["generator-rates"]["normal"].values()) for n in niveaux]
-    return reglages, revenu, [int(float(n["price"])) for n in niveaux]
+    revenu = [PAR_HEURE * sum(vente[m] * t for m, t in n["generator-rates"]["normal"].items()) / sum(n["generator-rates"]["normal"].values()) for n in niveaux]
+    return reglages, revenu, [int(float(n["price"])) for n in niveaux], prix
 
 
 def controler(r):
@@ -60,8 +62,9 @@ def simuler(r, revenu, prix):
 
 
 if __name__ == "__main__":
-    r, revenu, prix = lire()
+    r, revenu, prix, vente = lire()
     controler(r)
+    print("Revenu du generateur, par heure : " + ", ".join(f"niveau {i} ${x:,.0f}".replace(",", " ") for i, x in enumerate(revenu, 1)) + "\n")
     print("Palier            Ile  Gen.      Prix   Taille     Equipe  Arrive vers  (sans construire)")
     for (n, t, nu), p in zip(simuler(r, revenu, prix), r["paliers"]):
         c = 2 * p["rayon"] + 1
@@ -69,5 +72,5 @@ if __name__ == "__main__":
     print("\nPoints pour $1 de minerai vendu (doit rester voisin) :")
     v = r["familles"]["metaux"]["blocs"]
     for b, m in MINERAI.items():
-        print(f"  {b:15} {v[b] * BUTIN.get(m, 1) / (9 * VENTE[m]):.2f}")
-    print(f"  {'COBBLESTONE':15} {r['familles']['pierre']['blocs']['COBBLESTONE'] / VENTE['COBBLESTONE']:.2f}")
+        print(f"  {b:15} {v[b] / (9 * vente[BUTIN[m][0]]):.2f}")
+    print(f"  {'COBBLESTONE':15} {r['familles']['pierre']['blocs']['COBBLESTONE'] / vente['COBBLESTONE']:.2f}")

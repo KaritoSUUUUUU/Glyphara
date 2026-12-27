@@ -52,11 +52,25 @@ public interface Iles {
     /** Le joueur a-t-il le role qu'il faut pour ameliorer son ile ? */
     boolean peutAmeliorer(Player p);
 
-    /** @return false si le joueur n'a pas assez, ou si l'economie a refuse */
-    boolean prendre(Player p, long montant);
+    /** Ce que le joueur a. L'economie compte a virgule : on arrondit au centime. */
+    long centimes(Player p);
 
-    long argent(Player p);
+    /** @return false si le joueur n'a pas assez, ou si l'economie a refuse */
+    boolean prendreCentimes(Player p, long centimes);
 
     /** @return false si l'economie a refuse */
-    boolean donner(Player p, long montant);
+    boolean donnerCentimes(Player p, long centimes);
+
+    /** En dollars entiers. */
+    default long argent(Player p) {
+        return Math.floorDiv(centimes(p), 100);
+    }
+
+    default boolean prendre(Player p, long dollars) {
+        return prendreCentimes(p, Math.multiplyExact(dollars, 100));
+    }
+
+    default boolean donner(Player p, long dollars) {
+        return donnerCentimes(p, Math.multiplyExact(dollars, 100));
+    }
 }

@@ -30,6 +30,7 @@ public final class PagesHtml {
     /** Toutes nos pages, par nom. Le bouton du haut s'ajoute ici et nulle part ailleurs : aucune page ne peut l'oublier. */
     public static Map<String, String> toutes(Reglages r, Wiki w) {
         Map<String, String> pages = new TreeMap<>(PagesWiki.toutes(w));
+        pages.putAll(PagesBoutique.toutes(r.rayons(), r.boutique()));
         pages.put(Menu.ACCUEIL, accueil(r.accueil()));
         pages.put(etape(1) + "-verifier", tutoriel(r.tutoriel(), 1, true));
         for (int i = 1; i <= r.tutoriel().entrees().size(); i++) pages.put(etape(i), tutoriel(r.tutoriel(), i, false));
@@ -48,7 +49,7 @@ public final class PagesHtml {
     public static Map<String, String> retours(Reglages r, Wiki w) {
         Map<String, String> m = new TreeMap<>();
         m.put(Menu.ACCUEIL, "");
-        List<String> racines = new ArrayList<>(List.of(Menu.REGLES, etape(1), etape(1) + "-verifier", PagesWiki.nom(""), CLASSEMENT));
+        List<String> racines = new ArrayList<>(List.of(Menu.REGLES, etape(1), etape(1) + "-verifier", PagesWiki.nom(""), PagesBoutique.nom(""), CLASSEMENT));
         r.paliers().paliers().forEach(p -> racines.add(PALIER + p.numero()));
         for (String racine : racines) {
             m.put(racine, "");
@@ -58,6 +59,10 @@ public final class PagesHtml {
         for (Wiki.Categorie c : w.categories()) {
             m.put(PagesWiki.nom(c.cle()), "wiki:");
             c.fiches().forEach(f -> m.put(PagesWiki.nom(f.cle()), "wiki:" + c.cle()));
+        }
+        for (var x : r.rayons().rayons()) {
+            m.put(PagesBoutique.nom(x.cle()), "boutique:");
+            x.articles().forEach(a -> m.put(PagesBoutique.nom(a.cle()), "boutique:"));
         }
         // ce que la page du palier ouvre
         for (String page : List.of(CLASSEMENT, PagesWiki.nom("valeurs"))) m.put(page + DEPUIS_PALIER, "palier");
@@ -149,9 +154,10 @@ public final class PagesHtml {
         return s.append("    ").append(image("mousse-b", "mousse-bas")).append("\n  </div>\n</body>\n</html>\n").toString();
     }
 
-    /** Deux colonnes, 8 entrees au plus. */
+    /** Deux colonnes, 8 entrees au plus, et le changement d'affichage en haut. */
     public static String accueil(Menu m) {
-        List<Entree> l = m.entrees().stream().filter(x -> x.visible("page")).toList();
+        // changer d'affichage n'est pas une destination : un bouton de l'en-tete, pas une neuvieme carte
+        List<Entree> l = m.entrees().stream().filter(x -> x.visible("page") && !x.enTete()).toList();
         int h = 144 + 80 * ((l.size() + 1) / 2);
         StringBuilder s = new StringBuilder(tete(m.titre(), """
                 .stele { left: 52px; top: %dpx; width: 920px; height: %dpx; padding: 24px 28px; }
@@ -161,8 +167,13 @@ public final class PagesHtml {
                 .choix:hover { background: #EDE7D8; border-color: var(--jade); }
                 .choix div { flex: 1; }
                 .choix .doux { display: block; }
+                header div { flex: 1; }
+                .affichage img { width: 18px; height: 18px; }
                 """.formatted((576 - h) / 2, h, ENTETE)));
-        s.append("  <div class=\"stele\">\n").append(entete("glyphara", m.titre(), m.sousTitre())).append("    <div class=\"grille\">\n");
+        StringBuilder boutons = new StringBuilder();
+        m.entrees().stream().filter(x -> x.visible("page") && x.enTete()).forEach(x -> boutons.append("<a class=\"bouton affichage\" ").append(action(x.action())).append(">")
+                .append(image("", "g-" + x.glyphe() + "-craie")).append(e(x.titre())).append("</a>"));
+        s.append("  <div class=\"stele\">\n").append(entete("glyphara", m.titre(), m.sousTitre()).replace("</header>", boutons + "</header>")).append("    <div class=\"grille\">\n");
         for (Entree x : l) {
             s.append("      <a class=\"choix\" ").append(action(x.action())).append("><span class=\"niche\">").append(image("", "g-" + x.glyphe() + "-jade"))
                     .append("</span><div>").append(e(x.titre())).append("<span class=\"doux\">").append(e(x.texte())).append("</span></div></a>\n");
