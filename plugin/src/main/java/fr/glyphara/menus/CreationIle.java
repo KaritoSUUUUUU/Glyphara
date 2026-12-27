@@ -4,7 +4,6 @@ import java.util.List;
 import java.util.logging.Logger;
 
 import org.bukkit.Material;
-import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
@@ -22,22 +21,16 @@ public final class CreationIle {
     public static void ouvrir(Player p, List<IleDepart> iles, boolean avecPack, Logger log) {
         boolean fond = avecPack && FondNexo.charge(FOND, log);
         Component titre = Component.text(TITRE, Textes.ENCRE);
-        Coffres.Coffre c = Coffres.creer(fond ? 5 : 3, fond ? Component.text(FondNexo.balises(FOND)).append(titre) : titre);
+        Coffres.Coffre c = Coffres.dessine(fond ? 5 : 3, titre, fond ? FOND : null);
         for (int n = 0; n < iles.size(); n++) {
             IleDepart ile = iles.get(n);
             ItemStack objet = Coffres.objet(fond ? Material.PAPER : ile.icone(), ile.nom(), ile.texte());
             if (!fond) {
-                placer(c, 11 + 2 * n, objet, ile);
+                c.poser(11 + 2 * n, objet, "creer:" + ile.cle());
                 continue;
             }
-            objet.editMeta(m -> m.setItemModel(NamespacedKey.minecraft("air")));      // invisible : le dessin est dans le fond
-            for (int l = 0; l < 5; l++) for (int k = 0; k < 3; k++) placer(c, 9 * l + 3 * n + k, objet, ile);
+            for (int l = 0; l < 5; l++) for (int k = 0; k < 3; k++) c.poser(9 * l + 3 * n + k, Coffres.invisible(objet), "creer:" + ile.cle());
         }
-        p.openInventory(c.vue);
-    }
-
-    private static void placer(Coffres.Coffre c, int ou, ItemStack objet, IleDepart ile) {
-        c.vue.setItem(ou, objet);
-        c.actions.put(ou, "creer:" + ile.cle());
+        c.ouvrir(p);
     }
 }

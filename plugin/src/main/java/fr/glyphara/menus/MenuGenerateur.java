@@ -34,7 +34,7 @@ public final class MenuGenerateur {
         String nom = suivant == null ? FOND + "_max" : FOND;
         boolean fond = avecPack && FondNexo.charge(nom, log);
         Component titre = Component.text(Textes.remplir(mots.get("titre"), "niveau", niveau), Textes.ENCRE);
-        Coffres.Coffre c = Coffres.creer(6, fond ? Component.text(FondNexo.balises(nom)).append(titre) : titre);
+        Coffres.Coffre c = Coffres.dessine(6, titre, fond ? nom : null);
         for (Generateur.Niveau n : g.niveaux()) {
             if (n.numero() > 8) break;
             String etat = n.numero() < niveau ? "passe" : n.numero() == niveau ? "actuel" : "futur";
@@ -45,15 +45,15 @@ public final class MenuGenerateur {
         if (suivant != null) taux(c, ENSUITE, suivant, minerais, mots);
         ItemStack retour = Coffres.objet(Material.ARROW, mots.get("retour"), ""), monter = suivant == null ? Coffres.objet(Material.GRAY_DYE, mots.get("maximum"), "")
                 : Coffres.objet(Material.LIME_DYE, Textes.remplir(mots.get("ameliorer"), "niveau", niveau + 1), gains(ici, suivant, argent, palier, minerais, mots));
-        c.pied(PIED, retour, monter, suivant == null ? null : "ameliorer:" + niveau, fond);
-        p.openInventory(c.vue);
+        c.pied(PIED, retour, monter, suivant == null ? null : "ameliorer:" + niveau);
+        c.ouvrir(p);
     }
 
     private static void taux(Coffres.Coffre c, int debut, Generateur.Niveau n, Map<Material, Minerai> minerais, Map<String, String> mots) {
         int i = debut;
         for (var m : minerais.entrySet()) {
             int t = n.taux(m.getKey());
-            if (t > 0) c.vue.setItem(i, Coffres.nombre(Coffres.objet(m.getKey(), Textes.remplir(mots.get("taux"), "nom", m.getValue().nom(), "taux", t), m.getValue().texte()), t));
+            if (t > 0) c.poser(i, Coffres.nombre(Coffres.objet(m.getKey(), Textes.remplir(mots.get("taux"), "nom", m.getValue().nom(), "taux", t), m.getValue().texte()), t), null);
             i++;
         }
     }

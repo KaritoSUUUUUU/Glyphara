@@ -11,6 +11,7 @@ import fr.glyphara.noyau.Reglages;
 import fr.glyphara.noyau.Textes;
 import fr.glyphara.paliers.Paliers.Rang;
 import fr.glyphara.paliers.ReglagesPaliers;
+import fr.glyphara.paliers.ReglagesPaliers.Manque;
 import fr.glyphara.paliers.ReglagesPaliers.Palier;
 import fr.glyphara.wiki.Wiki;
 
@@ -259,15 +260,15 @@ public final class PagesHtml {
                 .deux { display: flex; gap: 12px; }
                 .bloc { width: 422px; height: 232px; padding: 14px 16px; %s }
                 .bloc h3 { font-size: 16px; font-weight: 400; color: var(--encre-douce); margin-bottom: 12px; }
-                .ligne { display: flex; align-items: center; gap: 14px; height: 48px; margin-bottom: 10px; }
+                .ligne { display: flex; align-items: center; gap: 14px; height: 48px; margin-bottom: 8px; }
                 .ligne div { flex: 1; }
                 .ligne .doux { display: block; }
                 a.ligne { cursor: pointer; }
                 a.ligne:hover { color: #0F6A4B; }
                 .manque .doux { color: var(--rouille); }
                 .manque .valide, .ok .attend { display: none; }
-                .crans { display: flex; gap: 4px; margin-top: 2px; }
-                .crans i { width: 34px; height: 16px; background: var(--calcaire-ombre); box-shadow: inset 2px 2px 0 var(--taille); }
+                .crans { display: flex; gap: 4px; margin-bottom: 14px; }
+                .crans i { flex: 1; height: 14px; background: var(--calcaire-ombre); box-shadow: inset 2px 2px 0 var(--taille); }
                 .crans .plein { background: var(--jade); box-shadow: inset 2px 2px 0 #45B68D, inset -2px -2px 0 #0E5A41; }
                 .fini { width: 856px; }
                 .fini h2 { margin-bottom: 8px; }
@@ -283,12 +284,17 @@ public final class PagesHtml {
             s.append("      <div class=\"bloc fini\"><h2>").append(e(mots.get("dernier-titre"))).append("</h2><p>").append(e(mots.get("dernier-texte"))).append("</p></div>\n");
         } else {
             s.append("      <div class=\"bloc\"><h3>").append(e(Textes.remplir(mots.get("pour"), "palier", suivant.numero(), "nom", suivant.nom()))).append("</h3>\n");
-            if (suivant.prix() > 0) condition(s, "prix", "regle", Textes.remplir(mots.get("condition-prix"), "prix", Textes.argent(suivant.prix())), "");
-            else condition(s, "generateur", "generateur", Textes.remplir(mots.get("condition-generateur"), "niveau", suivant.generateur()), "ameliorations");
-            condition(s, "niveau", "valeur", Textes.remplir(mots.get("condition-niveau"), "niveau", suivant.niveau()), "wiki:valeurs");
-            s.append("        <div class=\"crans\">");
-            for (int i = 1; i <= CRANS; i++) s.append("<i class=\"").append(v("cran" + i)).append("\"></i>");
-            s.append("</div></div>\n      <div class=\"bloc\"><h3>").append(e(mots.get("gains"))).append("</h3>\n");
+            for (Manque m : suivant.conditions()) {
+                switch (m) {
+                    case ARGENT -> condition(s, m, "regle", Textes.remplir(mots.get("condition-prix"), "prix", Textes.argent(suivant.prix())), "");
+                    case GENERATEUR -> condition(s, m, "generateur", Textes.remplir(mots.get("condition-generateur"), "niveau", suivant.generateur()), "ameliorations");
+                    case NIVEAU -> condition(s, m, "valeur", Textes.remplir(mots.get("condition-niveau"), "niveau", suivant.niveau()), "wiki:valeurs");
+                }
+                s.append("        <div class=\"crans\">");
+                for (int i = 1; i <= Valeurs.crans(suivant, m); i++) s.append("<i class=\"").append(v(Valeurs.cran(m, i))).append("\"></i>");
+                s.append("</div>\n");
+            }
+            s.append("      </div>\n      <div class=\"bloc\"><h3>").append(e(mots.get("gains"))).append("</h3>\n");
             for (Gain g : gains(mots, ici, suivant)) {
                 s.append("        <div class=\"ligne\"><span class=\"niche\">").append(image("", "g-" + g.glyphe() + "-jade")).append("</span><div>").append(e(g.titre())).append("<span class=\"doux\">")
                         .append(e(g.avant())).append("</span></div></div>\n");
@@ -307,7 +313,8 @@ public final class PagesHtml {
     }
 
     /** @param faire ce que fait un clic sur la ligne, ou vide */
-    private static void condition(StringBuilder s, String cle, String glyphe, String titre, String faire) {
+    private static void condition(StringBuilder s, Manque m, String glyphe, String titre, String faire) {
+        String cle = Valeurs.cle(m);
         String b = faire.isEmpty() ? "div" : "a";
         s.append("        <").append(b).append(" class=\"ligne ").append(v("c_" + cle)).append("\"").append(faire.isEmpty() ? "" : " " + action(faire)).append("><span class=\"niche\">")
                 .append(image("valide", "g-valide-jade")).append(image("attend", "g-" + glyphe + "-craie")).append("</span><div>").append(e(titre)).append("<span class=\"doux\">").append(v("t_" + cle))

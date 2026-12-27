@@ -118,11 +118,11 @@ class MenusTest {
         var pas = Valeurs.palier(vue(r, 5, 63, 5, 0), r.palier());
         assertEquals("Ton île : niveau 63, 101 × 101 blocs, équipe de 4 sur 6.", pas.get("ile"));
         assertEquals(List.of("eteint", "manque", "Le tien est au niveau 5", "manque", "Encore 17 niveaux", "plein", "creux"),
-                List.of(pas.get("etat"), pas.get("c_generateur"), pas.get("t_generateur"), pas.get("c_niveau"), pas.get("t_niveau"), pas.get("cran7"), pas.get("cran8")));
+                List.of(pas.get("etat"), pas.get("c_generateur"), pas.get("t_generateur"), pas.get("c_niveau"), pas.get("t_niveau"), pas.get("b_niveau7"), pas.get("b_niveau8")));
         assertEquals(List.of("Générateur niveau 6 : `le tien est au niveau 5`", "Île niveau 80 : `encore 17 niveaux`"), MenuPalier.bouton(vue(r, 5, 63, 5, 0), List.of(), r.palier()));
         assertEquals("Encore un niveau", Valeurs.palier(vue(r, 5, 79, 6, 0), r.palier()).get("t_niveau"));
         var pret = Valeurs.palier(vue(r, 5, 82, 6, 0), r.palier());
-        assertEquals(List.of("principal", "ok", "C'est fait", "plein"), List.of(pret.get("etat"), pret.get("c_niveau"), pret.get("t_generateur"), pret.get("cran10")));
+        assertEquals(List.of("principal", "ok", "C'est fait", "plein"), List.of(pret.get("etat"), pret.get("c_niveau"), pret.get("t_generateur"), pret.get("b_niveau10")));
         var argent = Valeurs.palier(vue(r, 9, 600, 8, 299_999), r.palier());
         assertEquals(List.of("eteint", "ok", "manque", "Tu as $299 999"), List.of(argent.get("etat"), argent.get("c_niveau"), argent.get("c_prix"), argent.get("t_prix")));
         assertEquals(java.util.Set.of("ile"), Valeurs.palier(vue(r, 10, 600, 8, 0), r.palier()).keySet());
@@ -167,7 +167,7 @@ class MenusTest {
         for (String f : List.of("creation", "generateur", "generateur_max", "palier", "palier_attente", "palier_max")) {
             for (int i = 0; i < 4; i++) assertTrue(Files.exists(nexo.resolve("pack/assets/glyphara/textures/gui/" + f + "_" + i + ".png")), f + " : lance python3 design/interface/charte.py");
         }
-        for (String f : List.of("niveau_1_passe", "niveau_9_actuel", "niveau_10_futur", "wiki", "valeur", "classement")) assertTrue(Files.exists(nexo.resolve("pack/assets/glyphara/items/menu/" + f + ".json")), f);
+        for (String f : List.of("niveau_1_passe", "niveau_9_actuel", "niveau_10_futur", "wiki", "valeur", "classement", "chercher")) assertTrue(Files.exists(nexo.resolve("pack/assets/glyphara/items/menu/" + f + ".json")), f);
     }
 
     /** De n'importe quelle page, « Retour » repete finit par sortir, et chaque pas mene a une page qui existe. */
@@ -253,6 +253,66 @@ class MenusTest {
             assertEquals(n, new HashSet<>(c).size());
             assertTrue(c.getLast() < 45);
         }
+    }
+
+    /** Une barre pleine veut dire que sa condition est remplie, et l'inverse. */
+    @Test
+    void chaqueConditionASaBarre() throws Exception {
+        Reglages r = Reglages.lire(ReglagesTest::jar);
+        assertEquals("1/2 10/10", barres(r, vue(r, 1, 9, 1, 0)));           // le defaut signale en jeu : ile au niveau, generateur en retard
+        assertEquals("2/2 8/10", barres(r, vue(r, 1, 4, 2, 0)));
+        assertEquals("9/10 10/10", barres(r, vue(r, 9, 600, 8, 299_999)));
+        for (int palier = 1; palier < 10; palier++) {
+            for (int niveau : new int[] {0, 4, 63, 499, 5_000}) for (int g = 1; g <= 8; g++) for (long argent : new long[] {0, 149_999, 300_000, 4_000_000_000_000L}) {
+                var v = vue(r, palier, niveau, g, argent);
+                for (var m : v.suivant().conditions()) assertEquals(!v.manques().contains(m), Valeurs.pleins(v, m) == Valeurs.crans(v.suivant(), m), palier + " " + niveau + " " + g + " " + argent + " " + m);
+            }
+        }
+    }
+
+    private static String barres(Reglages r, Paliers.Vue v) {
+        var x = Valeurs.palier(v, r.palier());
+        return String.join(" ", v.suivant().conditions().stream().map(m -> {
+            int n = Valeurs.crans(v.suivant(), m);
+            return java.util.stream.IntStream.rangeClosed(1, n).filter(i -> "plein".equals(x.get(Valeurs.cran(m, i)))).count() + "/" + n;
+        }).toList());
+    }
+
+    /** Suit le curseur du texte comme le jeu : chaque piece doit tomber sur sa case, et le titre rester a sa place. */
+    @Test
+    void lesPiecesTombentSurLeursCases() throws Exception {
+        String glyphes = Files.readString(Path.of("../serveur/plugins/Nexo/glyphs/glyphara_pieces.yml"));
+        var pieces = List.of(new FondNexo.Piece("case", 10, 1), new FondNexo.Piece("case", 11, 1), new FondNexo.Piece("case", 16, 1), new FondNexo.Piece("case_sombre", 0, 1),
+                new FondNexo.Piece("bouton_retour", 45, 3), new FondNexo.Piece("bouton_palier", 48, 6));
+        int x = 8, i = 0;
+        for (var m = java.util.regex.Pattern.compile("<(shift|glyph):([^>]+)>").matcher(FondNexo.balises(pieces)); m.find(); ) {
+            if (m.group(1).equals("shift")) {
+                x += Integer.parseInt(m.group(2));
+                continue;
+            }
+            var p = pieces.get(i++);
+            assertEquals(7 + 18 * (p.ou() % 9), x, m.group(2));
+            assertTrue(glyphes.contains("\n" + m.group(2) + ":\n"), m.group(2));
+            assertTrue(glyphes.contains(m.group(2) + ":\n  texture: glyphara:gui/" + p.nom() + "\n  font: glyphara:gui\n  ascent: " + (13 - 17 - 18 * (p.ou() / 9)) + "\n  height: 18\n"), m.group(2));
+            var image = javax.imageio.ImageIO.read(Path.of("../serveur/plugins/Nexo/pack/assets/glyphara/textures/gui/" + p.nom() + ".png").toFile());
+            assertEquals(36 * p.cases(), image.getWidth(), p.nom());
+            x += image.getWidth() / 2 + 1;
+        }
+        assertEquals(pieces.size(), i);
+        assertEquals(8, x);
+        for (int n = 3; n <= 6; n++) for (int k = 0; k < 4; k++) assertTrue(glyphes.contains("\n" + FondNexo.fenetre(n) + "_" + k + ":"), n + "_" + k);
+    }
+
+    /** Les fonds sont dans le pack de Nexo : celui de MC GUI ne dit rien d'eux. */
+    @Test
+    void leFondDependDuPackDeNexo() {
+        java.util.UUID nexo = new java.util.UUID(0, 1), mcgui = new java.util.UUID(0, 2);
+        assertTrue(PackNexo.selon(Map.of(nexo, Status.SUCCESSFULLY_LOADED, mcgui, Status.DECLINED), nexo, null, true));
+        assertFalse(PackNexo.selon(Map.of(nexo, Status.FAILED_DOWNLOAD, mcgui, Status.SUCCESSFULLY_LOADED), nexo, null, true));
+        assertTrue(PackNexo.selon(Map.of(mcgui, Status.DECLINED), nexo, Status.SUCCESSFULLY_LOADED, true));
+        assertFalse(PackNexo.selon(Map.of(mcgui, Status.SUCCESSFULLY_LOADED), nexo, Status.FAILED_DOWNLOAD, true));
+        assertTrue(PackNexo.selon(Map.of(), null, null, true));
+        assertFalse(PackNexo.selon(Map.of(), null, null, false));
     }
 
     @Test

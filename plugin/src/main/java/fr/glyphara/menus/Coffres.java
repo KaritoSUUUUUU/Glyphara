@@ -4,7 +4,9 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.function.BiConsumer;
+import java.util.logging.Logger;
 
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
@@ -14,54 +16,131 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.plugin.Plugin;
 
 import fr.glyphara.noyau.Textes;
 import net.kyori.adventure.text.Component;
 
 /** Dessine les menus en coffre, et protege tous nos coffres : rien n'y entre, rien n'en sort. */
 public final class Coffres implements Listener {
+    /**
+     * Un menu en preparation. Deux sortes de fond : un dessin complet, fait pour ce menu, ou la fenetre de calcaire ou chaque objet pose creuse sa case.
+     * Sans le pack de Nexo, un coffre ordinaire.
+     */
     static final class Coffre implements InventoryHolder {
-        final Map<Integer, String> actions = new HashMap<>();
-        Inventory vue;
+        private final int lignes;
+        private final Component titre;
+        /** Balises du dessin complet ou de la fenetre, null sans fond. */
+        private final String fond;
+        private final boolean enPieces;
+        private final Map<Integer, ItemStack> objets = new HashMap<>();
+        private final Map<Integer, String> actions = new HashMap<>();
+        private final List<FondNexo.Piece> pieces = new ArrayList<>();
+        private Inventory vue;
+
+        private Coffre(int lignes, Component titre, String fond, boolean enPieces) {
+            this.lignes = lignes;
+            this.titre = titre;
+            this.fond = fond;
+            this.enPieces = enPieces;
+        }
 
         @Override
         public Inventory getInventory() {
             return vue;
         }
 
-        /** @param action null pour un objet qui ne fait rien */
-        void poser(int ou, ItemStack objet, String action) {
-            vue.setItem(ou, objet);
-            if (action != null) actions.put(ou, action);
+        int taille() {
+            return lignes * 9;
         }
 
-        /** Derniere ligne d'un menu : retour a gauche, achat a droite. Avec un fond, les deux boutons y sont dessines et toutes leurs cases repondent. */
-        void pied(int debut, ItemStack retour, ItemStack achat, String action, boolean fond) {
-            if (!fond) {
+        boolean avecFond() {
+            return fond != null;
+        }
+
+        /** @param action null pour un objet qui ne fait rien */
+        void poser(int ou, ItemStack objet, String action) {
+            vide(ou);
+            mettre(ou, objet, action);
+        }
+
+        /** Une case creusee, sans objet. */
+        void vide(int ou) {
+            if (enPieces) pieces.add(new FondNexo.Piece("case", ou, 1));
+        }
+
+        /** Comme poser, dans une case de basalte : ce qui mene ailleurs. */
+        void sombre(int ou, ItemStack objet, String action) {
+            if (enPieces) pieces.add(new FondNexo.Piece("case_sombre", ou, 1));
+            mettre(ou, objet, action);
+        }
+
+        /** Un bouton dessine, dont toutes les cases repondent. Sans fond, l'objet seul, au milieu. @param nom voir charte.py > BOUTONS */
+        void bouton(int ou, int cases, String nom, ItemStack objet, String action) {
+            if (!enPieces) {
+                mettre(ou + cases / 2, objet, action);
+                return;
+            }
+            pieces.add(new FondNexo.Piece("bouton_" + nom, ou, cases));
+            for (int i = 0; i < cases; i++) mettre(ou + i, invisible(objet), action);
+        }
+
+        /** Derniere ligne d'un dessin complet : retour a gauche, achat a droite. Avec le fond, les deux boutons y sont dessines et toutes leurs cases repondent. */
+        void pied(int debut, ItemStack retour, ItemStack achat, String action) {
+            if (fond == null) {
                 poser(debut + 1, retour, "menus");
                 poser(debut + 5, achat, action);
                 return;
             }
-            for (ItemStack o : List.of(retour, achat)) o.editMeta(m -> m.setItemModel(NamespacedKey.minecraft("air")));
-            for (int i = 0; i < 9; i++) poser(debut + i, i < 3 ? retour : achat, i < 3 ? "menus" : action);
+            for (int i = 0; i < 9; i++) poser(debut + i, invisible(i < 3 ? retour : achat), i < 3 ? "menus" : action);
+        }
+
+        private void mettre(int ou, ItemStack objet, String action) {
+            objets.put(ou, objet);
+            if (action != null) actions.put(ou, action);
+        }
+
+        void ouvrir(Player p) {
+            vue = Bukkit.createInventory(this, taille(), fond == null ? titre : Component.text(fond + FondNexo.balises(pieces)).append(titre));
+            objets.forEach(vue::setItem);
+            p.openInventory(vue);
         }
     }
 
-    private final BiConsumer<Player, String> faire;
+    /** Ticks pendant lesquels un second clic ne compte pas : un double clic ouvrait deux fois la page, et disait deux fois le meme message. */
+    static final int PAUSE = 5;
 
-    /** @param faire recoit le joueur et l'action de la case cliquee */
-    public Coffres(BiConsumer<Player, String> faire) {
+    private final Plugin plugin;
+    private final PackNexo pack;
+    private final BiConsumer<Player, String> faire;
+    private final Map<UUID, Integer> clics = new HashMap<>();
+
+    /** @param faire recoit le joueur et l'action de la case cliquee, une fois le clic termine */
+    public Coffres(Plugin plugin, PackNexo pack, BiConsumer<Player, String> faire) {
+        this.plugin = plugin;
+        this.pack = pack;
         this.faire = faire;
     }
 
-    static Coffre creer(int lignes, Component titre) {
-        Coffre c = new Coffre();
-        c.vue = Bukkit.createInventory(c, lignes * 9, titre);
-        return c;
+    /** @param base dessin complet de ce menu, null sans le pack */
+    static Coffre dessine(int lignes, Component titre, String base) {
+        return new Coffre(lignes, titre, base == null ? null : FondNexo.balises(base), false);
+    }
+
+    /** La fenetre de calcaire, ou un coffre ordinaire sans le pack. De 3 a 6 lignes. */
+    static Coffre fenetre(int lignes, String titre, boolean avecPack, Logger log) {
+        boolean fond = avecPack && FondNexo.fenetreChargee(lignes, log);
+        return new Coffre(lignes, Component.text(titre, Textes.ENCRE), fond ? FondNexo.balises(FondNexo.fenetre(lignes)) : null, fond);
+    }
+
+    /** Ferme un de nos coffres. Une page ouverte derriere un coffre resterait cachee. */
+    public static void fermer(Player p) {
+        if (p.getOpenInventory().getTopInventory().getHolder(false) instanceof Coffre) p.closeInventory();
     }
 
     /** Cases de n entrees : lignes de 4 au plus, centrees, une case vide entre deux. La premiere ligne du coffre reste vide. */
@@ -79,26 +158,19 @@ public final class Coffres implements Listener {
     public void ouvrir(Player p, Menu m) {
         List<Entree> l = m.entrees().stream().filter(x -> x.visible("coffre")).toList();
         List<Integer> cases = cases(l.size());
-        int lignes = cases.getLast() / 9 + 2;
-        Coffre c = creer(lignes, Component.text(m.titre(), Textes.ENCRE));
+        int lignes = cases.getLast() / 9 + 2, pied = 9 * (lignes - 1);
+        Coffre c = fenetre(lignes, m.titre(), pack.charge(p), plugin.getLogger());
         for (int i = 0; i < l.size(); i++) {
             Entree x = l.get(i);
             String titre = m.id().equals(Menu.TUTORIEL) || m.id().equals(Menu.REGLES) ? (i + 1) + ". " + x.titre() : x.titre();
-            c.vue.setItem(cases.get(i), objet(x.icone(), titre, x.texte()));
-            if (!x.action().isEmpty()) c.actions.put(cases.get(i), x.action());
+            c.poser(cases.get(i), objet(x.icone(), titre, x.texte()), x.action().isEmpty() ? null : x.action());
         }
-        int pied = lignes * 9 - 5;
         switch (m.id()) {
-            case Menu.REGLES -> bouton(c, pied, Material.LIME_DYE, m.mots().get("accepter"), "accepter");
-            case Menu.TUTORIEL -> bouton(c, pied, Material.LIME_DYE, m.mots().get("fin"), "depart");
-            default -> bouton(c, pied, Material.BARRIER, m.mots().get("fermer"), "fermer");
+            case Menu.REGLES -> c.bouton(pied + 1, 7, "accepter", objet(Material.LIME_DYE, m.mots().get("accepter"), ""), "accepter");
+            case Menu.TUTORIEL -> c.bouton(pied + 2, 5, "partir", objet(Material.LIME_DYE, m.mots().get("fin"), ""), "depart");
+            default -> c.bouton(pied + 3, 3, "fermer", objet(Material.BARRIER, m.mots().get("fermer"), ""), "fermer");
         }
-        p.openInventory(c.vue);
-    }
-
-    private static void bouton(Coffre c, int ou, Material icone, String titre, String action) {
-        c.vue.setItem(ou, objet(icone, titre, ""));
-        c.actions.put(ou, action);
+        c.ouvrir(p);
     }
 
     static ItemStack objet(Material icone, String titre, String texte) {
@@ -127,6 +199,13 @@ public final class Coffres implements Listener {
     static ItemStack dessin(ItemStack o, String nom, boolean avecImages) {
         if (avecImages) o.editMeta(m -> m.setItemModel(new NamespacedKey("glyphara", "menu/" + nom)));
         return o;
+    }
+
+    /** L'objet garde son infobulle, son image est dans le fond. */
+    static ItemStack invisible(ItemStack o) {
+        ItemStack i = o.clone();
+        i.editMeta(m -> m.setItemModel(NamespacedKey.minecraft("air")));
+        return i;
     }
 
     /** Quantite affichee sur l'objet, jusqu'a 99. Le jeu n'ecrit rien pour 1. */
@@ -165,10 +244,20 @@ public final class Coffres implements Listener {
         if (!(e.getView().getTopInventory().getHolder(false) instanceof Coffre c)) return;
         e.setCancelled(true);
         String action = e.getClickedInventory() == c.vue ? c.actions.get(e.getSlot()) : null;
-        if (action != null && e.getWhoClicked() instanceof Player p) {
-            p.playSound(p, org.bukkit.Sound.UI_BUTTON_CLICK, .4f, 1f);
-            faire.accept(p, action);
-        }
+        if (action == null || !(e.getWhoClicked() instanceof Player p)) return;
+        int maintenant = Bukkit.getCurrentTick();
+        if (maintenant - clics.getOrDefault(p.getUniqueId(), maintenant - PAUSE) < PAUSE) return;
+        clics.put(p.getUniqueId(), maintenant);
+        p.playSound(p, org.bukkit.Sound.UI_BUTTON_CLICK, .4f, 1f);
+        // au tick suivant : pendant le clic, le jeu ne laisse pas fermer un coffre proprement
+        Bukkit.getScheduler().runTask(plugin, () -> {
+            if (p.isConnected()) faire.accept(p, action);
+        });
+    }
+
+    @EventHandler
+    public void depart(PlayerQuitEvent e) {
+        clics.remove(e.getPlayer().getUniqueId());
     }
 
     @EventHandler

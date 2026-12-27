@@ -1,8 +1,9 @@
 # Messages du chat (format MiniMessage). <jade>, <craie>, <laiton> et <rouille> sont les couleurs de la charte.
 prefixe: "<jade>Glyphara</jade> <craie>"
 reserve-joueur: "Cette commande se tape en jeu."
-affichage-page: "Tes menus s'ouvrent en page. Retour en arrière : <jade>/menus coffre"
-affichage-coffre: "Tes menus s'ouvrent en coffre. Retour en arrière : <jade>/menus page"
+# Dit une fois, quand l'affichage change.
+affichage-page: "Menus en page. Pour les menus en coffre : <jade>/menus coffre"
+affichage-coffre: "Menus en coffre. Pour les menus en page : <jade>/menus page"
 # Pourquoi un menu s'ouvre en coffre et pas en page. Dit une fois par raison et par connexion, et à chaque /menus page.
 coffre-choisi: "Version coffre, car tu as choisi <jade>/menus coffre</jade>. <click:run_command:'/menus page'><hover:show_text:'Passer aux menus en page'><jade>[Revenir aux pages]</jade></hover></click>"
 coffre-pack-refuse: "Version coffre, car <laiton>ton jeu refuse les packs de ce serveur</laiton>. Pour avoir les pages : quitte le serveur, puis Multijoueur, clique une fois sur le serveur, <jade>Modifier</jade>, <jade>Packs de ressources : Activés</jade>, Terminé, et reviens."
