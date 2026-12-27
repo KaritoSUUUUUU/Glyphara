@@ -46,7 +46,7 @@ Légende : **[vérifié]** = lu à la source (code, jar, API publique). **[à te
 | Améliorations d'île | Module Upgrades | Intégré : taille, membres, limites, générateur, cultures, spawners, butin |
 | Niveau et classement | Module Level | Intégré : valeur et niveau |
 | Défis | Module Challenges | Intégré, 10 types de missions |
-| Banque d'île | Module Bank | Intégrée |
+| Banque d'île | Module Bank | Intégrée, **intérêts coupés** (10 % par jour d'origine) |
 | Blocs empilés | Non trouvé | Intégré |
 | Nexo | Connecteur présent | Connecteur présent : blocs et meubles Nexo comptés dans la valeur de l'île |
 | API | Riche, événements et modules maison | Riche, plus de 100 événements, dont génération de bloc, amélioration et mission |
@@ -949,6 +949,8 @@ Tous les 5 lots, sans nouveauté dedans. Livrable : un rapport, les corrections,
 | 3 | Lot 15 | Spawners et golems, production hors ligne, bonus cumulés, charge |
 | 4 | Lot 20 | Hôtel des ventes, objets uniques, coupure du serveur au pire moment, anti-triche |
 | 5 | Lot 25 | Boss, donjons, butin, objets liés |
+
+**Point n° 1 fait** le 2026-12-27 : rapport, corrections et liste de tests dans `SECURITE.md`.
 
 **Tests d'exploit de la boutique, au point n° 1.** À refaire sur le vrai serveur, avec un compte non op :
 

@@ -26,7 +26,7 @@ Le serveur ouvre au public après le lot 20, avec les chapitres 1 à 15 ; Cendre
 | 3 | Paliers d’île, valeur des blocs, classements | En ligne et testé en jeu le 2026-12-27 |
 | 4 | Boutique et argent : `/boutique`, `/vendre`, 8 rayons, 79 articles | En ligne (1.3.0) et testé en jeu le 2026-12-27 |
 | 5 | Moteur d’histoire, PNJ, dialogues, `/hub`, Brumebourg provisoire, début du chapitre 1 | Codé (1.4.0) et essayé sur serveur jetable, à fusionner, déployer et tester en jeu |
-| Après le 5 | Point sécurité et bugs n° 1 (exploits, duplication, argent, permissions), avec les tests d’exploit de la boutique : achat toujours plus cher que la vente | À faire |
+| Après le 5 | Point sécurité et bugs n° 1 (exploits, duplication, argent, permissions) : rapport et liste de tests dans `SECURITE.md` | Corrections prêtes (1.4.1 et lot `lot5b-securite`), à mettre en ligne et à tester |
 | 6 | Chapitre 1 complet, `/groupe`, combats | À faire |
 | 7 | Quêtes du jour et de la semaine, série de connexion | À faire |
 | 8 | Chapitres 2 à 5 (fin de l’Acte I) | À faire |
@@ -48,6 +48,8 @@ La référence détaillée reste `PLAN-SKYBLOCK.md` dans le dépôt (version 5, 
 - [x] Plugin 1.3.1, confirmé en jeu : `/generateur`, `/valeurs`, `/ile`, `/aide`, avec un compte non op
 - [x] Lot 5, aperçus validés le 2026-12-27. Livraison à Aldric payée une seule fois par joueur, et une seule fois par groupe ; seuls les nouveaux joueurs se réveillent à l’auberge ; villageois à la place des personnages sans le pack
 - [ ] Plugin 1.4.0 et lot `lot5-hub`, à mettre en ligne et à tester en jeu : `/hub`, `/journal`, étapes 1 à 3 du chapitre 1, après `lp import glyphara-droits-lot5`
+- [ ] **À déployer vite :** `lot5b-securite` coupe les missions d’origine et les intérêts de la banque de SuperiorSkyblock2, qui donnent de l’argent sans travail
+- [ ] Décider : `/pay` seulement à partir du palier 2, contre les comptes secondaires
 - [ ] Fiches des lieux dans le wiki, et fiche de Grelot : pas encore écrites
 - [x] Plugin 1.2.2, confirmé en jeu : un même refus (« Ce niveau s’ouvre au palier 2 ») s’affiche au plus une fois toutes les 5 secondes
 - [x] Plugin 1.3.0, confirmé en jeu : boutique en page et en coffre, `/vendre`, barre du bas et objets spéciaux jamais vendus, prix incohérents refusés dans la console, échanges de villageois rentables refusés
