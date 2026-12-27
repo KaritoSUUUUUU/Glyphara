@@ -1,12 +1,18 @@
 package fr.glyphara.menus;
 
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 
 import org.bukkit.Material;
 
+import fr.glyphara.boutique.Boutique.Stock;
+import fr.glyphara.boutique.ReglagesBoutique;
+import fr.glyphara.boutique.ReglagesBoutique.Article;
+import fr.glyphara.boutique.ReglagesBoutique.Rayon;
 import fr.glyphara.noyau.Textes;
 import fr.glyphara.paliers.Paliers.Classement;
 import fr.glyphara.paliers.Paliers.Rang;
@@ -82,6 +88,97 @@ public final class Valeurs {
     /** Une condition du palier vise, en clair. */
     public static String condition(Vue v, Manque m, Map<String, String> mots) {
         return Textes.remplir(mots.get("condition-" + cle(m)), "niveau", m == Manque.GENERATEUR ? v.suivant().generateur() : v.suivant().niveau(), "prix", Textes.argent(v.suivant().prix()));
+    }
+
+    // ------------------------------------------------------------------------------------------ boutique
+    /** Dernier echange, a redire sur la page ou il a eu lieu. @param cle article, rayon, ou vide pour l'accueil */
+    public record Note(String cle, String phrase, boolean fait) { }
+
+    /** Un nom de valeur : PlaceholderAPI et le jeu n'aiment pas les tirets. */
+    static String cle(String endroit) {
+        return endroit.replace('-', '_');
+    }
+
+    /**
+     * Tout ce que les pages de la boutique montrent, d'un coup : on y passe d'une page a l'autre par de simples liens, sans revenir au plugin.
+     *
+     * @param note null s'il n'y a rien a redire
+     */
+    public static Map<String, String> boutique(ReglagesBoutique b, Map<String, Stock> stocks, long centimes, Note note, Map<String, String> mots) {
+        Map<String, String> r = new HashMap<>();
+        r.put("argent", Textes.prix(centimes));
+        int nombre = 0;
+        long total = 0;
+        Map<String, Long> noms = new LinkedHashMap<>();
+        for (Rayon x : b.rayons()) {
+            int n = 0, articles = 0;
+            long prix = 0;
+            for (Article a : x.articles()) {
+                Stock s = stocks.getOrDefault(a.cle(), VIDE);
+                String cle = cle(a.cle());
+                if (x.vente()) {
+                    n += s.nombre();
+                    prix += s.centimes();
+                    if (s.nombre() > 0) noms.put(a.nom(), s.centimes());
+                    r.put(cle + "_nb", s.nombre() == 0 ? "" : "×" + s.nombre());       // sans espace : 1728 tient tout juste
+                    r.put(cle + "_n", Textes.remplir(mots.get("a-vendre"), "nombre", Textes.nombre(s.nombre())));
+                    r.put(cle + "_64", s.nombre() < 64 ? "eteint" : "pret");
+                    r.put(cle + "_etat", s.nombre() == 0 ? "eteint" : "principal");
+                    r.put(cle + "_tout", Textes.prix(s.centimes()));
+                    ligne(r, note, a.cle(), "doux", s.barre() == 0 ? "" : Textes.remplir(mots.get("barre"), "nombre", Textes.nombre(s.barre())));
+                } else {
+                    r.put(cle + "_n", Textes.remplir(mots.get("sur-toi"), "nombre", Textes.nombre(s.nombre())));
+                    String manque = "";
+                    for (int i = 0; i < a.lots().size(); i++) {
+                        long reste = a.lots().get(i) * a.prix() - centimes;
+                        r.put(cle + "_" + i, reste > 0 ? "eteint" : i == 0 ? "principal" : "pret");
+                        if (reste > 0 && manque.isEmpty()) manque = Textes.remplir(mots.get("manque"), "manque", Textes.prix(reste), "nombre", a.lots().get(i));
+                    }
+                    ligne(r, note, a.cle(), "non", manque);
+                }
+            }
+            if (!x.vente()) continue;
+            String cle = cle(x.cle());
+            r.put(cle + "_sac", n == 0 ? mots.get("rayon-vide") : Textes.remplir(mots.get("rayon-plein"), "prix", Textes.prix(prix)));
+            r.put(cle + "_n", Textes.remplir(mots.get("a-vendre"), "nombre", Textes.nombre(n)));
+            r.put(cle + "_etat", n == 0 ? "eteint" : "principal");
+            r.put(cle + "_tout", Textes.prix(prix));
+            ligne(r, note, x.cle(), "doux", "");
+            nombre += n;
+            total += prix;
+        }
+        r.put("sac_titre", sac(nombre, mots));
+        r.put("sac_etat", nombre == 0 ? "eteint" : "principal");
+        r.put("sac_prix", Textes.prix(total));
+        boolean redire = note != null && note.cle().isEmpty();
+        r.put("sac_ton", redire ? ton(note) : "doux");
+        r.put("sac_texte", redire ? note.phrase() : noms(noms, mots));
+        return r;
+    }
+
+    private static final Stock VIDE = new Stock(0, 0, 0);
+
+    private static String ton(Note n) {
+        return n.fait() ? "fait" : "non";
+    }
+
+    private static void ligne(Map<String, String> r, Note note, String ou, String ton, String phrase) {
+        boolean redire = note != null && note.cle().equals(ou);
+        r.put(cle(ou) + "_ton", redire ? ton(note) : ton);
+        r.put(cle(ou) + "_ligne", redire ? note.phrase() : phrase);
+    }
+
+    static String sac(int n, Map<String, String> mots) {
+        return Textes.remplir(mots.get(n == 0 ? "sac-vide" : n == 1 ? "sac-un" : "sac-plein"), "nombre", Textes.nombre(n));
+    }
+
+    /** Quatre noms au plus, ce qui rapporte le plus d'abord : « Fer, charbon, cuivre et 3 autres. » */
+    static String noms(Map<String, Long> noms, Map<String, String> mots) {
+        if (noms.isEmpty()) return mots.get("sac-aide");
+        List<String> l = noms.entrySet().stream().sorted(Map.Entry.<String, Long>comparingByValue().reversed()).map(Map.Entry::getKey).toList();
+        int dits = l.size() > 4 ? 3 : l.size();
+        String t = String.join(", ", l.subList(0, dits)).toLowerCase(Locale.FRENCH);
+        return Textes.remplir(mots.get(l.size() > dits ? "sac-noms-autres" : "sac-noms"), "noms", t.substring(0, 1).toUpperCase(Locale.FRENCH) + t.substring(1), "nombre", l.size() - dits);
     }
 
     // ------------------------------------------------------------------------------------------ classement

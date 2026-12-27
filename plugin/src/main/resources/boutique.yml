@@ -1,13 +1,23 @@
 # La boutique, /boutique et /vendre. /glyphara recharger la relit.
 # sens : vente (le joueur vend) ou achat (il achete). prix : en dollars par objet, deux decimales au plus. 10 articles au plus par rayon.
 # aussi : formes du meme article vendues avec lui, avec leur prix. Ce qui n'est pas ici ne se vend pas.
-# Garde-fou : un objet qu'on peut acheter, ou fabriquer avec ce qu'on achete, pour moins de 1,5 fois son prix de vente est refuse au demarrage.
-# Apres un nouvel objet : python3 design/interface/fenetre.py (son image).
+# Garde-fou : l'achat d'un objet doit couter plus que sa vente, bonus de vente de +15 % compris. Vaut aussi pour ce qui se fabrique avec des objets
+# achetes. Un prix qui ne respecte pas la regle n'est pas charge, et la console dit pourquoi au demarrage.
+# Apres un nouvel objet : python3 design/interface/charte.py (son image).
+
+# Ce qui ne se vend jamais, en plus des objets renommes, enchantes ou uses. Une ligne est :
+#   OBJET                    un objet du jeu, comme NETHER_STAR
+#   plugin:marque            tout objet qui porte cette marque invisible, posee par un plugin
+#   plugin:marque=valeur     seulement quand la marque dit cela : nexo:id=premiere_rune
+jamais-vendre:
+  - "nexo:id"                # tous les objets de Nexo
+  - "glyphara:histoire"      # objets de quete et d'histoire, a partir du Lot 5
 rayons:
   # Un minerai de cuivre donne en moyenne 3,5 objets, de redstone 4,5, de lapis 6,5 : leur prix par objet est plus bas, pas celui du minerai.
   minerais:
     nom: "Minerais"
     texte: "Ce que donne ton générateur."
+    glyphe: minerai
     icone: IRON_INGOT
     sens: vente
     articles:
@@ -24,6 +34,7 @@ rayons:
   recoltes:
     nom: "Récoltes"
     texte: "Ce que tu cultives."
+    glyphe: prairie
     icone: WHEAT
     sens: vente
     articles:
@@ -40,6 +51,7 @@ rayons:
   butin:
     nom: "Bois et butin"
     texte: "Arbres, pêche, monstres."
+    glyphe: butin
     icone: BONE
     sens: vente
     articles:
@@ -56,6 +68,7 @@ rayons:
   terrain:
     nom: "Terrain"
     texte: "De quoi agrandir et cultiver."
+    glyphe: terre
     icone: GRASS_BLOCK
     sens: achat
     articles:
@@ -72,6 +85,7 @@ rayons:
   graines:
     nom: "Graines"
     texte: "De quoi commencer un champ."
+    glyphe: pousse
     icone: WHEAT_SEEDS
     sens: achat
     articles:
@@ -88,6 +102,7 @@ rayons:
   arbres:
     nom: "Arbres"
     texte: "Une pousse par essence."
+    glyphe: arbre
     icone: CHERRY_SAPLING
     sens: achat
     articles:
@@ -104,6 +119,7 @@ rayons:
   animaux:
     nom: "Animaux"
     texte: "Un œuf, un animal."
+    glyphe: animal
     icone: EGG
     sens: achat
     articles:
@@ -120,6 +136,7 @@ rayons:
   decoration:
     nom: "Décoration"
     texte: "Des blocs pour bâtir."
+    glyphe: lanterne
     icone: LANTERN
     sens: achat
     articles:

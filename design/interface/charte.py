@@ -247,6 +247,10 @@ OBJETS += [b.lower() for f in yaml.safe_load((DESIGN.parent / "plugin/src/main/r
            if b.lower() not in OBJETS]      # les blocs qui ont une valeur : pages « Valeurs » du wiki
 
 
+BOUTIQUE = yaml.safe_load((DESIGN.parent / "plugin/src/main/resources/boutique.yml").read_text())["rayons"]
+OBJETS += [a.lower() for r in BOUTIQUE.values() for a in r["articles"] if a.lower() not in OBJETS]     # les articles de la boutique
+
+
 def bloc(nom, cote):
     """Un bloc comme dans une case d'inventaire."""
     im = Vue({(0, 0, 0): nom}, lambda n: (145, 189, 89), lacet=45, tangage=30, px=160).image(marge=0)
@@ -376,6 +380,13 @@ def tuile_niveau(n, etat):
     return im
 
 
+def tuile_rayon(g, actuel=False):
+    """Icone d'un rayon de la boutique : la case ou l'on est est en jade."""
+    im = tuile_niveau("", "actuel") if actuel else Image.new("RGBA", (32, 32), rgb(PALETTE["basalte"]))
+    im.alpha_composite(glyphe(g, PALETTE["craie"], 2), (7, 7))
+    return im
+
+
 def modeles(images):
     """Icones de menu pour Nexo : texture, modele et declaration d'objet, lues par setItemModel(glyphara:menu/<nom>)."""
     base = NEXO / "pack/assets/glyphara"
@@ -397,12 +408,19 @@ def menus_nexo():
     for nom in ("wiki", "valeur", "classement", "chercher"):
         images[nom] = Image.new("RGBA", (32, 32))
         images[nom].alpha_composite(glyphe(nom, PALETTE["craie"], 2), (7, 7))
+    images["rayon_boutique"] = tuile_rayon("boutique")
+    for r in BOUTIQUE.values():
+        images[f"rayon_{r['glyphe']}"], images[f"rayon_{r['glyphe']}_actuel"] = tuile_rayon(r["glyphe"]), tuile_rayon(r["glyphe"], True)
     modeles(images)
 
 
 # Boutons dessines : largeur en cases, couleurs, et le texte du plugin qu'ils portent.
 BOUTONS = {"retour": (3, BASALTE, "classement.yml", "retour"), "fermer": (3, BASALTE, "menus.yml", "fermer"), "accepter": (7, JADE, "regles.yml", "accepter"),
-           "partir": (5, JADE, "tutoriel.yml", "fin"), "palier": (6, JADE, "classement.yml", "mon-palier")}
+           "partir": (5, JADE, "tutoriel.yml", "fin"), "palier": (6, JADE, "classement.yml", "mon-palier"),
+           "tout_vendre": (6, JADE, "boutique.yml", "tout-vendre"), "rayon": (6, JADE, "boutique.yml", "vendre-rayon")}
+# Mots graves entre deux lignes de cases : largeur en cases, ligne du coffre, et le texte du plugin. Un glyphe est limite a 256 pixels, soit 7 cases :
+# les deux aides, longues, sont coupees en _a (5 cases) et _b (4 cases).
+LIBELLES = {"vente": (4, 0, "tu-vends"), "achat": (5, 0, "tu-achetes"), "clic_vendre": (9, 1, "clic-vendre"), "clic_acheter": (9, 1, "clic-acheter")}
 
 
 def pieces():
@@ -423,6 +441,16 @@ def pieces():
         assert police(16).getlength(mot) <= 36 * n - 20, f"« {mot} » ne tient pas dans {n} cases"
         f.bouton(0, n, 0, mot, tons)
         y += piece(f"bouton_{nom}", f.im.crop((14, 34, 14 + 36 * n, 70)), range(2, 6))
+    for nom, (n, ligne, cle) in LIBELLES.items():
+        mot = yaml.safe_load((TEXTES / "boutique.yml").read_text())[cle]
+        assert police(16).getlength(mot) <= 36 * n - 4, f"« {mot} » ne tient pas dans {n} cases"
+        im = Image.new("RGBA", (36 * n, 36))
+        texte(ImageDraw.Draw(im), 2, 19, mot, 16, PALETTE["encre"], "lm")
+        for suffixe, c0, c1 in ((("", 0, n),) if n <= 7 else (("_a", 0, 5), ("_b", 5, n))):
+            m = im.crop((36 * c0, 0, 36 * c1, 36))
+            if m.getpixel((m.width - 1, 35))[3] == 0:
+                m.putpixel((m.width - 1, 35), (0, 0, 0, 1))        # le jeu mesure un glyphe jusqu'a sa derniere colonne non vide : ce point invisible la fixe
+            y += piece(f"libelle_{nom}{suffixe}", m, (ligne,))
     declarer("glyphara_pieces.yml", "Pieces des menus en coffre, assemblees dans le titre par le plugin Glyphara.", y)
 
 

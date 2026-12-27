@@ -67,6 +67,22 @@ public final class Lecteur {
         return g;
     }
 
+    public boolean a(String cle) {
+        return s.contains(cle);
+    }
+
+    /** Un prix en dollars, deux decimales au plus, rendu en centimes. */
+    public long centimes(String cle) {
+        try {
+            long n = new java.math.BigDecimal(String.valueOf(s.get(cle))).movePointRight(2).longValueExact();
+            if (n > 0 && n <= 100_000_000) return n;
+        } catch (ArithmeticException | NumberFormatException e) {
+            // dit juste apres
+        }
+        erreur(cle, "prix attendu, de 0.01 a 1000000 avec deux decimales au plus : " + s.get(cle));
+        return 1;
+    }
+
     public boolean ouiNon(String cle) {
         if (!s.isBoolean(cle)) erreur(cle, "true ou false attendu");
         return s.getBoolean(cle);

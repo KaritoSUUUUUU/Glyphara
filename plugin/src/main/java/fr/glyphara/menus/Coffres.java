@@ -14,6 +14,7 @@ import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
+import org.bukkit.event.inventory.ClickType;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
@@ -40,6 +41,8 @@ public final class Coffres implements Listener {
         private final boolean enPieces;
         private final Map<Integer, ItemStack> objets = new HashMap<>();
         private final Map<Integer, String> actions = new HashMap<>();
+        /** Cases dont le clic droit et Maj + clic font autre chose. */
+        private final Map<Integer, String[]> autres = new HashMap<>();
         private final List<FondNexo.Piece> pieces = new ArrayList<>();
         private Inventory vue;
 
@@ -67,6 +70,22 @@ public final class Coffres implements Listener {
         void poser(int ou, ItemStack objet, String action) {
             vide(ou);
             mettre(ou, objet, action);
+        }
+
+        /** Trois clics, trois actions : simple, droit, Maj + clic. */
+        void poser(int ou, ItemStack objet, String simple, String droit, String maj) {
+            poser(ou, objet, simple);
+            autres.put(ou, new String[] {droit, maj});
+        }
+
+        private String action(int ou, ClickType clic) {
+            String[] a = autres.get(ou);
+            return a == null || !clic.isShiftClick() && !clic.isRightClick() ? actions.get(ou) : a[clic.isShiftClick() ? 1 : 0];
+        }
+
+        /** Quelques mots graves dans le fond. Rien sans le pack : ils ne doivent pas etre le seul endroit ou lire quelque chose. @param nom voir charte.py > LIBELLES */
+        void libelle(int ou, int cases, String nom) {
+            if (enPieces) pieces.add(new FondNexo.Piece("libelle_" + nom, ou, cases));
         }
 
         /** Une case creusee, sans objet. */
@@ -140,13 +159,22 @@ public final class Coffres implements Listener {
 
     /** Ferme un de nos coffres. Une page ouverte derriere un coffre resterait cachee. */
     public static void fermer(Player p) {
-        if (p.getOpenInventory().getTopInventory().getHolder(false) instanceof Coffre) p.closeInventory();
+        if (ouvert(p)) p.closeInventory();
+    }
+
+    public static boolean ouvert(Player p) {
+        return p.getOpenInventory().getTopInventory().getHolder(false) instanceof Coffre;
     }
 
     /** Cases de n entrees : lignes de 4 au plus, centrees, une case vide entre deux. La premiere ligne du coffre reste vide. */
     static List<Integer> cases(int n) {
+        return cases(n, 4);
+    }
+
+    /** @param large entrees par ligne, 5 au plus : c'est toute la largeur */
+    static List<Integer> cases(int n, int large) {
         List<Integer> r = new ArrayList<>();
-        int lignes = (n + 3) / 4, reste = n;
+        int lignes = (n + large - 1) / large, reste = n;
         for (int l = 0; l < lignes; l++) {
             int ici = (reste + lignes - l - 1) / (lignes - l);
             for (int i = 0; i < ici; i++) r.add(9 * (l + 1) + 5 - ici + 2 * i);
@@ -157,7 +185,7 @@ public final class Coffres implements Listener {
 
     public void ouvrir(Player p, Menu m) {
         List<Entree> l = m.entrees().stream().filter(x -> x.visible("coffre")).toList();
-        List<Integer> cases = cases(l.size());
+        List<Integer> cases = cases(l.size(), l.size() > 8 ? 5 : 4);
         int lignes = cases.getLast() / 9 + 2, pied = 9 * (lignes - 1);
         Coffre c = fenetre(lignes, m.titre(), pack.charge(p), plugin.getLogger());
         for (int i = 0; i < l.size(); i++) {
@@ -243,7 +271,7 @@ public final class Coffres implements Listener {
     public void clic(InventoryClickEvent e) {
         if (!(e.getView().getTopInventory().getHolder(false) instanceof Coffre c)) return;
         e.setCancelled(true);
-        String action = e.getClickedInventory() == c.vue ? c.actions.get(e.getSlot()) : null;
+        String action = e.getClickedInventory() == c.vue ? c.action(e.getSlot(), e.getClick()) : null;
         if (action == null || !(e.getWhoClicked() instanceof Player p)) return;
         int maintenant = Bukkit.getCurrentTick();
         if (maintenant - clics.getOrDefault(p.getUniqueId(), maintenant - PAUSE) < PAUSE) return;
