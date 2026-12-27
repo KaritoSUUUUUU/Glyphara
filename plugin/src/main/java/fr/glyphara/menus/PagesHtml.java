@@ -23,6 +23,8 @@ public final class PagesHtml {
     static final String DEPUIS_MENUS = "_menus";
     /** Pareil pour une page ouverte depuis celle du palier. */
     static final String DEPUIS_PALIER = "_palier";
+    /** Et pour une page ouverte depuis /aide. */
+    static final String DEPUIS_AIDE = "_aide";
     /** Nom de la page d'un palier, suivi de son numero. */
     public static final String PALIER = "palier-", CLASSEMENT = "classement";
     static final int CRANS = 10;
@@ -37,8 +39,9 @@ public final class PagesHtml {
         pages.put(Menu.REGLES, regles(r.regles()));
         for (Palier p : r.paliers().paliers()) pages.put(PALIER + p.numero(), palier(r, p));
         pages.put(CLASSEMENT, classement(r));
+        pages.put(MenuAide.PAGE, MenuAide.page(r.aide()));
         Map<String, String> retours = retours(r, w);
-        for (String fin : List.of(DEPUIS_MENUS, DEPUIS_PALIER)) {
+        for (String fin : List.of(DEPUIS_MENUS, DEPUIS_AIDE, DEPUIS_PALIER)) {
             retours.keySet().stream().filter(n -> n.endsWith(fin)).forEach(n -> pages.put(n, pages.get(n.substring(0, n.length() - fin.length()))));
         }
         pages.replaceAll((nom, page) -> page.replace("</body>", sortie(r.accueil().mots(), retours.get(nom)) + "</body>"));
@@ -49,12 +52,15 @@ public final class PagesHtml {
     public static Map<String, String> retours(Reglages r, Wiki w) {
         Map<String, String> m = new TreeMap<>();
         m.put(Menu.ACCUEIL, "");
+        m.put(MenuAide.PAGE, "");
         List<String> racines = new ArrayList<>(List.of(Menu.REGLES, etape(1), etape(1) + "-verifier", PagesWiki.nom(""), PagesBoutique.nom(""), CLASSEMENT));
         r.paliers().paliers().forEach(p -> racines.add(PALIER + p.numero()));
         for (String racine : racines) {
             m.put(racine, "");
             m.put(racine + DEPUIS_MENUS, "menus");
+            m.put(racine + DEPUIS_AIDE, "aide");
         }
+        m.put(PagesWiki.nom("valeurs") + DEPUIS_AIDE, "aide");
         for (int i = 2; i <= r.tutoriel().entrees().size(); i++) m.put(etape(i), "tutoriel:" + (i - 1));
         for (Wiki.Categorie c : w.categories()) {
             m.put(PagesWiki.nom(c.cle()), "wiki:");

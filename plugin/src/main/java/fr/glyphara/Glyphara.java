@@ -46,6 +46,7 @@ import fr.glyphara.menus.Coffres;
 import fr.glyphara.menus.CoffresWiki;
 import fr.glyphara.menus.CreationIle;
 import fr.glyphara.menus.Menu;
+import fr.glyphara.menus.MenuAide;
 import fr.glyphara.menus.PackNexo;
 import fr.glyphara.menus.MenuBoutique;
 import fr.glyphara.menus.MenuGenerateur;
@@ -63,6 +64,7 @@ import fr.glyphara.noyau.Textes;
 import fr.glyphara.paliers.Paliers;
 import fr.glyphara.paliers.ReglagesPaliers;
 import fr.glyphara.wiki.Fiche;
+import fr.glyphara.wiki.ReglagesAide;
 import fr.glyphara.wiki.Wiki;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
@@ -71,6 +73,9 @@ import net.kyori.adventure.text.event.ClickEvent;
 public final class Glyphara extends JavaPlugin implements Listener, PagesMcgui.Ecoute, IlesSuperior.Ecoute {
     /** Etapes du parcours d'un nouveau joueur, dans l'ordre : /glyphara stats montre ou les joueurs s'arretent. */
     private static final List<String> PARCOURS = List.of("arrivee", "regles", "tutoriel", "ile", "premier-bloc", "premiere-recolte");
+
+    /** Debut du nom des fiches de valeur dans le wiki. */
+    private static final String VALEUR = "valeur-";
 
     private Reglages reglages;
     private Donnees donnees;
@@ -138,6 +143,7 @@ public final class Glyphara extends JavaPlugin implements Listener, PagesMcgui.E
         Bukkit.getScheduler().runTaskTimer(this, ecran::rafraichir, 20, 20);
         Bukkit.getScheduler().runTask(this, () -> {       // SuperiorSkyblock2 charge ses iles apres son demarrage
             controlerPrix().forEach(x -> getLogger().severe(x));
+            commandesPrises().forEach(x -> getLogger().warning(x));
             preparerWiki();
             ecran.appliquer();
             List<String> p = problemes();
@@ -177,6 +183,21 @@ public final class Glyphara extends JavaPlugin implements Listener, PagesMcgui.E
         r.addAll(iles.generateur().problemes());
         r.addAll(wiki.problemes());
         if (iles.generateur().niveaux().size() != ReglagesPaliers.GENERATEURS) r.add("paliers.yml compte sur " + ReglagesPaliers.GENERATEURS + " niveaux de generateur, SuperiorSkyblock2 en a " + iles.generateur().niveaux().size());
+        return r;
+    }
+
+    /** Nos commandes et leurs raccourcis qu'un autre plugin a pris avant nous. Le reste marche : un avertissement, pas un des problemes(). */
+    private List<String> commandesPrises() {
+        List<String> r = new java.util.ArrayList<>();
+        getDescription().getCommands().forEach((nom, x) -> {
+            List<String> noms = new java.util.ArrayList<>(List.of(nom));
+            if (x.get("aliases") instanceof List<?> l) l.forEach(a -> noms.add(String.valueOf(a)));
+            for (String n : noms) {
+                Command c = Bukkit.getCommandMap().getCommand(n);
+                if (c instanceof org.bukkit.command.PluginIdentifiableCommand q && q.getPlugin() == this) continue;
+                r.add("Commande /" + n + " deja prise" + (c instanceof org.bukkit.command.PluginIdentifiableCommand q ? " par " + q.getPlugin().getName() : "") + " : tape /glyphara:" + n + ", ou coupe l'autre.");
+            }
+        });
         return r;
     }
 
@@ -500,6 +521,27 @@ public final class Glyphara extends JavaPlugin implements Listener, PagesMcgui.E
         ouvrirBoutique(p, reglages.rayons().rayons().stream().filter(x -> x.cle().equals(cle) || Wiki.cle(x.nom()).equals(cle)).map(ReglagesBoutique.Rayon::cle).findFirst().orElse(""), false);
     }
 
+    // ------------------------------------------------------------------------------------------ commandes rapides
+    private void ouvrirAide(Player p) {
+        Joueur j = joueurs.de(p);
+        if (j != null && !enPage(p, j, MenuAide.PAGE, Map.of())) enCoffre(p, () -> MenuAide.ouvrir(p, reglages.aide(), packNexo.charge(p), getLogger()));
+    }
+
+    /** Un clic sur une commande qui repond ou qui s'ecrit dans le chat : le menu laisse la place. */
+    private void commander(Player p, ReglagesAide.Commande c) {
+        fermer(p);
+        enCoffre(p, () -> {
+            if (c.action().equals(ReglagesAide.LANCER)) p.performCommand(c.commande().substring(1));
+            else reglages.textes().envoyer(p, "aide-taper", "commande", c.commande(), "suite", c.suite());
+        });
+    }
+
+    /** /valeurs metaux : une famille de blocs, ou toutes. */
+    private void ouvrirValeurs(Player p, String famille) {
+        String cle = VALEUR + Wiki.cle(famille);
+        ouvrirWiki(p, wiki.aller(cle) == null ? "valeurs" : cle, false);
+    }
+
     /** Verse la recompense du tutoriel, une seule fois. Vaut aussi pour ceux qui l'ont fini avant qu'elle existe. */
     private void recompenser(Player p, Joueur j) {
         if (reglages.recompense() == 0 || !j.aEtape("tutoriel") || j.aEtape("recompense-tutoriel") || !iles.donner(p, reglages.recompense())) return;
@@ -550,6 +592,12 @@ public final class Glyphara extends JavaPlugin implements Listener, PagesMcgui.E
             passerPalier(p, Integer.parseInt(action.substring("passer:".length())));
             return;
         }
+        for (String sens : List.of(ReglagesAide.TAPER, ReglagesAide.LANCER)) {
+            if (!action.startsWith(sens + ":")) continue;
+            ReglagesAide.Commande c = reglages.aide().commande(action.substring(sens.length() + 1));
+            if (c != null && c.action().equals(sens)) commander(p, c);
+            return;
+        }
         if (action.startsWith("wiki:") || action.startsWith("wiki-coffre:")) {
             ouvrirWiki(p, action.substring(action.indexOf(':') + 1), action.startsWith("wiki-coffre:"));
             return;
@@ -566,6 +614,7 @@ public final class Glyphara extends JavaPlugin implements Listener, PagesMcgui.E
         switch (action) {
             case "boutique" -> ouvrirBoutique(p, "", false);
             case "menus" -> ouvrir(p, reglages.accueil());
+            case "aide" -> ouvrirAide(p);
             case "ameliorations" -> ouvrirGenerateur(p);
             case "palier" -> ouvrirPalier(p);
             case "classement" -> ouvrirClassement(p);
@@ -673,6 +722,13 @@ public final class Glyphara extends JavaPlugin implements Listener, PagesMcgui.E
             case "tutoriel" -> ouvrir(p, reglages.tutoriel());
             case "regles" -> ouvrir(p, reglages.regles());
             case "palier" -> ouvrirPalier(p);
+            case "ile" -> {
+                if (a.length == 0 && !iles.aUneIle(p)) choisirIle(p);
+                else p.performCommand(("is " + String.join(" ", a)).trim());
+            }
+            case "generateur" -> ouvrirGenerateur(p);
+            case "valeurs" -> ouvrirValeurs(p, String.join(" ", a));
+            case "aide" -> ouvrirAide(p);
             case "classement" -> ouvrirClassement(p);
             case "boutique" -> allerAuRayon(p, String.join(" ", a));
             case "vendre" -> {
@@ -749,15 +805,17 @@ public final class Glyphara extends JavaPlugin implements Listener, PagesMcgui.E
 
     @Override
     public List<String> onTabComplete(CommandSender s, Command c, String nom, String[] a) {
+        if (c.getName().equals("ile")) return Bukkit.getCommandMap().tabComplete(s, "is " + String.join(" ", a));
         List<String> l = a.length != 1 ? List.of() : switch (c.getName()) {
             case "menus" -> List.of("page", "coffre");
             case "boutique" -> reglages.rayons().rayons().stream().map(ReglagesBoutique.Rayon::cle).toList();
             case "vendre" -> List.of("tout");
+            case "valeurs" -> wiki.cles().stream().filter(x -> x.startsWith(VALEUR)).map(x -> x.substring(VALEUR.length())).toList();
             case "wiki" -> java.util.stream.Stream.concat(java.util.stream.Stream.of("coffre"), wiki.cles().stream()).toList();
             case "glyphara" -> List.of("recharger", "stats", "compteurs");
             default -> List.of();
         };
         if (a.length == 2 && c.getName().equals("glyphara")) return null;       // noms des joueurs
-        return l.stream().filter(x -> x.startsWith(c.getName().equals("wiki") ? Wiki.cle(a[0]) : a[0])).toList();
+        return l.stream().filter(x -> x.startsWith(List.of("wiki", "valeurs").contains(c.getName()) ? Wiki.cle(a[0]) : a[0])).toList();
     }
 }

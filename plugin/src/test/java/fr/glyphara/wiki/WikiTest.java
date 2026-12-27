@@ -63,7 +63,7 @@ public class WikiTest {
         Wiki w = wiki();
         assertEquals(List.of(), w.problemes());
         assertEquals(List.of("iles", "paliers", "generateur", "minerais", "valeurs", "premiers-pas", "commandes"), w.categories().stream().map(Wiki.Categorie::cle).toList());
-        assertEquals(List.of(3, 10, 8, 9, 5, 8, 12), w.categories().stream().map(c -> c.fiches().size()).toList());
+        assertEquals(List.of(3, 10, 8, 9, 5, 8, 4), w.categories().stream().map(c -> c.fiches().size()).toList());
     }
 
     @Test
@@ -78,6 +78,23 @@ public class WikiTest {
         assertEquals("1 point", w.aller("valeur-pierre").fiche().objets().getFirst().valeur());
         assertEquals("200 points font un niveau d'île", metaux.detail());
         assertEquals(List.of("autel"), w.chercher("autel").stream().map(Fiche::cle).toList());
+    }
+
+    /** /aide promet toutes les commandes des joueurs : une commande ajoutee a plugin.yml et oubliee ici bloque la compilation. */
+    @Test
+    void lAideConnaitToutesNosCommandes() throws Exception {
+        ReglagesAide a = Reglages.lire(ReglagesTest::jar).aide();
+        YamlConfiguration y = new YamlConfiguration();
+        y.loadFromString(ReglagesTest.jar("plugin.yml"));
+        for (String c : y.getConfigurationSection("commands").getKeys(false)) {
+            assertTrue(y.isConfigurationSection("permissions.glyphara." + c) || y.getConfigurationSection("permissions").getKeys(false).contains("glyphara." + c) || c.equals("glyphara"), c + " sans permission");
+            if (!c.equals("glyphara")) assertNotNull(a.commande("/" + c), "/" + c + " manque dans textes/aide.yml");
+        }
+        assertEquals(List.of("Île", "Progression", "Économie", "Aide"), a.groupes().stream().map(ReglagesAide.Groupe::nom).toList());
+        assertEquals("taper:/is invite", a.commande("/is invite").faire());
+        assertEquals("wiki:valeurs", a.commande("/valeurs").faire());
+        assertNull(a.commande("/op"));
+        assertFalse(a.groupes().getLast().cliquables().contains(a.commande("/aide")));
     }
 
     @Test
@@ -98,7 +115,9 @@ public class WikiTest {
         Wiki w = wiki();
         assertEquals(List.of("fer"), w.chercher("Fer").stream().map(Fiche::cle).toList());
         assertEquals(List.of("emeraude"), w.chercher("ÉMERAUDE").stream().map(Fiche::cle).toList());
-        assertEquals(List.of("is-invite"), w.chercher("/is invite").stream().map(Fiche::cle).toList());
+        assertEquals(List.of("commandes-ile"), w.chercher("/is invite").stream().map(Fiche::cle).toList());
+        assertEquals(List.of("commandes-economie"), w.chercher("vendre").stream().map(Fiche::cle).toList());
+        assertEquals(List.of("commandes-progression"), w.chercher("/generateur").stream().map(Fiche::cle).toList());
         assertEquals(8, w.chercher("niveau").stream().filter(f -> f.cle().startsWith("niveau-")).count());
         assertEquals(List.of(), w.chercher("dragon"));
         assertEquals(List.of(), w.chercher("!?"));
