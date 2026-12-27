@@ -14,7 +14,8 @@ regions:
         members: {}
         flags: {creeper-explosion: deny, lava-fire: deny, fall-damage: deny, use: allow,
             ride: allow, leaf-decay: deny, passthrough: deny, enderman-grief: deny, pvp: deny,
-            tnt: deny, fire-spread: deny, natural-hunger-drain: deny}
+            tnt: deny, fire-spread: deny, natural-hunger-drain: deny,
+            deny-message: '&7Dans le village, rien ne se casse ni ne se pose.'}
         owners: {}
         type: global
         priority: 0

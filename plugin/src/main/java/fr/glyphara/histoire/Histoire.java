@@ -45,6 +45,7 @@ import fr.glyphara.histoire.Chapitre.Geste;
 import fr.glyphara.histoire.Chapitre.Rencontre;
 import fr.glyphara.histoire.Progression.Ici;
 import fr.glyphara.iles.Iles;
+import fr.glyphara.noyau.ModeDeJeu;
 import fr.glyphara.noyau.Textes;
 import io.papermc.paper.dialog.Dialog;
 import io.papermc.paper.event.player.PrePlayerAttackEntityEvent;
@@ -470,7 +471,7 @@ public final class Histoire implements Listener {
     private void livrer(Player p, Acteur a, Chapitre c, Etape e) {
         Joueur j = joueurs.de(p);
         if (j == null) return;
-        if (p.getGameMode() != GameMode.SURVIVAL && p.getGameMode() != GameMode.ADVENTURE) {
+        if (ModeDeJeu.gratuit(p)) {
             textes.get().envoyer(p, "histoire-creatif");
             return;
         }

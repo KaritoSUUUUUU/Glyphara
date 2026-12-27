@@ -11,6 +11,7 @@ import org.bukkit.NamespacedKey;
 import org.bukkit.Registry;
 import org.bukkit.World;
 import org.bukkit.WorldCreator;
+import org.bukkit.block.BlockFace;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -53,6 +54,12 @@ public final class Hubs implements Listener {
             World w = Bukkit.getWorld(h.monde());
             if (w == null) {
                 plugin.getLogger().severe("Hub " + h.nom() + " ferme : le monde " + h.monde() + " ne se charge pas.");
+                continue;
+            }
+            // Un monde vide ferait tomber les joueurs en boucle : la place les ramene au-dessus du vide
+            if (lieu(h, h.reperes().get(h.accueil())).getBlock().getRelative(BlockFace.DOWN).isPassable()) {
+                plugin.getLogger().severe("Hub " + h.nom() + " ferme : le monde " + h.monde() + " est vide, il n'y a pas de sol sur la place. Redeploie son lot.");
+                Bukkit.unloadWorld(w, false);
                 continue;
             }
             for (GameRule<Boolean> r : java.util.List.of(GameRule.DO_DAYLIGHT_CYCLE, GameRule.DO_WEATHER_CYCLE, GameRule.DO_MOB_SPAWNING, GameRule.DO_FIRE_TICK, GameRule.ANNOUNCE_ADVANCEMENTS)) w.setGameRule(r, false);
