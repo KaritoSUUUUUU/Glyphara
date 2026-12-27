@@ -1,5 +1,6 @@
-# Menu principal, /menus. Actions : ile, palier, ameliorations, classement, wiki, tutoriel, regles, affichage-coffre, affichage-page, fermer.
-# texte : 34 caracteres au plus en page. 8 entrees au plus, sur deux colonnes. affichage : page ou coffre limite l'entree a cette version du menu.
+# Menu principal, /menus. Actions : ile, palier, ameliorations, boutique, classement, wiki, tutoriel, regles, affichage-coffre, affichage-page, fermer.
+# texte : 34 caracteres au plus en page. 8 entrees au plus, sur deux colonnes ; 10 en coffre.
+# affichage : page ou coffre limite l'entree a cette version du menu. « affichage-coffre » est le bouton en haut de la page, il ne compte pas.
 titre: "Glyphara"
 sous-titre: "Que veux-tu faire ?"
 # Sur toutes les pages. Le bouton en haut a droite (touche Q) remonte d'un niveau, ou ferme quand il n'y a rien au-dessus ; Shift ferme tout.
@@ -22,26 +23,31 @@ entrees:
     glyphe: generateur
     icone: LAVA_BUCKET
     action: ameliorations
-  - titre: "Classement"
-    texte: "Les îles les plus hautes."
-    glyphe: classement
-    icone: GOLD_BLOCK
-    action: classement
+  - titre: "Boutique"
+    texte: "Vendre, acheter, tout vendre."
+    glyphe: boutique
+    icone: EMERALD
+    action: boutique
   - titre: "Premiers pas"
     texte: "Le tutoriel, en 8 étapes."
     glyphe: pioche
     icone: WOODEN_PICKAXE
     action: tutoriel
-  - titre: "Le wiki"
-    texte: "Paliers, minerais, valeurs."
-    glyphe: wiki
-    icone: KNOWLEDGE_BOOK
-    action: wiki
+  - titre: "Classement"
+    texte: "Les îles les plus hautes."
+    glyphe: classement
+    icone: GOLD_BLOCK
+    action: classement
   - titre: "Les règles"
     texte: "Six règles, une minute."
     glyphe: regle
     icone: BOOK
     action: regles
+  - titre: "Le wiki"
+    texte: "Paliers, minerais, valeurs."
+    glyphe: wiki
+    icone: KNOWLEDGE_BOOK
+    action: wiki
   - titre: "Menus en coffre"
     texte: "Pour jouer avec un shader."
     glyphe: coffre
