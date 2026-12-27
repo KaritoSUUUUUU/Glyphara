@@ -112,6 +112,10 @@ OnUnitInactiveSec=1min
 WantedBy=timers.target
 FIN
     systemctl daemon-reload
+    if systemctl is-active --quiet glyphara-maj.timer; then
+        echo "Programme a jour. Les passages automatiques continuent. Controle : sudo glyphara-maj verifier"
+        return
+    fi
     echo; echo "Installe, pas encore active. Sur GitHub : Glyphara > Settings > Deploy keys > Add deploy key,"
     echo "titre « serveur lecture », SANS cocher Allow write access, avec cette cle :"; echo
     cat "$CONF/cle-github.pub"

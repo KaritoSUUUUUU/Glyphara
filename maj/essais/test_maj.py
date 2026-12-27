@@ -8,6 +8,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 import zipfile
 from pathlib import Path
@@ -217,9 +218,67 @@ class Maj(unittest.TestCase):
         self.panel.limite = 0
         self.livrer(base("1.2.0", b"v2"))
         self.assertEqual(self.faire(force=True), 1)
-        self.assertIn("limit of 0 backups", self.sortie)
+        self.assertIn("aucune sauvegarde pour ce serveur (limite a 0)", self.sortie)
         self.intact(base())
-        self.assertEqual((self.s.etat, self.s.demarrages), ("running", 2))
+        self.assertEqual((self.s.etat, self.s.demarrages, self.s.commandes), ("running", 1, []))      # ni arrete, ni annonce
+
+    def version(self, n):
+        return base(f"1.{n}.0", b"v%d" % n)
+
+    def noms(self):
+        return [b["name"] for b in self.panel.sauvegardes.values()]
+
+    def test_la_plus_ancienne_sauvegarde_laisse_sa_place(self):
+        """Six mises a jour avec une limite de 3, dont une place prise par une sauvegarde faite a la main, du meme nom que les notres."""
+        self.faire()
+        self.panel.limite = 3
+        tienne = self.panel.sauvegarde("avant Glyphara essai (0000003)", is_successful=True, completed_at="fini")
+        for n in range(2, 8):
+            self.livrer(self.version(n))
+            self.assertEqual(self.faire(force=True), 0, self.sortie)
+            self.intact(self.version(n))
+            self.assertIn(tienne["uuid"], self.panel.sauvegardes)
+            self.assertEqual("est supprimee" in self.sortie, n > 3)
+        self.assertEqual(len(self.noms()), 3)
+        self.assertEqual(list(self.panel.sauvegardes)[1:], self.outil().etat["sauvegardes"][-2:])
+        self.assertEqual(self.faire("verifier"), 0)
+        self.assertIn("la prochaine remplacera « " + self.noms()[1], self.sortie)
+        self.assertEqual(self.faire("retour"), 0)
+        self.intact(self.version(6))
+        self.assertIn(tienne["uuid"], self.panel.sauvegardes)
+
+    def test_jamais_une_autre_sauvegarde(self):
+        """Pas de place, et rien a nous qu'on puisse supprimer : le serveur n'est meme pas arrete."""
+        self.faire()
+        self.panel.limite = 1
+        self.livrer(self.version(2))
+        self.assertEqual(self.faire(force=True), 0)
+        n = self.s.demarrages
+
+        def refusee(raison, sauvegardes):
+            self.livrer(self.version(3))
+            self.assertEqual(self.faire(force=True), 1)
+            self.assertIn(raison, self.sortie)
+            self.assertIn("le serveur n'a pas ete arrete", self.sortie)
+            self.assertEqual((self.noms(), self.s.demarrages, self.s.etat), (sauvegardes, n, "running"))
+            self.assertEqual(self.faire("verifier"), 0)
+            self.assertIn("ATTENTION", self.sortie)
+            self.assertEqual(self.faire("retour"), 1)
+            self.assertIsNone(self.outil().etat["en_cours"])
+            self.intact(self.version(2))
+        notre = next(iter(self.panel.sauvegardes.values()))
+        notre["is_locked"] = True
+        refusee("je ne supprime que les miennes", [notre["name"]])
+        notre["is_locked"] = False
+        self.panel.droits.remove("backup.delete")
+        refusee("coche Backup : delete", [notre["name"]])
+        self.panel.droits.append("backup.delete")
+        self.panel.sauvegardes.clear()
+        self.panel.sauvegarde("a la main", is_successful=True, completed_at="fini")
+        refusee("je ne supprime que les miennes", ["a la main"])
+        self.panel.sauvegardes.clear()
+        self.assertEqual(self.faire(force=True), 0)
+        self.intact(self.version(3))
 
     def test_serveur_arrete_par_toi(self):
         self.faire()
@@ -230,6 +289,13 @@ class Maj(unittest.TestCase):
         self.s.start()
         self.assertEqual(self.faire(), 0)
         self.assertEqual(self.lire(TEXTE), b"titre: B\n")
+
+    def une_seule_place(self):
+        """Chaque mise a jour doit d'abord supprimer notre sauvegarde precedente. Celle en cours d'ecriture finit d'abord, comme en vrai."""
+        self.panel.limite = 1
+        fin = time.monotonic() + 5
+        while any(not b["completed_at"] for b in self.panel.sauvegardes.values()) and time.monotonic() < fin:
+            time.sleep(0.002)
 
     def test_panne_a_chaque_appel(self):
         """Pelican tombe en panne a chacun des appels qui modifient, l'un apres l'autre : jamais un melange de versions."""
@@ -243,7 +309,7 @@ class Maj(unittest.TestCase):
                     compte["n"] += ordre[0] != "GET"
                     return ordre[0] != "GET" and compte["n"] == rang
                 self.panel.pannes = [panne]
-                self.panel.sauvegardes.clear()
+                self.une_seule_place()
                 self.livrer(neuf)
                 code = self.faire(force=force)
                 if self.panel.pannes:                   # plus d'appel a faire tomber : la mise a jour est passee
@@ -273,7 +339,7 @@ class Maj(unittest.TestCase):
         neuf = base("1.2.0", b"v2", **{IMAGE: b"2"})
         rang = 0
         while True:
-            self.panel.sauvegardes.clear()
+            self.une_seule_place()
             self.livrer(neuf)
             o, vu = self.outil(), {"n": 0}
             appel = o.p.appel
