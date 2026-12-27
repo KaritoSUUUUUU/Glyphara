@@ -15,3 +15,5 @@ gain-nouveau: "{nom} : {apres}, nouveau"
 prix: "Prix : {prix}"
 argent: "Ton argent : {argent}"
 maximum: "Niveau maximum"
+# Quand l'ile n'a pas le palier qu'il faut (paliers.yml).
+palier: "S'ouvre au palier {palier} de ton île"
