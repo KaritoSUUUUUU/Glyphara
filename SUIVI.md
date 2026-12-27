@@ -23,8 +23,8 @@ Le serveur ouvre au public après le lot 20, avec les chapitres 1 à 15 ; Cendre
 
 | Lots | Contenu prévu | État |
 | --- | --- | --- |
-| 3 | Paliers d’île, valeur des blocs, classements | En ligne (1.2.1) et testé en jeu le 2026-12-27 |
-| 4 | Boutique et argent : `/boutique`, `/vendre`, 8 rayons, 79 articles | Codé (1.3.0), à tester en jeu |
+| 3 | Paliers d’île, valeur des blocs, classements | En ligne et testé en jeu le 2026-12-27 |
+| 4 | Boutique et argent : `/boutique`, `/vendre`, 8 rayons, 79 articles | En ligne (1.3.0) et testé en jeu le 2026-12-27 |
 | 5 | Moteur d’histoire, PNJ, dialogues, `/hub`, Brumebourg provisoire, début du chapitre 1 | À faire |
 | Après le 5 | Point sécurité et bugs n° 1 (exploits, duplication, argent, permissions), avec les tests d’exploit de la boutique : achat toujours plus cher que la vente | À faire |
 | 6 | Chapitre 1 complet, `/groupe`, combats | À faire |
@@ -45,10 +45,11 @@ La référence détaillée reste `PLAN-SKYBLOCK.md` dans le dépôt (version 5, 
 ## Points ouverts
 
 - [x] Sortie des pages MC GUI : bouton Fermer, touche pour quitter, rappel « Shift pour quitter » (Échap ne ferme pas) — plugin 1.1.1, confirmé en jeu
-- [ ] Plugin 1.2.2, à tester en jeu : un même refus (« Ce niveau s’ouvre au palier 2 ») s’affiche au plus une fois toutes les 5 secondes
-- [ ] Plugin 1.3.0, à tester en jeu : boutique en page et en coffre, `/vendre`, barre du bas et objets spéciaux jamais vendus, prix incohérents refusés dans la console
+- [ ] Plugin 1.3.1, à tester en jeu : `/generateur`, `/valeurs`, `/ile`, `/aide`, après `lp import glyphara-droits-commandes`
+- [x] Plugin 1.2.2, confirmé en jeu : un même refus (« Ce niveau s’ouvre au palier 2 ») s’affiche au plus une fois toutes les 5 secondes
+- [x] Plugin 1.3.0, confirmé en jeu : boutique en page et en coffre, `/vendre`, barre du bas et objets spéciaux jamais vendus, prix incohérents refusés dans la console, échanges de villageois rentables refusés
 - [ ] Économie, à regarder en bêta : un villageois maçon donne une émeraude ($40) contre 20 pierres cuites, soit $10 de pierre taillée. Il faut les miner, ce n’est pas une boucle, mais c’est quatre fois le prix de la boutique
-- [ ] Plugin 1.2.3, à tester en jeu : 200 points par niveau d’île (niveaux divisés par deux, paliers gardés)
+- [x] Plugin 1.2.3, confirmé en jeu : 200 points par niveau d’île (niveaux divisés par deux, paliers gardés)
 - [x] Plugin 1.2.1, confirmé en jeu : menus en coffre sur fond calcaire, un seul message quand on change d’affichage, une barre par condition sur la page Palier
 - [x] Plugin 1.1.2, confirmé en jeu : E ferme la page (un second E ouvre l’inventaire), « Retour » remonte d’un niveau, tableau à droite et barre du haut
 - [ ] Changer l’adresse du site dans la barre du haut quand Glyphara aura le sien : `site`, dans `plugin/src/main/resources/config.yml`

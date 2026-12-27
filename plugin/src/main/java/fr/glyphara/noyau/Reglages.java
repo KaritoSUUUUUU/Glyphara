@@ -15,6 +15,7 @@ import fr.glyphara.menus.Entree;
 import fr.glyphara.menus.Menu;
 import fr.glyphara.paliers.ReglagesPaliers;
 import fr.glyphara.paliers.ReglagesValeurs;
+import fr.glyphara.wiki.ReglagesAide;
 import fr.glyphara.wiki.ReglagesWiki;
 
 /** Tous les reglages, lus et verifies d'un bloc : soit tout est bon, soit rien ne change. */
@@ -22,10 +23,10 @@ public record Reglages(boolean ouvrirRegles, int attentePack, int recompense, bo
                        Menu accueil, Menu tutoriel, Menu regles, int versionRegles, List<IleDepart> iles, int[] coffre,
                        ReglagesCompteurs compteurs, Map<String, String> generateur, ReglagesWiki wiki, ReglagesEcran ecran,
                        ReglagesPaliers paliers, ReglagesValeurs valeurs, Map<String, String> palier, Map<String, String> classement,
-                       ReglagesBoutique rayons, Map<String, String> boutique) {
+                       ReglagesBoutique rayons, Map<String, String> boutique, ReglagesAide aide) {
 
     public static final List<String> FICHIERS = List.of("config.yml", "compteurs.yml", "iles.yml", "paliers.yml", "valeurs.yml", "boutique.yml", "textes/menus.yml", "textes/tutoriel.yml",
-            "textes/regles.yml", "textes/messages.yml", "textes/generateur.yml", "textes/palier.yml", "textes/classement.yml", "textes/boutique.yml", "textes/wiki.yml", "textes/ecran.yml");
+            "textes/regles.yml", "textes/messages.yml", "textes/generateur.yml", "textes/palier.yml", "textes/classement.yml", "textes/boutique.yml", "textes/wiki.yml", "textes/ecran.yml", "textes/aide.yml");
     private static final Set<String> ACTIONS = Set.of("ile", "palier", "ameliorations", "boutique", "classement", "wiki", "tutoriel", "regles", "affichage-coffre", "affichage-page", "fermer");
     private static final List<String> GENERATEUR = List.of("titre", "niveau", "niveau-passe", "niveau-actuel", "niveau-futur", "taux", "wiki", "wiki-texte", "retour", "ameliorer",
             "gain", "gain-nouveau", "prix", "argent", "maximum", "palier"),
@@ -65,7 +66,7 @@ public record Reglages(boolean ouvrirRegles, int attentePack, int recompense, bo
                 ReglagesCompteurs.lire(f.get("compteurs.yml")), mots(f.get("textes/generateur.yml"), GENERATEUR), ReglagesWiki.lire(f.get("textes/wiki.yml")),
                 ReglagesEcran.lire(c, f.get("textes/ecran.yml")),
                 ReglagesPaliers.lire(f.get("paliers.yml")), ReglagesValeurs.lire(f.get("valeurs.yml")), mots(f.get("textes/palier.yml"), PALIER), mots(f.get("textes/classement.yml"), CLASSEMENT),
-                ReglagesBoutique.lire(f.get("boutique.yml")), mots(f.get("textes/boutique.yml"), BOUTIQUE));
+                ReglagesBoutique.lire(f.get("boutique.yml")), mots(f.get("textes/boutique.yml"), BOUTIQUE), ReglagesAide.lire(f.get("textes/aide.yml"), ACTIONS));
         if (!erreurs.isEmpty()) throw new ErreurReglages(erreurs);
         return lu;
     }
@@ -73,7 +74,7 @@ public record Reglages(boolean ouvrirRegles, int attentePack, int recompense, bo
     /** Les memes, avec une boutique dont certains prix ont ete refuses. */
     public Reglages avec(ReglagesBoutique b) {
         return new Reglages(ouvrirRegles, attentePack, recompense, garderInventaire, ecritureSecondes, textes, accueil, tutoriel, regles, versionRegles, iles, coffre, compteurs, generateur, wiki, ecran,
-                paliers, valeurs, palier, classement, b, boutique);
+                paliers, valeurs, palier, classement, b, boutique, aide);
     }
 
     /** Un fichier de textes simples, dont toutes ces cles sont obligatoires. */

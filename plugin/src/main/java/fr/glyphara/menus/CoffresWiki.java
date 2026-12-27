@@ -10,6 +10,7 @@ import org.bukkit.inventory.ItemStack;
 
 import fr.glyphara.noyau.Textes;
 import fr.glyphara.wiki.Fiche;
+import fr.glyphara.wiki.ReglagesAide;
 import fr.glyphara.wiki.Wiki;
 
 /** Le wiki en coffre : memes fiches et memes liens que les pages. Ses clics restent en coffre. */
@@ -66,7 +67,7 @@ public final class CoffresWiki {
     }
 
     private Coffres.Coffre fiche(Wiki.Categorie k, Fiche f) {
-        int n = f.barres().size() + f.objets().size();
+        int n = f.barres().size() + f.objets().size() + f.commandes().size();
         Coffres.Coffre c = Coffres.fenetre(n == 0 ? 3 : 5, w.mot("titre") + ", " + f.titre(), avecPack, log);
         List<String> lignes = new ArrayList<>(List.of(f.texte()));
         lignes.addAll(f.faits());
@@ -80,6 +81,7 @@ public final class CoffresWiki {
         for (Fiche.Objet o : f.objets()) {
             c.poser(ou++, Coffres.nombre(Coffres.objet(o.matiere(), o.nom() + " : " + o.valeur().replace("× ", ""), ""), o.nombre()), o.lien().isEmpty() ? null : vers(o.lien()));
         }
+        for (ReglagesAide.Commande x : f.commandes()) c.poser(ou++, MenuAide.objet(x), x.action().equals(ReglagesAide.RIEN) ? null : x.faire());
         int pied = c.taille() - 5;
         c.sombre(pied, Coffres.objet(Material.BOOK, k.rubrique().toutes(), ""), vers(k.cle()));
         if (k.fiches().size() > 1) {

@@ -38,6 +38,25 @@ commands:
     description: Vend l'objet en main, ou tout ton sac sans la barre du bas.
     usage: /vendre [tout]
     permission: glyphara.vendre
+  ile:
+    description: Ton île, comme /is.
+    usage: /ile
+    permission: glyphara.ile
+  generateur:
+    description: Améliorer ton générateur.
+    usage: /generateur
+    aliases: [gen]
+    permission: glyphara.generateur
+  valeurs:
+    description: Ce que rapporte chaque bloc.
+    usage: /valeurs [famille]
+    aliases: [valeur]
+    permission: glyphara.valeurs
+  aide:
+    description: Toutes les commandes, à cliquer.
+    usage: /aide
+    aliases: [commandes]
+    permission: glyphara.aide
   glyphara:
     description: Administration de Glyphara.
     usage: /glyphara <recharger|stats|compteurs> [joueur]
@@ -52,4 +71,8 @@ permissions:
   glyphara.classement: { default: true }
   glyphara.boutique: { default: true }
   glyphara.vendre: { default: true }
+  glyphara.ile: { default: true }
+  glyphara.generateur: { default: true }
+  glyphara.valeurs: { default: true }
+  glyphara.aide: { default: true }
   glyphara.admin: { default: op }

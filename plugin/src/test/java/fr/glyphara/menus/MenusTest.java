@@ -71,7 +71,7 @@ class MenusTest {
 
     /** Rien ne sort de la stele ni de sa carte, et le bas de page ne recouvre rien. */
     private void tient(String nom, Document doc, HtmlRenderer.Frame vue) {
-        for (Element cadre : doc.select(".stele, .carte, .choix, .bloc, .ligne, .rang, .bouton, .volet")) {
+        for (Element cadre : doc.select(".stele, .carte, .choix, .bloc, .ligne, .rang, .bouton, .volet, .commande")) {
             var c = vue.boundsOf(cadre);
             if (c == null || c.isEmpty()) continue;
             for (Element x : cadre.select("*")) {
@@ -226,6 +226,9 @@ class MenusTest {
         assertEquals("palier", retours.get("wiki-valeurs_palier"));
         assertEquals("menus", retours.get("boutique_menus"));
         assertEquals("boutique:", retours.get("boutique-minerais-coal"));
+        assertEquals("", retours.get("aide"));
+        assertEquals("aide", retours.get("palier-3_aide"));
+        assertEquals("aide", retours.get("wiki-valeurs_aide"));
         for (String page : retours.keySet()) {
             String ici = page;
             for (int pas = 0; !retours.get(ici).isEmpty(); pas++) {

@@ -19,8 +19,12 @@ sans-ile: "<calcaire>Pas encore d'île"
 # Une seule a la fois, l'une apres l'autre. 30 caracteres au plus : au-dela, le tableau changerait de largeur.
 astuces:
   - "<jade>/menus</jade> <calcaire>tous les menus"
-  - "<jade>/is</jade> <calcaire>ton île"
+  - "<jade>/aide</jade> <calcaire>les commandes"
+  - "<jade>/ile</jade> <calcaire>ton île"
+  - "<jade>/generateur</jade> <calcaire>tes minerais"
   - "<jade>/palier</jade> <calcaire>agrandir l'île"
+  - "<jade>/valeurs</jade> <calcaire>points par bloc"
+  - "<jade>/boutique</jade> <calcaire>vendre, acheter"
   - "<jade>/classement</jade> <calcaire>les îles"
   - "<jade>/wiki</jade> <calcaire>tout savoir"
   - "<jade>/tutoriel</jade> <calcaire>premiers pas"

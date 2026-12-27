@@ -7,6 +7,7 @@ import java.util.Map;
 
 import fr.glyphara.noyau.Textes;
 import fr.glyphara.wiki.Fiche;
+import fr.glyphara.wiki.ReglagesAide;
 import fr.glyphara.wiki.Wiki;
 
 /** Dessine le wiki en pages : accueil, une page par categorie, une page par fiche. */
@@ -93,7 +94,7 @@ public final class PagesWiki {
         int rangs = trois ? (n + 2) / 3 : (n + 1) / 2, h = Math.min(104, (370 - 12 * (rangs - 1)) / rangs);
         StringBuilder s = new StringBuilder(tete(c.rubrique().nom(), VOLET + ".grille { margin-top: 18px; }\n.volet .carte { width: " + (trois ? 202 : 310) + "px; height: " + h + "px; }\n"));
         nav(s, w, c);
-        s.append("      <h2>").append(e(c.rubrique().nom())).append("</h2>\n      <p class=\"doux\">").append(e(c.rubrique().intro())).append("</p>\n      <div class=\"grille\">\n");
+        s.append("      <h2>").append(e(c.rubrique().nom())).append("</h2>\n      <p class=\"doux\">").append(riche(c.rubrique().intro())).append("</p>\n      <div class=\"grille\">\n");
         for (Fiche f : c.fiches()) {
             s.append("        <a class=\"carte\" ").append(vers(f.cle())).append(">").append(f.image().startsWith("g-") ? niche(f.image()) : image("", f.image()))
                     .append("<div>").append(e(f.titre())).append("<span class=\"doux\">").append(e(f.court())).append("</span></div></a>\n");
@@ -124,6 +125,9 @@ public final class PagesWiki {
                 .volet .objets .carte img { width: 36px; height: 36px; }
                 .fixe, .fixe:hover { cursor: default; background: var(--calcaire-clair); border-color: var(--taille); }
                 .fait { margin-top: 10px; }
+                .commande { display: block; margin-top: 8px; padding: 4px 8px; line-height: 20px; cursor: pointer; border: 2px solid transparent; }
+                a.commande:hover { background: var(--calcaire-clair); border-color: var(--jade); }
+                div.commande { cursor: default; }
                 .bas { margin-top: auto; display: flex; gap: 12px; }
                 .bas .bouton { white-space: nowrap; }
                 .bas .fin { margin-left: auto; }
@@ -144,6 +148,11 @@ public final class PagesWiki {
             s.append("      </div>\n");
         }
         for (String x : f.faits()) s.append("      <p class=\"fait\">").append(riche(x)).append("</p>\n");
+        for (ReglagesAide.Commande x : f.commandes()) {
+            boolean lien = !x.action().equals(ReglagesAide.RIEN);
+            s.append(lien ? "      <a class=\"commande\" " + action(x.faire()) + ">" : "      <div class=\"commande\">").append("<code>").append(e(x.commande())).append("</code> ").append(riche(x.texte()))
+                    .append(lien ? "</a>\n" : "</div>\n");
+        }
         s.append("      <div class=\"bas\"><a class=\"bouton\" ").append(vers(c.cle())).append(">").append(e(c.rubrique().toutes())).append("</a>");
         if (c.fiches().size() > 1) {
             Fiche avant = Wiki.voisine(c, f, -1), apres = Wiki.voisine(c, f, 1);

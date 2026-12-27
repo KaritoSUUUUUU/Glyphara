@@ -14,7 +14,7 @@ import org.bukkit.Material;
  * @param detail titre des barres ou des objets
  */
 public record Fiche(String cle, String titre, String court, Material icone, String image, String scene, String texte, String detail,
-                    List<Barre> barres, List<Objet> objets, List<String> faits) {
+                    List<Barre> barres, List<Objet> objets, List<String> faits, List<ReglagesAide.Commande> commandes) {
     /** Une colonne de graphique, en pour cent. lien : cle d'une fiche, ou vide. */
     public record Barre(String nom, int valeur, String lien) { }
 
@@ -28,5 +28,11 @@ public record Fiche(String cle, String titre, String court, Material icone, Stri
         barres = List.copyOf(barres);
         objets = List.copyOf(objets);
         faits = List.copyOf(faits);
+        commandes = List.copyOf(commandes);
+    }
+
+    /** Sans commandes : toutes les fiches, sauf celles de la rubrique « Commandes ». */
+    public Fiche(String cle, String titre, String court, Material icone, String image, String scene, String texte, String detail, List<Barre> barres, List<Objet> objets, List<String> faits) {
+        this(cle, titre, court, icone, image, scene, texte, detail, barres, objets, faits, List.of());
     }
 }
