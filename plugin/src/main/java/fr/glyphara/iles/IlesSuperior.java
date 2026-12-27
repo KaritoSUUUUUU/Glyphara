@@ -288,23 +288,25 @@ public final class IlesSuperior implements Iles, Listener {
     }
 
     @Override
-    public boolean prendre(Player p, long montant) {
-        if (montant < 0 || argent(p) < montant) return false;
-        if (montant == 0) return true;
-        var r = SuperiorSkyblockAPI.getProviders().getEconomyProvider().withdrawMoney(SuperiorSkyblockAPI.getPlayer(p), montant);
-        if (r.hasFailed()) plugin.getLogger().severe(montant + " non preleves a " + p.getName() + " : " + r.getErrorMessage());
-        return !r.hasFailed();
+    public long centimes(Player p) {
+        BigDecimal n = SuperiorSkyblockAPI.getProviders().getEconomyProvider().getBalance(SuperiorSkyblockAPI.getPlayer(p));
+        // SuperiorSkyblock2 tronque : 1968776.80 arrive en 1968776.799. EssentialsX, lui, refuserait un retrait de trop
+        return n.movePointRight(2).setScale(0, java.math.RoundingMode.HALF_UP).min(BigDecimal.valueOf(Long.MAX_VALUE)).longValue();
     }
 
     @Override
-    public long argent(Player p) {
-        return SuperiorSkyblockAPI.getProviders().getEconomyProvider().getBalance(SuperiorSkyblockAPI.getPlayer(p)).longValue();
+    public boolean prendreCentimes(Player p, long n) {
+        if (n < 0 || centimes(p) < n) return false;
+        return n == 0 || fait(p, "pris a", n, SuperiorSkyblockAPI.getProviders().getEconomyProvider().withdrawMoney(SuperiorSkyblockAPI.getPlayer(p), n / 100.));
     }
 
     @Override
-    public boolean donner(Player p, long montant) {
-        var r = SuperiorSkyblockAPI.getProviders().getEconomyProvider().depositMoney(SuperiorSkyblockAPI.getPlayer(p), montant);
-        if (r.hasFailed()) plugin.getLogger().severe(montant + " non verses a " + p.getName() + " : " + r.getErrorMessage());
+    public boolean donnerCentimes(Player p, long n) {
+        return n >= 0 && fait(p, "verses a", n, SuperiorSkyblockAPI.getProviders().getEconomyProvider().depositMoney(SuperiorSkyblockAPI.getPlayer(p), n / 100.));
+    }
+
+    private boolean fait(Player p, String quoi, long n, com.bgsoftware.superiorskyblock.api.hooks.EconomyProvider.EconomyResult r) {
+        if (r.hasFailed()) plugin.getLogger().severe("$" + n / 100. + " pas " + quoi + " " + p.getName() + " : " + r.getErrorMessage());
         return !r.hasFailed();
     }
 

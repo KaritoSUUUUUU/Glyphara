@@ -15,7 +15,7 @@ public record ReglagesWiki(Map<String, String> mots, Map<String, Rubrique> rubri
     public static final List<String> RUBRIQUES = List.of("iles", "paliers", "generateur", "minerais", "valeurs", "premiers-pas", "commandes");
     private static final List<String> MOTS = List.of("titre", "sous-titre", "nombre", "chercher", "chercher-texte", "accueil", "fermer"),
             PHRASES = List.of("ile", "ile-coffre", "niveau", "niveau-depart", "niveau-premier", "niveau-nouveau", "niveau-rien", "niveau-taux", "niveau-prix",
-                    "minerai-taux", "minerai-niveau", "minerai-outil", "etape", "palier-depart", "palier-court", "palier-court-prix", "palier-premier", "palier-texte", "palier-prix",
+                    "minerai-taux", "minerai-niveau", "minerai-outil", "minerai-prix", "etape", "palier-depart", "palier-court", "palier-court-prix", "palier-premier", "palier-texte", "palier-prix",
                     "palier-taille", "palier-membres", "palier-generateur", "valeur-court", "valeur-niveau", "valeur-points", "valeur-point", "valeur-seuils"), OUTILS = List.of("bois", "pierre", "fer", "diamant");
 
     public record Rubrique(String nom, String texte, String intro, String toutes, String glyphe, Material icone) { }

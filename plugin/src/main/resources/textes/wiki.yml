@@ -70,6 +70,7 @@ phrases:
   minerai-taux: "Chance par bloc, selon le niveau du générateur"
   minerai-niveau: "Niv. {niveau}"
   minerai-outil: "Se mine avec une {outil}."
+  minerai-prix: "Se vend {prix} pièce à la boutique."
   etape: "Étape {niveau}"
   palier-depart: "Le départ"
   palier-court: "Île niv. {niveau}, gén. {generateur}"
@@ -146,6 +147,16 @@ commandes:
     texte: "Ce qu'il faut pour le palier suivant, et ce qu'il donne."
     glyphe: palier
     icone: BEACON
+  - commande: "/boutique"
+    court: "Acheter et vendre"
+    texte: "Tous les rayons. Avec le nom d'un rayon, elle s'ouvre droit dessus : `/boutique graines`."
+    glyphe: boutique
+    icone: EMERALD
+  - commande: "/vendre"
+    court: "Vendre"
+    texte: "Vend l'objet que tu tiens. `/vendre tout` vend ton sac, mais jamais ta barre du bas ni un objet renommé, enchanté ou spécial."
+    glyphe: butin
+    icone: HOPPER
   - commande: "/classement"
     court: "Les plus hautes îles"
     texte: "Les plus hautes îles, et celles qui ont le plus monté depuis lundi."
@@ -153,14 +164,9 @@ commandes:
     icone: GOLD_BLOCK
   - commande: "/is invite"
     court: "Inviter"
-    texte: "Tape `/is invite` suivi d'un pseudo pour l'inviter sur ton île. Le nombre de places dépend de ton palier."
+    texte: "Tape `/is invite` suivi d'un pseudo. Il te rejoint avec `/is accept` suivi du tien. Le nombre de places dépend de ton palier."
     glyphe: ami
     icone: PLAYER_HEAD
-  - commande: "/is accept"
-    court: "Rejoindre"
-    texte: "Accepte une invitation : `/is accept` suivi du pseudo de celui qui t'invite."
-    glyphe: valide
-    icone: LIME_DYE
   - commande: "/is kick"
     court: "Exclure"
     texte: "Retire un membre de ton île : `/is kick` suivi de son pseudo."
@@ -183,11 +189,6 @@ commandes:
     icone: BOOK
   - commande: "/balance"
     court: "Ton argent"
-    texte: "Affiche l'argent que tu as."
+    texte: "Affiche l'argent que tu as. Pour en donner : `/pay` suivi d'un pseudo et du montant."
     glyphe: regle
     icone: GOLD_INGOT
-  - commande: "/pay"
-    court: "Payer"
-    texte: "Donne de l'argent à un joueur : `/pay` suivi de son pseudo et du montant."
-    glyphe: ami
-    icone: GOLD_NUGGET

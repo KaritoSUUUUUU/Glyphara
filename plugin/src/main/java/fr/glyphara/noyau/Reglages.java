@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import fr.glyphara.boutique.ReglagesBoutique;
 import fr.glyphara.compteurs.ReglagesCompteurs;
 import fr.glyphara.ecran.ReglagesEcran;
 import fr.glyphara.iles.IleDepart;
@@ -20,18 +21,23 @@ import fr.glyphara.wiki.ReglagesWiki;
 public record Reglages(boolean ouvrirRegles, int attentePack, int recompense, boolean garderInventaire, int ecritureSecondes, Textes textes,
                        Menu accueil, Menu tutoriel, Menu regles, int versionRegles, List<IleDepart> iles, int[] coffre,
                        ReglagesCompteurs compteurs, Map<String, String> generateur, ReglagesWiki wiki, ReglagesEcran ecran,
-                       ReglagesPaliers paliers, ReglagesValeurs valeurs, Map<String, String> palier, Map<String, String> classement) {
+                       ReglagesPaliers paliers, ReglagesValeurs valeurs, Map<String, String> palier, Map<String, String> classement,
+                       ReglagesBoutique rayons, Map<String, String> boutique) {
 
-    public static final List<String> FICHIERS = List.of("config.yml", "compteurs.yml", "iles.yml", "paliers.yml", "valeurs.yml", "textes/menus.yml", "textes/tutoriel.yml",
-            "textes/regles.yml", "textes/messages.yml", "textes/generateur.yml", "textes/palier.yml", "textes/classement.yml", "textes/wiki.yml", "textes/ecran.yml");
-    private static final Set<String> ACTIONS = Set.of("ile", "palier", "ameliorations", "classement", "wiki", "tutoriel", "regles", "affichage-coffre", "affichage-page", "fermer");
+    public static final List<String> FICHIERS = List.of("config.yml", "compteurs.yml", "iles.yml", "paliers.yml", "valeurs.yml", "boutique.yml", "textes/menus.yml", "textes/tutoriel.yml",
+            "textes/regles.yml", "textes/messages.yml", "textes/generateur.yml", "textes/palier.yml", "textes/classement.yml", "textes/boutique.yml", "textes/wiki.yml", "textes/ecran.yml");
+    private static final Set<String> ACTIONS = Set.of("ile", "palier", "ameliorations", "boutique", "classement", "wiki", "tutoriel", "regles", "affichage-coffre", "affichage-page", "fermer");
     private static final List<String> GENERATEUR = List.of("titre", "niveau", "niveau-passe", "niveau-actuel", "niveau-futur", "taux", "wiki", "wiki-texte", "retour", "ameliorer",
             "gain", "gain-nouveau", "prix", "argent", "maximum", "palier"),
             PALIER = List.of("titre", "ile", "pour", "gains", "dernier-titre", "dernier-texte", "passer", "passer-court", "retour", "valeurs", "classement", "ok", "clique",
                     "condition-generateur", "manque-generateur", "condition-niveau", "manque-niveau", "manque-un-niveau", "condition-prix", "manque-prix",
                     "gain-taille", "gain-membres", "gain-generateur", "avant-taille", "avant-membres", "avant-generateur", "etat-passe", "etat-actuel", "etat-futur"),
             CLASSEMENT = List.of("titre", "rythme", "niveau", "semaine", "palier", "valeur-niveau", "valeur-semaine", "mon-ile", "sans-place", "sans-ile", "place-semaine", "vide", "retour",
-                    "mon-palier", "mur-niveau", "mur-niveau-texte", "mur-semaine", "mur-semaine-texte");
+                    "mon-palier", "mur-niveau", "mur-niveau-texte", "mur-semaine", "mur-semaine-texte"),
+            BOUTIQUE = List.of("titre", "sous-titre", "argent", "tu-vends", "tu-achetes", "retour", "sac-plein", "sac-un", "sac-vide", "sac-noms", "sac-noms-autres", "sac-aide", "sac-barre", "tout-vendre",
+                    "rayon-plein", "rayon-vide", "rayon-entier", "rayon-articles", "choisir-vente", "choisir-achat", "vendre-rayon", "unite", "vendre", "acheter", "a-vendre", "sur-toi", "lot", "tout", "barre",
+                    "manque", "clic-vendre", "clic-acheter", "clic-acheter-un", "clic-acheter-seize", "vendu", "vendu-ici", "vendu-sac", "achete", "achete-ici", "rien", "pas-assez", "rien-barre", "main-vide", "special", "sans-prix",
+                    "trop-cher", "sans-place", "creatif", "echec", "troc");
 
     /** D'ou vient le texte d'un fichier : le dossier du plugin, ou le jar. */
     public interface Source {
@@ -58,9 +64,16 @@ public record Reglages(boolean ouvrirRegles, int attentePack, int recompense, bo
                 regles(r), r.entier("version", 1, 100000), iles(i), i.entiers("coffre", 3).stream().mapToInt(Integer::intValue).toArray(),
                 ReglagesCompteurs.lire(f.get("compteurs.yml")), mots(f.get("textes/generateur.yml"), GENERATEUR), ReglagesWiki.lire(f.get("textes/wiki.yml")),
                 ReglagesEcran.lire(c, f.get("textes/ecran.yml")),
-                ReglagesPaliers.lire(f.get("paliers.yml")), ReglagesValeurs.lire(f.get("valeurs.yml")), mots(f.get("textes/palier.yml"), PALIER), mots(f.get("textes/classement.yml"), CLASSEMENT));
+                ReglagesPaliers.lire(f.get("paliers.yml")), ReglagesValeurs.lire(f.get("valeurs.yml")), mots(f.get("textes/palier.yml"), PALIER), mots(f.get("textes/classement.yml"), CLASSEMENT),
+                ReglagesBoutique.lire(f.get("boutique.yml")), mots(f.get("textes/boutique.yml"), BOUTIQUE));
         if (!erreurs.isEmpty()) throw new ErreurReglages(erreurs);
         return lu;
+    }
+
+    /** Les memes, avec une boutique dont certains prix ont ete refuses. */
+    public Reglages avec(ReglagesBoutique b) {
+        return new Reglages(ouvrirRegles, attentePack, recompense, garderInventaire, ecritureSecondes, textes, accueil, tutoriel, regles, versionRegles, iles, coffre, compteurs, generateur, wiki, ecran,
+                paliers, valeurs, palier, classement, b, boutique);
     }
 
     /** Un fichier de textes simples, dont toutes ces cles sont obligatoires. */
@@ -87,10 +100,9 @@ public record Reglages(boolean ouvrirRegles, int attentePack, int recompense, bo
             if (t.length() > 34 && !affichage.equals("coffre")) x.erreur("texte", t.length() + " caracteres, 34 au plus sur une page");
             e.add(new Entree(glyphe(x), x.matiere("icone"), x.texte("titre"), x.texte("titre"), t, "", action, affichage));
         }
-        for (String mode : List.of("page", "coffre")) {
-            long n = e.stream().filter(x -> x.visible(mode)).count();
-            if (n > 8) l.erreur("entrees", n + " entrees en version " + mode + ", 8 au plus");
-        }
+        long pages = e.stream().filter(x -> x.visible("page") && !x.enTete()).count(), coffres = e.stream().filter(x -> x.visible("coffre")).count();
+        if (pages > 8) l.erreur("entrees", pages + " entrees en version page, 8 au plus");
+        if (coffres > 10) l.erreur("entrees", coffres + " entrees en version coffre, 10 au plus");
         return new Menu(Menu.ACCUEIL, l.texte("titre"), l.texte("sous-titre"), e, java.util.Map.of("fermer", l.texte("fermer"), "retour", l.texte("retour", "Retour"), "rappel", l.texte("rappel", "`Shift` pour quitter")));
     }
 

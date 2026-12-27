@@ -12,6 +12,7 @@ import java.util.stream.Collectors;
 
 import org.bukkit.Material;
 
+import fr.glyphara.boutique.ReglagesBoutique;
 import fr.glyphara.iles.Generateur;
 import fr.glyphara.iles.IleDepart;
 import fr.glyphara.menus.Entree;
@@ -40,7 +41,7 @@ public record Wiki(ReglagesWiki textes, List<Categorie> categories, List<String>
                 case "iles" -> iles(t, r.iles(), p);
                 case "paliers" -> paliers(t, r.paliers());
                 case "generateur" -> niveaux(t, g, p);
-                case "minerais" -> minerais(t, g, outil);
+                case "minerais" -> minerais(t, g, outil, r.rayons());
                 case "valeurs" -> valeurs(t, r.valeurs());
                 case "premiers-pas" -> etapes(t, r.tutoriel().entrees());
                 default -> commandes(t);
@@ -91,14 +92,17 @@ public record Wiki(ReglagesWiki textes, List<Categorie> categories, List<String>
         return r;
     }
 
-    private static List<Fiche> minerais(ReglagesWiki t, Generateur g, Function<Material, String> outil) {
+    private static List<Fiche> minerais(ReglagesWiki t, Generateur g, Function<Material, String> outil, ReglagesBoutique b) {
         List<Fiche> r = new ArrayList<>();
         t.minerais().forEach((m, x) -> {
             int premier = g.niveaux().stream().filter(n -> n.taux(m) > 0).mapToInt(Generateur.Niveau::numero).findFirst().orElse(0);
             if (premier == 0) return;       // le generateur ne le donne plus : sa fiche disparait
+            List<String> faits = new ArrayList<>(List.of(Textes.remplir(t.phrases().get("minerai-outil"), "outil", t.outils().get(outil.apply(m)))));
+            b.rayons(true).stream().flatMap(y -> y.articles().stream()).filter(a -> a.nom().equals(x.nom())).findFirst()
+                    .ifPresent(a -> faits.add(Textes.remplir(t.phrases().get("minerai-prix"), "prix", Textes.prix(a.prix()))));
             r.add(new Fiche(cle(x.nom()), x.nom(), Textes.remplir(t.phrases().get("niveau"), "niveau", premier), m, image(m), "", x.texte(), t.phrases().get("minerai-taux"),
                     g.niveaux().stream().map(n -> new Fiche.Barre(Textes.remplir(t.phrases().get("minerai-niveau"), "niveau", n.numero()), n.taux(m), "niveau-" + n.numero())).toList(),
-                    List.of(), List.of(Textes.remplir(t.phrases().get("minerai-outil"), "outil", t.outils().get(outil.apply(m))))));
+                    List.of(), faits));
         });
         return r;
     }

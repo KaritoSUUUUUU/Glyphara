@@ -30,6 +30,14 @@ commands:
     description: Les plus hautes îles.
     usage: /classement
     permission: glyphara.classement
+  boutique:
+    description: Vendre et acheter.
+    usage: /boutique [rayon]
+    permission: glyphara.boutique
+  vendre:
+    description: Vend l'objet en main, ou tout ton sac sans la barre du bas.
+    usage: /vendre [tout]
+    permission: glyphara.vendre
   glyphara:
     description: Administration de Glyphara.
     usage: /glyphara <recharger|stats|compteurs> [joueur]
@@ -42,4 +50,6 @@ permissions:
   glyphara.wiki: { default: true }
   glyphara.palier: { default: true }
   glyphara.classement: { default: true }
+  glyphara.boutique: { default: true }
+  glyphara.vendre: { default: true }
   glyphara.admin: { default: op }

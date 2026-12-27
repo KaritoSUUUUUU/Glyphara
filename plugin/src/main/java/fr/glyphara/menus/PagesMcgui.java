@@ -141,9 +141,7 @@ public final class PagesMcgui implements Pages, Listener {
         else if (ici.equals(DOSSIER + Menu.ACCUEIL)) depuisMenus.add(p.getUniqueId());
         if (ici != null && ici.startsWith(DOSSIER + PagesHtml.PALIER) && retours.containsKey(page + PagesHtml.DEPUIS_PALIER)) page += PagesHtml.DEPUIS_PALIER;
         else if (depuisMenus.contains(p.getUniqueId()) && retours.containsKey(page + PagesHtml.DEPUIS_MENUS)) page += PagesHtml.DEPUIS_MENUS;
-        Map<String, String> propres = new HashMap<>(v);
-        propres.replaceAll((cle, texte) -> PagesHtml.insecable(texte));
-        valeurs.put(p.getUniqueId(), Map.copyOf(propres));
+        actualiser(p, v);
         descendre(p);       // MC GUI ferme la page precedente et ramene le joueur : voir ToucheInventaire.retirer
         try {
             return MCGUI.open(p, DOSSIER + page) ? null : Repli.PAGE;
@@ -151,6 +149,18 @@ public final class PagesMcgui implements Pages, Listener {
             plugin.getLogger().info("Page " + page + " impossible pour " + p.getName() + " : " + e.getMessage());
             return Repli.PAGE;
         }
+    }
+
+    @Override
+    public String page(Player p) {
+        return devantNous(p) ? MCGUI.page(p).substring(DOSSIER.length()) : null;
+    }
+
+    @Override
+    public void actualiser(Player p, Map<String, String> v) {
+        Map<String, String> propres = new HashMap<>(v);
+        propres.replaceAll((cle, texte) -> PagesHtml.insecable(texte));
+        valeurs.put(p.getUniqueId(), Map.copyOf(propres));
     }
 
     @Override

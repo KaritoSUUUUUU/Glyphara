@@ -316,8 +316,11 @@ Une seule monnaie. La règle : **tout ce qui crée de l'argent doit avoir en fac
 | Événements | Forge, taxe du marché (5 %) |
 | | Gravure de runes, respec du grimoire, paliers d'île, Grand Glyphe |
 
-- **Boutique par catégories**, `/vendre` pour l'objet en main, `/vendre tout`, et coffre de vente automatique plus tard.
-- **Garde-fou automatique :** un test refuse tout objet achetable moins cher que son prix de vente, recettes comprises. C'est la faille la plus courante des Skyblocks.
+- **Boutique par catégories** (`/boutique`), `/vendre` pour l'objet en main, `/vendre tout`, et coffre de vente automatique plus tard.
+- **Jamais vendus :** la barre du bas (seul `/vendre` vend l'objet tenu en main), et tout objet spécial : renommé, enchanté, usé, marqué par un plugin, objets de Nexo, et objets d'histoire à partir du Lot 5. Une liste noire, `jamais-vendre` dans `boutique.yml`, complète la règle.
+- **Règle de sécurité :** pour chaque objet, l'achat coûte strictement plus que la vente, bonus de vente au plafond compris (+15 %). Vaut aussi pour ce qui se fabrique avec des objets achetés, même en chaîne. Le plugin le vérifie au démarrage et à chaque `/glyphara recharger` : un prix incohérent n'est pas chargé, et la console dit pourquoi. C'est la faille la plus courante des Skyblocks.
+- **Villageois :** un troc est refusé quand la boutique vend ce qu'il demande pour moins que ce que rapporte ce qu'il donne. Sans cela, 10 boules d'argile à $10 deviennent une émeraude à $40.
+- **Objets d'histoire (Lot 5) :** chacun portera la marque invisible `glyphara:histoire`, déjà dans la liste noire.
 - **Prix dans un seul fichier**, lu par la boutique, les minions et la valeur d'île.
 
 ### 3.6 Minions : des golems
@@ -413,7 +416,7 @@ Ces temps sont des ordres de grandeur. **Le calendrier dépend surtout de tes va
 | Vitesse des golems | +40 % |
 
 - Au plafond de minage, le générateur 8 arrive vers 20 heures au lieu de 31,5. La simulation sera relancée à chaque lot.
-- **Le test anti-boucle de la boutique (section 3.5) devra compter le bonus de vente au plafond.** Sinon, un objet sans danger aujourd'hui devient une planche à billets le jour où le métier donne +15 %.
+- **Le test anti-boucle de la boutique (section 3.5) compte déjà le bonus de vente au plafond** (`Controle.BONUS`, 15 %, à suivre si ce plafond change). Sinon, un objet sans danger aujourd'hui devient une planche à billets le jour où le métier donne +15 %.
 - Pas de stats Attaque ou Défense : uniquement des effets lisibles (« 8 % de chance de doubler le minerai »).
 
 **3. Compter dès le Lot 1.** Un seul module enregistre les actions (bloc miné, récolte, mob, pêche, vente, fabrication), et tous les systèmes le lisent. Les collections, les métiers et l'essence du grimoire seront donc **rétroactifs** : personne ne perdra ses heures de bêta ou de début de serveur.
@@ -933,6 +936,16 @@ Tous les 5 lots, sans nouveauté dedans. Livrable : un rapport, les corrections,
 | 4 | Lot 20 | Hôtel des ventes, objets uniques, coupure du serveur au pire moment, anti-triche |
 | 5 | Lot 25 | Boss, donjons, butin, objets liés |
 
+**Tests d'exploit de la boutique, au point n° 1.** À refaire sur le vrai serveur, avec un compte non op :
+
+- [ ] **Règle des prix :** acheter puis revendre chaque objet présent des deux côtés perd toujours de l'argent.
+- [ ] **Prix incohérent :** mettre l'achat au prix de la vente, puis en dessous. Le plugin refuse l'objet et l'écrit dans la console, au démarrage comme après `/glyphara recharger`.
+- [ ] **Recettes :** acheter, fabriquer, fondre ou casser, puis revendre ne rapporte rien, recettes ajoutées par d'autres plugins comprises.
+- [ ] **Villageois :** argile et verre achetés, contre émeraudes : troc refusé. Blé cultivé contre émeraudes : accepté.
+- [ ] **Objets spéciaux :** renommé, enchanté, objet Nexo, première rune, objet de quête. Ni `/vendre`, ni `/vendre tout`, ni les menus ne les prennent.
+- [ ] **Barre du bas :** aucun menu ni `/vendre tout` n'y touche.
+- [ ] **Duplication :** clics répétés, inventaire plein, déconnexion ou mort pendant un achat ou une vente. Argent et objets tombent juste au centime.
+
 ### Contenu d'un lot
 
 ```
@@ -1004,7 +1017,7 @@ Les jars tiers ne vont pas dans git : seulement leur nom, leur version et leur S
 | **Lot 1** | **Déployé** le 2026-12-18 (`lot1-iles-menus`, plugin `Glyphara 1.0.0`). **Validé en jeu** le 2026-12-19 : tableaux des îles alignés, arrivée et générateur bons |
 | **Lot 2** | **Déployé** le 2026-12-20 à 14:41 (`lot2-generateur-wiki`, plugin `Glyphara 1.1.0`, journal TERMINE) : `/menus` sur deux colonnes, menu du générateur, `/wiki`, `/wiki fer` |
 | **Lot 3** | **En ligne** depuis le 2026-12-27 (plugin `Glyphara 1.2.0`, mise à jour automatique) et **testé en jeu** le même jour : exploits bloqués, pages Palier et Classement, tableau à droite. Corrections `1.2.1` (fond calcaire de tous les menus en coffre, message d'affichage unique, une barre par condition) **confirmées en jeu** le même jour. `1.2.2` : un même refus ne se répète pas avant 5 secondes. `1.2.3` : 200 points par niveau d'île |
-| **Lot 4** | **Commencé** le 2026-12-20, au style « Arbre de progrès » : menus à refaire. Enregistré sur la VM seulement, branche locale `lot4-boutique`, non envoyée |
+| **Lot 4** | **Codé** le 2026-12-27 (plugin `Glyphara 1.3.0`, branche `lot4-boutique-calcaire`), menus en calcaire d'après les aperçus validés. Essayé sur un Paper jetable avec un vrai client. À tester en jeu. L'ancien début, au style « Arbre de progrès », reste sur la VM (branche locale `lot4-boutique`) |
 | **Histoire et univers** | **Écrits** le 2026-12-21 (`HISTOIRE.md`) |
 | **Version 5 du plan** | **Validée** le 2026-12-26, décisions 31 à 37 comprises |
 | **Mise à jour automatique** (GitHub vers Pelican) | **Active** depuis le 2026-12-20, avec et sans redémarrage. La première avec redémarrage a échoué parce que Pelican autorisait 0 sauvegarde : limite passée à 3 le 2026-12-26. Le programme remplace ses propres sauvegardes quand la limite est atteinte (branche `maj-sauvegardes`). Les autres plugins et les mondes passent toujours par un lot et `deploy.sh` |

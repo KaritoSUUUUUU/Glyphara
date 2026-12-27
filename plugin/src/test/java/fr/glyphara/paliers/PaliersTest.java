@@ -135,9 +135,9 @@ public class PaliersTest {
         @Override public void agrandir(UUID i, int rayon, int membres) { tailles.put(i, rayon + "/" + membres); }
         @Override public void recompter(UUID i, Runnable fini) { recomptees.add(i); fini.run(); }
         @Override public boolean peutAmeliorer(Player p) { return droit; }
-        @Override public boolean prendre(Player p, long n) { if (argent < n) return false; argent -= n; return true; }
-        @Override public long argent(Player p) { return argent; }
-        @Override public boolean donner(Player p, long n) { argent += n; return true; }
+        @Override public boolean prendreCentimes(Player p, long n) { if (argent * 100 < n) return false; argent -= n / 100; return true; }
+        @Override public long centimes(Player p) { return argent * 100; }
+        @Override public boolean donnerCentimes(Player p, long n) { argent += n / 100; return true; }
     }
 
     private Donnees base() throws Exception {
