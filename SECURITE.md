@@ -21,7 +21,7 @@ Le plugin 1.4.1 prévient aussi dans la console, à chaque démarrage, si les mi
 - **Boutique :** 45 essais sur 45. Barre du bas, objets renommés, enchantés, Nexo et d'histoire, sac plein, quantités inventées, centimes.
 - **Argent :** `/pay` et la banque avec des montants négatifs, minuscules, énormes ou qui ne sont pas des nombres. Rien ne se crée.
 - **Quêtes :** livraison à Aldric par double appui, après `/histoire aller`, sans les objets, avec une pile renommée. Un seul paiement. Le pain de Hilda ne se reçoit qu'une fois.
-- **Droits :** 60 commandes d'administration ou de triche, toutes refusées.
+- **Droits :** une soixantaine de commandes. Celles d'administration ou de triche sont toutes refusées.
 - **Îles :** un visiteur ne peut ni casser, ni poser, ni verser de lave, ni ouvrir un coffre, ni ramasser, ni frapper un animal, ni commercer. Portail du Nether : sans effet.
 - **Blocs empilés :** dix posés, dix repris. Une explosion ne les multiplie pas.
 - **Hub :** ni casse, ni coffre, ni lit. Une chute ramène sur la place.
