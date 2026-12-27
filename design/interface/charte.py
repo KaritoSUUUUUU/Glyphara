@@ -9,6 +9,7 @@ import sys
 import zipfile
 from pathlib import Path
 
+import yaml
 from PIL import Image, ImageDraw, ImageFont
 
 ICI = Path(__file__).resolve().parent
@@ -28,7 +29,7 @@ PALETTE = {
     "gres": "#C27B3A", "braise": "#D8502B", "givre": "#4A9CC2", "orage": "#7D62BE",                         # les 4 elements
 }
 
-# 21 glyphes, 9 x 9. Regle de l'alphabet : un trait porteur, jamais ferme d'un seul tenant, et un point ou une coupure.
+# 24 glyphes, 9 x 9. Regle de l'alphabet : un trait porteur, jamais ferme d'un seul tenant, et un point ou une coupure.
 GLYPHES = {
     "glyphara": "....#....|...#.#...|..#......|.#..#..#.|#..###..#|.#..#..#.|......#..|...#.#...|....#....",
     "terre":    "#########|.........|.#######.|.#.....#.|..#...#..|..#.#.#..|...#.#...|...#.#...|....#....",
@@ -50,6 +51,9 @@ GLYPHES = {
     "minerai":    "######.##|#.......#|#..#....#|#......#.|#....#..#|#.#.....#|#....#..#|#........|###.#####",
     "commande":   ".#.......|..#......|...#.....|....#....|...#.....|..#......|.#.......|.........|....#####",
     "wiki":       ".........|###...###|#..#.#..#|#...#...#|#.......#|#...#...#|###.#.###|...#.#...|....#....",
+    "palier":     ".......##|.......#.|.....###.|.....#...|...###...|...#.....|.###.....|.#.......|##......#",
+    "classement": "....#....|.........|...###...|...#.#...|####.#...|#....#...|#....####|#.......#|##.###.##",
+    "valeur":     "..#####..|.#.....#.|#..###..#|.#..#..#.|..#...#..|...#.#...|....#....|.........|..#####..",
     "chercher":   "..###....|.#...#...|#.....#..|#..#..#..|#........|.#...#...|..###.#..|.......#.|........#",
 }
 
@@ -233,6 +237,8 @@ def coffre_creation():
 # ------------------------------------------------------------------ icones d'objets des pages
 OBJETS = ("cobblestone coal_ore copper_ore iron_ore redstone_ore lapis_ore gold_ore diamond_ore emerald_ore "       # generateur
           "grass_block cactus red_mushroom lava_bucket ice wheat_seeds oak_sapling acacia_sapling birch_sapling sugar_cane bread").split()
+OBJETS += [b.lower() for f in yaml.safe_load((DESIGN.parent / "plugin/src/main/resources/valeurs.yml").read_text())["familles"].values() for b in f["blocs"]
+           if b.lower() not in OBJETS]      # les blocs qui ont une valeur : pages « Valeurs » du wiki
 
 
 def bloc(nom, cote):
@@ -266,51 +272,87 @@ def texte(d, x, y, t, taille, couleur, ancre="la", ombre=None):
     d.text((x, y), t, font=police(taille), fill=rgb(couleur), anchor=ancre)
 
 
-def fond_generateur(dernier):
-    """Fond en double resolution, comme celui du Lot 1. Deux versions : avec un niveau suivant, ou au dernier niveau."""
-    e, lignes = 2, 6
-    l, h = 176 * e, (114 + lignes * 18) * e
-    im = Image.new("RGBA", (l, h))
-    tuile = pierre(64, (PALETTE["calcaire"], "#BCB49E", "#CDC6B2"), 4, 9, .8)
-    for x in range(0, l, 64):
-        for y in range(0, h, 64):
-            im.paste(tuile, (x, y))
-    d = ImageDraw.Draw(im)
-    d.rectangle((0, 0, l - 1, h - 1), outline=rgb(PALETTE["encre"]), width=2)
-    d.rectangle((2, 2, l - 3, 5), fill=rgb(PALETTE["calcaire-clair"]))
-    d.rectangle((2, 2, 5, h - 3), fill=rgb(PALETTE["calcaire-clair"]))
-    d.rectangle((2, h - 6, l - 3, h - 3), fill=rgb(PALETTE["taille"]))
-    d.rectangle((l - 6, 2, l - 3, h - 3), fill=rgb(PALETTE["taille"]))
+PIERRE_CLAIRE = "#B3AB96"
+JADE = (PALETTE["jade"], "#45B68D", "#0E5A41", PALETTE["craie"])
+BASALTE = (PALETTE["basalte"], "#6A6353", "#1F1C17", PALETTE["craie"])
+ETEINT = (PALETTE["calcaire-ombre"], PALETTE["taille"], PALETTE["taille"], PALETTE["encre-douce"])
 
-    def case(c, y, couleur):
+
+class Fond:
+    """Fenetre de coffre en calcaire, en double resolution, avec l'inventaire du joueur dessous. Les lignes se comptent a partir de 0."""
+    E = 2
+
+    def __init__(self, lignes):
+        e = self.E
+        l, h = 176 * e, (114 + lignes * 18) * e
+        self.im = Image.new("RGBA", (l, h))
+        tuile = pierre(64, (PALETTE["calcaire"], "#BCB49E", "#CDC6B2"), 4, 9, .8)
+        for x in range(0, l, 64):
+            for y in range(0, h, 64):
+                self.im.paste(tuile, (x, y))
+        self.d = d = ImageDraw.Draw(self.im)
+        d.rectangle((0, 0, l - 1, h - 1), outline=rgb(PALETTE["encre"]), width=2)
+        d.rectangle((2, 2, l - 3, 5), fill=rgb(PALETTE["calcaire-clair"]))
+        d.rectangle((2, 2, 5, h - 3), fill=rgb(PALETTE["calcaire-clair"]))
+        d.rectangle((2, h - 6, l - 3, h - 3), fill=rgb(PALETTE["taille"]))
+        d.rectangle((l - 6, 2, l - 3, h - 3), fill=rgb(PALETTE["taille"]))
+        for lg in range(4):
+            for c in range(9):
+                self._case(c, ((lignes * 18 + 30 + 18 * lg) if lg < 3 else (lignes * 18 + 88)) * e, PIERRE_CLAIRE)
+
+    def _case(self, c, y, couleur):
+        e = self.E
         x = (7 + 18 * c) * e
-        cadre(im, x, y, 18 * e, 18 * e, True)
-        d.rectangle((x + 2, y + 2, x + 18 * e - 3, y + 18 * e - 3), fill=rgb(couleur))
+        cadre(self.im, x, y, 18 * e, 18 * e, True)
+        self.d.rectangle((x + 2, y + 2, x + 18 * e - 3, y + 18 * e - 3), fill=rgb(couleur))
 
-    def bouton(c, n, t, couleur, clair, ombre, encre):
-        x, y, lb, hb = (7 + 18 * c) * e + 1, (17 + 90) * e + 1, 18 * n * e - 2, 18 * e - 2
-        d.rectangle((x, y, x + lb - 1, y + hb - 1), fill=rgb(PALETTE["encre"]))
-        d.rectangle((x + 2, y + 2, x + lb - 3, y + hb - 3), fill=rgb(ombre))
-        d.rectangle((x + 2, y + 2, x + lb - 5, y + hb - 5), fill=rgb(clair))
-        d.rectangle((x + 4, y + 4, x + lb - 5, y + hb - 5), fill=rgb(couleur))
-        texte(d, x + lb / 2, y + hb / 2 + 1, t, 16, encre, "mm")
+    def case(self, c, ligne, couleur):
+        self._case(c, (17 + 18 * ligne) * self.E, couleur)
 
+    def bouton(self, c, n, ligne, t, tons):
+        e, (couleur, clair, ombre, encre) = self.E, tons
+        x, y, lb, hb = (7 + 18 * c) * e + 1, (17 + 18 * ligne) * e + 1, 18 * n * e - 2, 18 * e - 2
+        self.d.rectangle((x, y, x + lb - 1, y + hb - 1), fill=rgb(PALETTE["encre"]))
+        self.d.rectangle((x + 2, y + 2, x + lb - 3, y + hb - 3), fill=rgb(ombre))
+        self.d.rectangle((x + 2, y + 2, x + lb - 5, y + hb - 5), fill=rgb(clair))
+        self.d.rectangle((x + 4, y + 4, x + lb - 5, y + hb - 5), fill=rgb(couleur))
+        texte(self.d, x + lb / 2, y + hb / 2 + 1, t, 16, encre, "mm")
+
+    def libelle(self, c, ligne, t):
+        """ligne : 1.5 ecrit entre la ligne 1 et la ligne 2."""
+        texte(self.d, (8 + 18 * c) * self.E, (17 + 18 * ligne) * self.E + 1, t, 16, PALETTE["encre"], "lm")
+
+
+def fond_generateur(dernier):
+    """9 x 6. Deux versions : avec un niveau suivant, ou au dernier niveau."""
+    f = Fond(6)
     for c in range(9):
-        case(c, 17 * e, PALETTE["basalte"])
-        case(c, (17 + 36) * e, "#B3AB96")
+        f.case(c, 0, PALETTE["basalte"])
+        f.case(c, 2, PIERRE_CLAIRE)
         if not dernier:
-            case(c, (17 + 72) * e, "#B3AB96")
-    texte(d, 8 * e, (17 + 27) * e + 1, "Maintenant, sur 100 blocs", 16, PALETTE["encre"], "lm")
-    texte(d, 8 * e, (17 + 63 + (9 if dernier else 0)) * e + 1, "C'est le dernier niveau." if dernier else "Ensuite, sur 100 blocs", 16, PALETTE["encre"], "lm")
-    bouton(0, 3, "Retour", PALETTE["basalte"], "#6A6353", "#1F1C17", PALETTE["craie"])
-    if dernier:
-        bouton(3, 6, "Niveau maximum", PALETTE["calcaire-ombre"], PALETTE["taille"], PALETTE["taille"], PALETTE["encre-douce"])
+            f.case(c, 4, PIERRE_CLAIRE)
+    f.libelle(0, 1.5, "Maintenant, sur 100 blocs")
+    f.libelle(0, 4 if dernier else 3.5, "C'est le dernier niveau." if dernier else "Ensuite, sur 100 blocs")
+    f.bouton(0, 3, 5, "Retour", BASALTE)
+    f.bouton(3, 6, 5, *(("Niveau maximum", ETEINT) if dernier else ("Améliorer", JADE)))
+    return f.im
+
+
+def fond_palier(etat):
+    """9 x 4. pret : le bouton s'allume ; attente : il manque quelque chose ; max : dernier palier. Cases : voir MenuPalier."""
+    f = Fond(4)
+    for c in range(9):
+        f.case(c, 0, PALETTE["basalte"])
+        if c != 6 and (etat != "max" or c in (0, 7, 8)):
+            f.case(c, 2, PIERRE_CLAIRE if c < 6 else PALETTE["basalte"])
+    if etat == "max":
+        f.libelle(0, 1.5, "C'est le dernier palier.")
     else:
-        bouton(3, 6, "Améliorer", PALETTE["jade"], "#45B68D", "#0E5A41", PALETTE["craie"])
-    for lg in range(4):
-        for c in range(9):
-            case(c, ((lignes * 18 + 30 + 18 * lg) if lg < 3 else (lignes * 18 + 88)) * e, "#B3AB96")
-    return im
+        f.libelle(0, 1.5, "Il te faut")
+        f.libelle(3, 1.5, "Tu gagnes")
+    f.bouton(0, 3, 3, "Retour", BASALTE)
+    f.bouton(3, 6, 3, "Dernier palier" if etat == "max" else "Passer le palier", JADE if etat == "pret" else ETEINT)
+    return f.im
 
 
 def tuile_niveau(n, etat):
@@ -339,13 +381,16 @@ def modeles(images):
         (base / f"items/menu/{nom}.json").write_text(json.dumps({"model": {"type": "minecraft:model", "model": f"glyphara:item/menu/{nom}"}}) + "\n")
 
 
-def menu_generateur():
+def menus_nexo():
     declarer("glyphara_generateur.yml", "Fonds du menu du generateur, places dans le titre du coffre par le plugin Glyphara.",
              tuiles(fond_generateur(False), "generateur") + tuiles(fond_generateur(True), "generateur_max"))
-    images = {f"niveau_{n}_{etat}": tuile_niveau(n, etat) for n in range(1, 9) for etat in ("passe", "actuel", "futur")}
-    livre = Image.new("RGBA", (32, 32))
-    livre.alpha_composite(glyphe("wiki", PALETTE["craie"], 2), (7, 7))
-    modeles({**images, "wiki": livre})
+    declarer("glyphara_palier.yml", "Fonds du menu du palier, places dans le titre du coffre par le plugin Glyphara.",
+             tuiles(fond_palier("pret"), "palier") + tuiles(fond_palier("attente"), "palier_attente") + tuiles(fond_palier("max"), "palier_max"))
+    images = {f"niveau_{n}_{etat}": tuile_niveau(n, etat) for n in range(1, 11) for etat in ("passe", "actuel", "futur")}
+    for nom in ("wiki", "valeur", "classement"):
+        images[nom] = Image.new("RGBA", (32, 32))
+        images[nom].alpha_composite(glyphe(nom, PALETTE["craie"], 2), (7, 7))
+    modeles(images)
 
 
 def tuiles(im, nom):
@@ -383,10 +428,10 @@ def main():
     x2(mousse(60, 10, 8, -1)).save(SORTIE / "mousse-bas.png")
     dessiner_scenes()
     coffre_creation()
-    menu_generateur()
+    menus_nexo()
     for nom in OBJETS:
         objet(nom, 112).save(SORTIE / f"o-{nom}.png")
-    for n in range(1, 9):
+    for n in range(1, 11):
         tuile_niveau(n, "passe").save(SORTIE / f"n-{n}.png")
     vus = {}
     for nom, g in GLYPHES.items():

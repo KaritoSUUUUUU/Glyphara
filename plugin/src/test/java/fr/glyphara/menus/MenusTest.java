@@ -13,8 +13,13 @@ import org.junit.jupiter.api.Test;
 import ai.resourcepack.ui.html.HtmlRenderer;
 import ai.resourcepack.ui.html.Page;
 import ai.resourcepack.ui.html.css.Selector;
+import ai.resourcepack.ui.libs.jsoup.nodes.Document;
+import ai.resourcepack.ui.libs.jsoup.nodes.Element;
 import fr.glyphara.noyau.Reglages;
 import fr.glyphara.noyau.ReglagesTest;
+import fr.glyphara.paliers.Paliers;
+import fr.glyphara.paliers.PaliersTest;
+import fr.glyphara.paliers.ReglagesPaliers;
 import fr.glyphara.wiki.WikiTest;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 
@@ -31,7 +36,7 @@ class MenusTest {
         var retours = PagesHtml.retours(r, WikiTest.wiki(r));
         assertEquals(retours.keySet(), pages.keySet());
         for (var p : pages.entrySet()) {
-            Path f = Files.writeString(d.resolve(p.getKey() + ".html"), p.getValue());
+            Path f = Files.writeString(d.resolve(p.getKey() + ".html"), remplie(p.getKey(), p.getValue(), valeurs(p.getKey(), r)));
             Page page = Page.load(f, new Page.Loader(false, null));
             assertTrue(page.problems.isEmpty(), p.getKey() + " : " + page.problems);
             assertEquals(retours.get(p.getKey()).isEmpty() ? "FermerQ" : "RetourQ", page.document.select("body > .quitter[data-key=q]").text(), p.getKey());
@@ -43,7 +48,126 @@ class MenusTest {
             for (var img : page.document.select("img")) assertTrue(Files.exists(d.resolve(img.attr("src"))), img.attr("src"));
             var vue = HtmlRenderer.render(page, page.document, 2048, 1152, 2, 0, Selector.State.NONE);
             assertTrue(vue.pageHeight() <= 576, p.getKey() + " : " + vue.pageHeight());
+            tient(p.getKey(), page.document, vue);
         }
+        assertEquals("", String.join("\n", deborde));
+    }
+
+    /** Pour design/interface/apercus_lot3.py : un palier pret a passer, un classement et des murs avec des noms ordinaires. */
+    @Test
+    void lesApercus() throws Exception {
+        Reglages r = Reglages.lire(ReglagesTest::jar);
+        Path d = Files.createDirectories(Path.of("target/pages"));
+        var pages = PagesHtml.toutes(r, WikiTest.wiki(r));
+        var c = PaliersTest.exemple();
+        Files.writeString(d.resolve("apercu-palier-pret.html"), remplie("palier-5", pages.get("palier-5_menus"), Valeurs.palier(vue(r, 5, 82, 6, 0), r.palier())));
+        Files.writeString(d.resolve("apercu-classement.html"), remplie("classement", pages.get("classement_menus"), Valeurs.classement(c, PaliersTest.ILES.get(10), 63, r.classement())));
+        Files.writeString(d.resolve("apercu-mur-niveau.html"), PagesHtml.mur(r.classement(), false, c.niveaux()));
+        Files.writeString(d.resolve("apercu-mur-semaine.html"), PagesHtml.mur(r.classement(), true, c.semaine()));
+    }
+
+    private final List<String> deborde = new java.util.ArrayList<>();
+
+    /** Rien ne sort de la stele ni de sa carte, et le bas de page ne recouvre rien. */
+    private void tient(String nom, Document doc, HtmlRenderer.Frame vue) {
+        for (Element cadre : doc.select(".stele, .carte, .choix, .bloc, .ligne, .rang, .bouton, .volet")) {
+            var c = vue.boundsOf(cadre);
+            if (c == null || c.isEmpty()) continue;
+            for (Element x : cadre.select("*")) {
+                var b = vue.boundsOf(x);
+                if (x == cadre || b == null || b.isEmpty() || x.hasClass("mousse-h") || x.hasClass("mousse-b")) continue;
+                if (b.getMaxX() > c.getMaxX() + 1 || b.getMaxY() > c.getMaxY() + 1 || b.getMinX() < c.getMinX() - 1 || b.getMinY() < c.getMinY() - 1) {
+                    deborde.add(nom + " : « " + x.text() + " » " + b + " sort de ." + cadre.className() + " " + c);
+                }
+            }
+        }
+        for (Element bas : doc.select(".bas")) {
+            var b = vue.boundsOf(bas);
+            for (Element x : bas.parent().children()) {
+                var a = vue.boundsOf(x);
+                if (x != bas && !x.tagName().equals("img") && a != null && b != null && a.createIntersection(b).getHeight() > 1 && a.createIntersection(b).getWidth() > 1) deborde.add(nom + " : le bas de page recouvre « " + x.text() + " »");
+            }
+        }
+    }
+
+    /** La page telle que MC GUI la dessine pour un joueur. Une valeur oubliee laisserait un trou : elle fait echouer le test. */
+    private static String remplie(String nom, String page, Map<String, String> v) {
+        String s = java.util.regex.Pattern.compile("%glyphara_([a-z0-9_]+)%").matcher(page).replaceAll(x -> {
+            assertTrue(v.containsKey(x.group(1)), nom + " : valeur absente, " + x.group(1));
+            return java.util.regex.Matcher.quoteReplacement(PagesHtml.e(v.get(x.group(1))));
+        });
+        assertFalse(s.contains("%glyphara"), nom);
+        return s;
+    }
+
+    private static Map<String, String> valeurs(String nom, Reglages r) {
+        if (nom.startsWith(PagesHtml.PALIER)) return Valeurs.palier(vue(r, Integer.parseInt(nom.split("[-_]")[1]), 63, 5, 4_200), r.palier());
+        if (nom.startsWith(PagesHtml.CLASSEMENT)) return Valeurs.classement(PaliersTest.classement(), PaliersTest.ILES.get(2), 139, r.classement());
+        return Map.of();
+    }
+
+    private static Paliers.Vue vue(Reglages r, int palier, int niveau, int generateur, long argent) {
+        var suivant = r.paliers().palier(palier + 1);
+        return new Paliers.Vue(PaliersTest.ILES.getFirst(), r.paliers().palier(palier), suivant, niveau, generateur, 4, argent,
+                suivant == null ? List.of() : ReglagesPaliers.manques(suivant, niveau, generateur, argent));
+    }
+
+    @Test
+    void laPageDuPalierDitCeQuiManque() throws Exception {
+        Reglages r = Reglages.lire(ReglagesTest::jar);
+        var pas = Valeurs.palier(vue(r, 5, 63, 5, 0), r.palier());
+        assertEquals("Ton île : niveau 63, 101 × 101 blocs, équipe de 4 sur 6.", pas.get("ile"));
+        assertEquals(List.of("eteint", "manque", "Le tien est au niveau 5", "manque", "Encore 17 niveaux", "plein", "creux"),
+                List.of(pas.get("etat"), pas.get("c_generateur"), pas.get("t_generateur"), pas.get("c_niveau"), pas.get("t_niveau"), pas.get("cran7"), pas.get("cran8")));
+        assertEquals(List.of("Générateur niveau 6 : `le tien est au niveau 5`", "Île niveau 80 : `encore 17 niveaux`"), MenuPalier.bouton(vue(r, 5, 63, 5, 0), List.of(), r.palier()));
+        assertEquals("Encore un niveau", Valeurs.palier(vue(r, 5, 79, 6, 0), r.palier()).get("t_niveau"));
+        var pret = Valeurs.palier(vue(r, 5, 82, 6, 0), r.palier());
+        assertEquals(List.of("principal", "ok", "C'est fait", "plein"), List.of(pret.get("etat"), pret.get("c_niveau"), pret.get("t_generateur"), pret.get("cran10")));
+        var argent = Valeurs.palier(vue(r, 9, 600, 8, 299_999), r.palier());
+        assertEquals(List.of("eteint", "ok", "manque", "Tu as $299 999"), List.of(argent.get("etat"), argent.get("c_niveau"), argent.get("c_prix"), argent.get("t_prix")));
+        assertEquals(java.util.Set.of("ile"), Valeurs.palier(vue(r, 10, 600, 8, 0), r.palier()).keySet());
+    }
+
+    @Test
+    void leClassementRetrouveMonIle() throws Exception {
+        var mots = Reglages.lire(ReglagesTest::jar).classement();
+        var c = PaliersTest.classement();
+        assertEquals("Tu n'as pas encore d'île.", Valeurs.classement(c, null, 0, mots).get("mon_ile"));
+        assertEquals("Ton île : n° 3, niveau 139.", Valeurs.classement(c, PaliersTest.ILES.get(2), 139, mots).get("mon_ile"));
+        assertEquals("Ton île : n° 12, niveau 70. N° 1 cette semaine.", Valeurs.classement(c, PaliersTest.ILES.get(11), 70, mots).get("mon_ile"));
+        assertEquals("moi", Valeurs.classement(c, PaliersTest.ILES.get(2), 139, mots).get("n3"));
+        assertEquals("vide", Valeurs.classement(c, null, 0, mots).get("s8"));
+    }
+
+    /** Les murs du spawn : 4 x 4 cartes, dix lignes, sans valeur de joueur. */
+    @Test
+    void lesMursTiennentDansQuatreCartes() throws Exception {
+        Reglages r = Reglages.lire(ReglagesTest::jar);
+        Path d = Files.createDirectories(Path.of("target/pages"));
+        for (String f : List.of("style.css", "palette.css", "pierre.png", "basalte.png", "g-palier-jade.png", "g-classement-jade.png")) {
+            Files.copy(Path.of("src/main/resources/pages").resolve(f), d.resolve(f), StandardCopyOption.REPLACE_EXISTING);
+        }
+        for (boolean semaine : new boolean[] {false, true}) {
+            String s = PagesHtml.mur(r.classement(), semaine, semaine ? PaliersTest.classement().semaine() : PaliersTest.classement().niveaux());
+            assertFalse(s.contains("%glyphara"));
+            Page page = Page.load(Files.writeString(d.resolve(semaine ? "mur-semaine.html" : "mur-niveau.html"), s), new Page.Loader(false, null));
+            assertTrue(page.problems.isEmpty(), page.problems.toString());
+            var vue = HtmlRenderer.render(page, page.document, 1024, 1024, 2, 0, Selector.State.NONE);
+            assertTrue(vue.pageHeight() <= 512);
+            tient("mur", page.document, vue);
+        }
+        assertEquals("", String.join("\n", deborde));
+        assertTrue(PagesHtml.mur(r.classement(), true, List.of()).contains("Personne pour l"));
+        assertFalse(PagesHtml.mur(r.classement(), false, List.of(new Paliers.Rang(PaliersTest.ILES.getFirst(), "<b>x", 1, 3))).contains("<span><b>x"));
+    }
+
+    @Test
+    void lesFondsDeCoffreSontLivres() throws Exception {
+        Path nexo = Path.of("../serveur/plugins/Nexo");
+        for (String f : List.of("creation", "generateur", "generateur_max", "palier", "palier_attente", "palier_max")) {
+            for (int i = 0; i < 4; i++) assertTrue(Files.exists(nexo.resolve("pack/assets/glyphara/textures/gui/" + f + "_" + i + ".png")), f + " : lance python3 design/interface/charte.py");
+        }
+        for (String f : List.of("niveau_1_passe", "niveau_9_actuel", "niveau_10_futur", "wiki", "valeur", "classement")) assertTrue(Files.exists(nexo.resolve("pack/assets/glyphara/items/menu/" + f + ".json")), f);
     }
 
     /** De n'importe quelle page, « Retour » repete finit par sortir, et chaque pas mene a une page qui existe. */
@@ -57,12 +181,16 @@ class MenusTest {
         assertEquals("wiki:minerais", retours.get("wiki-fer"));
         assertEquals("wiki:", retours.get("wiki-minerais"));
         assertEquals("tutoriel:2", retours.get("tutoriel-3"));
+        assertEquals("", retours.get("palier-3"));              // /palier tape dans le chat
+        assertEquals("menus", retours.get("palier-3_menus"));
+        assertEquals("palier", retours.get("classement_palier"));
+        assertEquals("palier", retours.get("wiki-valeurs_palier"));
         for (String page : retours.keySet()) {
             String ici = page;
             for (int pas = 0; !retours.get(ici).isEmpty(); pas++) {
                 assertTrue(pas < 9, page);
                 String a = retours.get(ici);
-                ici = a.startsWith("wiki:") ? PagesWiki.nom(a.substring(5)) : a.startsWith("tutoriel:") ? PagesHtml.etape(Integer.parseInt(a.substring(9))) : a;
+                ici = a.startsWith("wiki:") ? PagesWiki.nom(a.substring(5)) : a.startsWith("tutoriel:") ? PagesHtml.etape(Integer.parseInt(a.substring(9))) : a.equals("palier") ? "palier-1" : a;
                 assertTrue(retours.containsKey(ici), page + " -> " + a);
             }
         }
@@ -88,8 +216,9 @@ class MenusTest {
     void lesGainsDuGenerateurDisentCeQuiAugmente() throws Exception {
         Reglages r = Reglages.lire(ReglagesTest::jar);
         var g = WikiTest.generateur();
-        List<String> l = MenuGenerateur.gains(g.niveau(5), g.niveau(6), 1234, r.wiki().minerais(), r.generateur());
+        List<String> l = MenuGenerateur.gains(g.niveau(5), g.niveau(6), 1234, 5, r.wiki().minerais(), r.generateur());
         assertEquals(List.of("Fer : 16 → 19", "Redstone : 5 → 6", "Lapis : 4 → 5", "Or : 5 → 9", "Diamant : 2, nouveau", "`Prix : $20 000`", "Ton argent : $1 234"), l);
+        assertEquals("`S'ouvre au palier 5 de ton île`", MenuGenerateur.gains(g.niveau(5), g.niveau(6), 1234, 4, r.wiki().minerais(), r.generateur()).getLast());
     }
 
     @Test

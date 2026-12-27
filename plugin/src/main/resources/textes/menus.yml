@@ -1,4 +1,4 @@
-# Menu principal, /menus. Actions : ile, ameliorations, wiki, tutoriel, regles, affichage-coffre, affichage-page, fermer.
+# Menu principal, /menus. Actions : ile, palier, ameliorations, classement, wiki, tutoriel, regles, affichage-coffre, affichage-page, fermer.
 # texte : 34 caracteres au plus en page. 8 entrees au plus, sur deux colonnes. affichage : page ou coffre limite l'entree a cette version du menu.
 titre: "Glyphara"
 sous-titre: "Que veux-tu faire ?"
@@ -12,18 +12,28 @@ entrees:
     glyphe: prairie
     icone: GRASS_BLOCK
     action: ile
+  - titre: "Palier d'île"
+    texte: "Agrandir l'île et l'équipe."
+    glyphe: palier
+    icone: BEACON
+    action: palier
   - titre: "Améliorations"
     texte: "Ton générateur, niveau 1 à 8."
     glyphe: generateur
     icone: LAVA_BUCKET
     action: ameliorations
+  - titre: "Classement"
+    texte: "Les îles les plus hautes."
+    glyphe: classement
+    icone: GOLD_BLOCK
+    action: classement
   - titre: "Premiers pas"
     texte: "Le tutoriel, en 8 étapes."
     glyphe: pioche
     icone: WOODEN_PICKAXE
     action: tutoriel
   - titre: "Le wiki"
-    texte: "Tout le savoir des Graveurs."
+    texte: "Paliers, minerais, valeurs."
     glyphe: wiki
     icone: KNOWLEDGE_BOOK
     action: wiki

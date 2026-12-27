@@ -20,8 +20,8 @@ import org.bukkit.scoreboard.Objective;
 import org.bukkit.scoreboard.Score;
 import org.bukkit.scoreboard.Scoreboard;
 
-import fr.glyphara.iles.Iles;
 import fr.glyphara.noyau.Textes;
+import fr.glyphara.paliers.Paliers.Progres;
 import io.papermc.paper.scoreboard.numbers.NumberFormat;
 import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.text.Component;
@@ -34,12 +34,12 @@ public final class Ecran implements Listener {
     private static final int CRANS = 10;
 
     private final Supplier<ReglagesEcran> reglages;
-    private final Function<Player, Iles.Progres> progres;
+    private final Function<Player, Progres> progres;
     private final Map<UUID, Tableau> tableaux = new HashMap<>();
     private final BossBar barre = BossBar.bossBar(Component.empty(), 1, BossBar.Color.WHITE, BossBar.Overlay.PROGRESS);
 
     /** @param progres niveau de l'ile du joueur, null sans ile */
-    public Ecran(Supplier<ReglagesEcran> reglages, Function<Player, Iles.Progres> progres) {
+    public Ecran(Supplier<ReglagesEcran> reglages, Function<Player, Progres> progres) {
         this.reglages = reglages;
         this.progres = progres;
     }
@@ -70,15 +70,15 @@ public final class Ecran implements Listener {
 
     // ------------------------------------------------------------------------------------------ contenu
     /** Les valeurs de ce joueur maintenant. Une valeur absente fait disparaitre sa ligne. */
-    static Map<String, String> valeurs(ReglagesEcran r, Iles.Progres ile, long seconde) {
+    static Map<String, String> valeurs(ReglagesEcran r, Progres ile, long seconde) {
         Map<String, String> v = new HashMap<>(Map.of("adresse", r.adresse(), "site", r.site(),
                 "astuce", r.astuces().get((int) (seconde / r.astuceSecondes() % r.astuces().size()))));
         if (ile == null) {
             v.put("sans-ile", r.sansIle());
         } else {
-            int pleins = ile.xp() * CRANS / Iles.Progres.XP_PAR_NIVEAU;
+            int pleins = ile.xp() * CRANS / Progres.XP_PAR_NIVEAU;
             v.put("niveau", Textes.nombre(ile.niveau()));
-            v.put("xp", ile.xp() + " / " + Iles.Progres.XP_PAR_NIVEAU);
+            v.put("xp", ile.xp() + " / " + Progres.XP_PAR_NIVEAU);
             v.put("jauge", "<jade>" + "■".repeat(pleins) + "</jade><ardoise>" + "■".repeat(CRANS - pleins) + "</ardoise>");
         }
         return v;

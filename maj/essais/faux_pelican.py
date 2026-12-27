@@ -104,6 +104,7 @@ class Panel:
         self.v, self.s, self.uuid = Path(volume), serveur, str(uuid.uuid4())
         self.par_minute, self.cache, self.limite = par_minute, cache, limite_sauvegardes
         self.appels, self.vu, self.sauvegardes, self.trace, self.pannes = [], (0, None), {}, [], []
+        self.droits = ["backup.read", "backup.create", "backup.delete"]
         self.verrou = threading.Lock()
         outer = self
 
@@ -169,7 +170,11 @@ class Panel:
         j = json.loads(corps) if corps and entetes.get("Content-Type") == "application/json" else {}
         if methode != "GET":
             self.trace.append((*ordre, q or j))
+        comptent = [b for b in self.sauvegardes.values() if b["is_successful"] or not b["completed_at"]]
         match ordre:
+            case ("GET", ""):
+                return 200, {"object": "server", "attributes": {"feature_limits": {"databases": 0, "allocations": 0, "backups": self.limite}},
+                             "meta": {"is_server_owner": False, "user_permissions": self.droits}}
             case ("GET", "/resources"):
                 if time.monotonic() - self.vu[0] > self.cache or self.vu[1] is None:
                     self.vu = (time.monotonic(), self.s.etat)
@@ -207,18 +212,35 @@ class Panel:
                     raise Refus(502, "Server must be online in order to send commands.")
                 self.s.commande(j["command"])
             case ("POST", "/backups"):
-                if len(self.sauvegardes) >= self.limite:
+                if not self.limite or len(comptent) >= self.limite:
                     raise Refus(400, f"Cannot create a new backup, this server has reached its limit of {self.limite} backups.")
-                u = str(uuid.uuid4())
-                self.sauvegardes[u] = {"uuid": u, "name": j["name"], "is_successful": False, "bytes": 0, "completed_at": None,
-                                       "serveur": self.s.etat}
-                threading.Thread(target=self.archiver, args=(self.sauvegardes[u],), daemon=True).start()
-                return 200, {"object": "backup", "attributes": self.sauvegardes[u]}
+                b = self.sauvegarde(j["name"])
+                threading.Thread(target=self.archiver, args=(b,), daemon=True).start()
+                return 200, {"object": "backup", "attributes": b}
+            case ("GET", "/backups"):
+                n, page = min(int(q.get("per_page", 20)), 50), int(q.get("page", 1))
+                toutes = list(self.sauvegardes.values())
+                return 200, {"object": "list", "data": [{"object": "backup", "attributes": b} for b in toutes[(page - 1) * n:page * n]], "meta": {
+                    "pagination": {"total": len(toutes), "per_page": n, "current_page": page, "total_pages": max(1, -(-len(toutes) // n))},
+                    "backup_count": len(comptent)}}
+            case ("DELETE", c) if c.startswith("/backups/"):
+                b = self.sauvegardes[c.split("/")[-1]]
+                if "backup.delete" not in self.droits:
+                    raise Refus(403, "This action is unauthorized.")
+                if b["is_locked"] and b["is_successful"]:
+                    raise Refus(400, "Cannot delete a backup that is marked as locked.")
+                del self.sauvegardes[b["uuid"]]
             case ("GET", c) if c.startswith("/backups/"):
                 return 200, {"object": "backup", "attributes": self.sauvegardes[c.split("/")[-1]]}
             case _:
                 raise Refus(404, f"adresse inconnue : {ordre}")
         return 204, b""
+
+    def sauvegarde(self, nom, **plus):
+        u = str(uuid.uuid4())
+        self.sauvegardes[u] = {"uuid": u, "name": nom, "is_successful": False, "is_locked": False, "bytes": 0, "completed_at": None,
+                               "serveur": self.s.etat} | plus
+        return self.sauvegardes[u]
 
     def archiver(self, b):
         f = self.v.parent / f"sauvegarde-{b['uuid']}.tar.gz"
