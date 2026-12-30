@@ -13,6 +13,13 @@ import fr.glyphara.boutique.Boutique.Stock;
 import fr.glyphara.boutique.ReglagesBoutique;
 import fr.glyphara.boutique.ReglagesBoutique.Article;
 import fr.glyphara.boutique.ReglagesBoutique.Rayon;
+import fr.glyphara.donnees.Joueur;
+import fr.glyphara.histoire.Chapitre;
+import fr.glyphara.histoire.Chapitre.Besoin;
+import fr.glyphara.histoire.Chapitre.Etape;
+import fr.glyphara.histoire.Personnage;
+import fr.glyphara.histoire.Progression;
+import fr.glyphara.histoire.ReglagesHistoire;
 import fr.glyphara.noyau.Textes;
 import fr.glyphara.paliers.Paliers.Classement;
 import fr.glyphara.paliers.Paliers.Rang;
@@ -179,6 +186,38 @@ public final class Valeurs {
         int dits = l.size() > 4 ? 3 : l.size();
         String t = String.join(", ", l.subList(0, dits)).toLowerCase(Locale.FRENCH);
         return Textes.remplir(mots.get(l.size() > dits ? "sac-noms-autres" : "sac-noms"), "noms", t.substring(0, 1).toUpperCase(Locale.FRENCH) + t.substring(1), "nombre", l.size() - dits);
+    }
+
+    // ------------------------------------------------------------------------------------------ journal
+    /** @param e null une fois le chapitre fini. @param reuni ce que le joueur a sur lui, pour une livraison */
+    public static Map<String, String> journal(ReglagesHistoire r, Joueur j, Chapitre c, Etape e, Map<Besoin, Integer> reuni) {
+        Map<String, String> m = new LinkedHashMap<>();
+        List<PagesHistoire.Ligne> lignes = e == null ? List.of() : PagesHistoire.lignes(e);
+        for (int i = 0; i < lignes.size(); i++) {
+            String cle = lignes.get(i).cle();
+            if (lignes.get(i).jauge()) {
+                Besoin b = e.livraison() == null ? null : e.livraison().besoins().get(i);
+                int but = b == null ? e.nombre() : b.nombre(), a = Math.min(but, b == null ? Progression.fait(j, c, e) : reuni.getOrDefault(b, 0));
+                m.put(cle, a + " / " + but);
+                m.put(cle + "_jauge", "j" + a * PagesHistoire.CRANS_JAUGE / but);       // vers le bas : une jauge pleine veut dire que tout est la
+                m.put(cle + "_etat", a == but ? "fait" : "");
+            } else {
+                boolean fait = Progression.rencontre(j, c, e, e.rencontres().get(i));
+                m.put(cle, r.mot(fait ? "salue" : "pas-salue"));
+                m.put(cle + "_etat", fait ? "fait" : "");
+            }
+        }
+        m.putAll(connus(r, j));
+        m.put("vus", r.mot(m.containsValue("vu") ? "rencontres-aide" : "rencontres-vide"));
+        return m;
+    }
+
+    /** Les visages deja croises : une fiche de personnage n'existe, pour un joueur, qu'une fois la rencontre faite. */
+    public static Map<String, String> connus(ReglagesHistoire r, Joueur j) {
+        Map<String, String> m = new LinkedHashMap<>();
+        for (Personnage p : PagesHistoire.connaissables(r)) m.put("vu_" + cle(p.cle()), j.aEtape(Progression.vu(p.cle())) ? "vu" : "cache");
+        m.put("personne", m.containsValue("vu") ? "cache" : "doux");
+        return m;
     }
 
     // ------------------------------------------------------------------------------------------ classement

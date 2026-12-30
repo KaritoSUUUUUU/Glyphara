@@ -145,6 +145,7 @@ public final class Donnees implements AutoCloseable {
                 executer("UPDATE joueurs SET nom = ?, derniere = ?, en_coffre = ?, page_vue = ?, regles = ? WHERE uuid = ?",
                         e.nom(), e.moment(), e.enCoffre() ? 1 : 0, e.pageVue() ? 1 : 0, e.regles(), u);
                 executer("UPDATE sessions SET fin = ? WHERE id = ?", e.moment(), e.session());
+                for (String etape : e.oubliees()) executer("DELETE FROM etapes WHERE uuid = ? AND etape = ?", u, etape);
                 for (String etape : e.etapes()) executer("INSERT OR IGNORE INTO etapes VALUES (?, ?, ?)", u, etape, e.moment());
                 try (PreparedStatement p = base.prepareStatement("INSERT INTO compteurs VALUES (?, ?, ?) ON CONFLICT (uuid, cle) DO UPDATE SET total = total + excluded.total")) {
                     for (var g : e.gains().entrySet()) {

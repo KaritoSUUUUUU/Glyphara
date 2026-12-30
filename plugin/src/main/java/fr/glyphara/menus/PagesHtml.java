@@ -25,6 +25,8 @@ public final class PagesHtml {
     static final String DEPUIS_PALIER = "_palier";
     /** Et pour une page ouverte depuis /aide. */
     static final String DEPUIS_AIDE = "_aide";
+    /** Et pour la fiche d'un personnage ouverte depuis le journal. */
+    static final String DEPUIS_JOURNAL = "_journal";
     /** Nom de la page d'un palier, suivi de son numero. */
     public static final String PALIER = "palier-", CLASSEMENT = "classement";
     static final int CRANS = 10;
@@ -40,11 +42,13 @@ public final class PagesHtml {
         for (Palier p : r.paliers().paliers()) pages.put(PALIER + p.numero(), palier(r, p));
         pages.put(CLASSEMENT, classement(r));
         pages.put(MenuAide.PAGE, MenuAide.page(r.aide()));
+        pages.putAll(PagesHistoire.journaux(r.histoire()));
         Map<String, String> retours = retours(r, w);
-        for (String fin : List.of(DEPUIS_MENUS, DEPUIS_AIDE, DEPUIS_PALIER)) {
+        for (String fin : List.of(DEPUIS_MENUS, DEPUIS_AIDE, DEPUIS_PALIER, DEPUIS_JOURNAL)) {
             retours.keySet().stream().filter(n -> n.endsWith(fin)).forEach(n -> pages.put(n, pages.get(n.substring(0, n.length() - fin.length()))));
         }
         pages.replaceAll((nom, page) -> page.replace("</body>", sortie(r.accueil().mots(), retours.get(nom)) + "</body>"));
+        pages.putAll(PagesHistoire.dialogues(r.histoire()));        // un bandeau a sa propre sortie, « Plus tard »
         return pages;
     }
 
@@ -55,6 +59,7 @@ public final class PagesHtml {
         m.put(MenuAide.PAGE, "");
         List<String> racines = new ArrayList<>(List.of(Menu.REGLES, etape(1), etape(1) + "-verifier", PagesWiki.nom(""), PagesBoutique.nom(""), CLASSEMENT));
         r.paliers().paliers().forEach(p -> racines.add(PALIER + p.numero()));
+        racines.addAll(PagesHistoire.journaux(r.histoire()).keySet());
         for (String racine : racines) {
             m.put(racine, "");
             m.put(racine + DEPUIS_MENUS, "menus");
@@ -70,6 +75,8 @@ public final class PagesHtml {
             m.put(PagesBoutique.nom(x.cle()), "boutique:");
             x.articles().forEach(a -> m.put(PagesBoutique.nom(a.cle()), "boutique:"));
         }
+        PagesHistoire.connaissables(r.histoire()).forEach(p -> m.put(PagesWiki.nom(PagesHistoire.fiche(p)) + DEPUIS_JOURNAL, "journal"));
+        PagesHistoire.dialogues(r.histoire()).keySet().forEach(nom -> m.put(nom, ""));
         // ce que la page du palier ouvre
         for (String page : List.of(CLASSEMENT, PagesWiki.nom("valeurs"))) m.put(page + DEPUIS_PALIER, "palier");
         r.paliers().paliers().forEach(p -> m.put(PagesWiki.nom(Wiki.cle(p.nom())) + DEPUIS_PALIER, "palier"));

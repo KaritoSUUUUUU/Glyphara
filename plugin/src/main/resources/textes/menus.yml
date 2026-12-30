@@ -1,4 +1,4 @@
-# Menu principal, /menus. Actions : ile, palier, ameliorations, boutique, classement, wiki, tutoriel, regles, affichage-coffre, affichage-page, fermer.
+# Menu principal, /menus. Actions : ile, palier, ameliorations, boutique, classement, wiki, tutoriel, regles, journal, hub, affichage-coffre, affichage-page, fermer.
 # texte : 34 caracteres au plus en page. 8 entrees au plus, sur deux colonnes ; 10 en coffre.
 # affichage : page ou coffre limite l'entree a cette version du menu. « affichage-coffre » est le bouton en haut de la page, il ne compte pas.
 titre: "Glyphara"
@@ -8,6 +8,11 @@ fermer: "Fermer"
 retour: "Retour"
 rappel: "`Shift` pour quitter"
 entrees:
+  - titre: "Journal"
+    texte: "Ton histoire, étape par étape."
+    glyphe: lanterne
+    icone: WRITABLE_BOOK
+    action: journal
   - titre: "Mon île"
     texte: "Y retourner, ou la créer."
     glyphe: prairie
@@ -43,6 +48,8 @@ entrees:
     glyphe: regle
     icone: BOOK
     action: regles
+    # la page est pleine : elles restent dans /aide et avec /regles
+    affichage: coffre
   - titre: "Le wiki"
     texte: "Paliers, minerais, valeurs."
     glyphe: wiki

@@ -37,9 +37,9 @@ class EcranTest {
         Map<String, String> v = Ecran.valeurs(r, new Progres(0, 0), 0);
         assertFalse(v.containsKey("chapitre"));
         int avant = Ecran.lignes(r, v).size();
-        v.put("chapitre", "Chapitre 1");
-        assertEquals(avant + 1, Ecran.lignes(r, v).size());
-        assertEquals("Chapitre 1", tableau(r, v).get(2));
+        v.putAll(Ecran.etape("Miner 32 pierres au générateur", 7, 32));
+        assertTrue(Ecran.lignes(r, v).size() > avant);
+        assertEquals(List.of("Miner 32 pierres au", "générateur", "7 / 32"), tableau(r, v).subList(2, 5));
     }
 
     @Test
@@ -48,7 +48,7 @@ class EcranTest {
         Set<String> vues = new HashSet<>();
         for (int s = 0; s < r.astuceSecondes() * r.astuces().size(); s++) vues.add(Ecran.valeurs(r, null, 1_800_000_000L + s).get("astuce"));
         assertEquals(new HashSet<>(r.astuces()), vues);
-        assertEquals(11, vues.size());
+        assertEquals(13, vues.size());
     }
 
     /** Le site change dans config.yml, et un config.yml d'avant ces reglages reste valide. */

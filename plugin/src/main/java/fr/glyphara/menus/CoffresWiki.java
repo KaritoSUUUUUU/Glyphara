@@ -2,6 +2,7 @@ package fr.glyphara.menus;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Predicate;
 import java.util.logging.Logger;
 
 import org.bukkit.Material;
@@ -18,16 +19,18 @@ public final class CoffresWiki {
     private final Wiki w;
     private final boolean avecPack;
     private final Logger log;
+    private final Predicate<Fiche> connue;
 
-    private CoffresWiki(Wiki w, boolean avecPack, Logger log) {
+    private CoffresWiki(Wiki w, Predicate<Fiche> connue, boolean avecPack, Logger log) {
         this.w = w;
+        this.connue = connue;
         this.avecPack = avecPack;
         this.log = log;
     }
 
-    /** @param avecPack le joueur a le pack de Nexo */
-    public static void ouvrir(Player p, Wiki w, Wiki.Endroit ou, boolean avecPack, Logger log) {
-        CoffresWiki k = new CoffresWiki(w, avecPack, log);
+    /** @param connue les fiches que ce joueur peut voir. @param avecPack le joueur a le pack de Nexo */
+    public static void ouvrir(Player p, Wiki w, Wiki.Endroit ou, Predicate<Fiche> connue, boolean avecPack, Logger log) {
+        CoffresWiki k = new CoffresWiki(w, connue, avecPack, log);
         (ou.categorie() == null ? k.accueil() : ou.fiche() == null ? k.categorie(ou.categorie()) : k.fiche(ou.categorie(), ou.fiche())).ouvrir(p);
     }
 
@@ -54,10 +57,12 @@ public final class CoffresWiki {
     }
 
     private Coffres.Coffre categorie(Wiki.Categorie k) {
-        Coffres.Coffre c = grille(w.mot("titre") + ", " + k.rubrique().nom(), k.fiches().size());
-        List<Integer> cases = Coffres.cases(k.fiches().size());
-        for (int i = 0; i < k.fiches().size(); i++) {
-            Fiche f = k.fiches().get(i);
+        List<Fiche> l = k.fiches().stream().filter(connue).toList();
+        Coffres.Coffre c = grille(w.mot("titre") + ", " + k.rubrique().nom(), Math.max(1, l.size()));
+        List<Integer> cases = Coffres.cases(l.size());
+        if (l.isEmpty()) c.poser(13, Coffres.objet(Material.GRAY_DYE, k.rubrique().nom(), w.textes().phrases().get("personnage-inconnu")), null);
+        for (int i = 0; i < l.size(); i++) {
+            Fiche f = l.get(i);
             ItemStack o = Coffres.objet(f.icone(), f.titre(), f.court());
             if (f.image().startsWith("n-")) o.setAmount(Integer.parseInt(f.image().substring(2)));
             c.poser(cases.get(i), o, vers(f.cle()));
@@ -84,7 +89,7 @@ public final class CoffresWiki {
         for (ReglagesAide.Commande x : f.commandes()) c.poser(ou++, MenuAide.objet(x), x.action().equals(ReglagesAide.RIEN) ? null : x.faire());
         int pied = c.taille() - 5;
         c.sombre(pied, Coffres.objet(Material.BOOK, k.rubrique().toutes(), ""), vers(k.cle()));
-        if (k.fiches().size() > 1) {
+        if (Wiki.feuilleter(k)) {
             Fiche avant = Wiki.voisine(k, f, -1), apres = Wiki.voisine(k, f, 1);
             c.sombre(pied - 2, Coffres.objet(Material.ARROW, "← " + avant.titre(), ""), vers(avant.cle()));
             c.sombre(pied + 2, Coffres.objet(Material.ARROW, apres.titre() + " →", ""), vers(apres.cle()));

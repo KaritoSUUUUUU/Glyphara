@@ -5,7 +5,6 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.function.Supplier;
 
-import org.bukkit.GameMode;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
@@ -17,6 +16,7 @@ import fr.glyphara.boutique.ReglagesBoutique.Rayon;
 import fr.glyphara.compteurs.Compteurs;
 import fr.glyphara.compteurs.Type;
 import fr.glyphara.iles.Iles;
+import fr.glyphara.noyau.ModeDeJeu;
 import fr.glyphara.noyau.Textes;
 
 /**
@@ -177,6 +177,6 @@ public final class Boutique {
     }
 
     private static boolean marchand(Player p) {
-        return p.getGameMode() != GameMode.CREATIVE && p.getGameMode() != GameMode.SPECTATOR;
+        return !ModeDeJeu.gratuit(p);
     }
 }

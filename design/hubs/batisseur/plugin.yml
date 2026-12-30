@@ -1,0 +1,12 @@
+name: Batisseur
+version: 1.0.0
+main: Batisseur
+api-version: '1.21'
+description: Construit un hub sur un Paper jetable. Jamais sur le vrai serveur.
+commands:
+  batir:
+    description: batir <monde> <fichier de blocs> <hauteur de base>
+    permission: batisseur.batir
+permissions:
+  batisseur.batir:
+    default: op

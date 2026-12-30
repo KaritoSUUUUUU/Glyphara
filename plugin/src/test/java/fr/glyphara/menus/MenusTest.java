@@ -16,6 +16,7 @@ import ai.resourcepack.ui.html.css.Selector;
 import ai.resourcepack.ui.libs.jsoup.nodes.Document;
 import ai.resourcepack.ui.libs.jsoup.nodes.Element;
 import fr.glyphara.boutique.Boutique.Stock;
+import fr.glyphara.histoire.HistoireTest;
 import fr.glyphara.noyau.Reglages;
 import fr.glyphara.noyau.ReglagesTest;
 import fr.glyphara.paliers.Paliers;
@@ -40,12 +41,15 @@ class MenusTest {
             Path f = Files.writeString(d.resolve(p.getKey() + ".html"), remplie(p.getKey(), p.getValue(), valeurs(p.getKey(), r)));
             Page page = Page.load(f, new Page.Loader(false, null));
             assertTrue(page.problems.isEmpty(), p.getKey() + " : " + page.problems);
-            assertEquals(retours.get(p.getKey()).isEmpty() ? "FermerQ" : "RetourQ", page.document.select("body > .quitter[data-key=q]").text(), p.getKey());
+            boolean dialogue = PagesHistoire.estDialogue(p.getKey());
+            assertEquals(dialogue ? "Plus tardQ" : retours.get(p.getKey()).isEmpty() ? "FermerQ" : "RetourQ", page.document.select("body > .quitter[data-key=q]").text(), p.getKey());
             // « Retour » demande au plugin, sauf entre deux etapes du tutoriel, ou un lien garde la souris en place
             var sortie = page.document.selectFirst("body > .quitter");
             if (!sortie.hasAttr("data-retour")) assertEquals(retours.get(p.getKey()), "tutoriel:" + sortie.attr("href").replace("tutoriel-", ""), p.getKey());
             page.document.select("a[href]").forEach(a -> assertTrue(pages.containsKey(a.attr("href")), p.getKey() + " mene a " + a.attr("href")));
-            assertEquals("Shift pour quitter", page.document.select("body > .rappel").text(), p.getKey());
+            assertEquals(dialogue ? "" : "Shift pour quitter", page.document.select("body > .rappel").text(), p.getKey());
+            // dans un dialogue, Espace avance toujours, d'une bulle a la suivante puis vers le plugin
+            if (dialogue) assertEquals(1, page.document.select(".suite .principal[data-key=space]").size(), p.getKey());
             for (var img : page.document.select("img")) assertTrue(Files.exists(d.resolve(img.attr("src"))), img.attr("src"));
             var vue = HtmlRenderer.render(page, page.document, 2048, 1152, 2, 0, Selector.State.NONE);
             assertTrue(vue.pageHeight() <= 576, p.getKey() + " : " + vue.pageHeight());
@@ -71,7 +75,7 @@ class MenusTest {
 
     /** Rien ne sort de la stele ni de sa carte, et le bas de page ne recouvre rien. */
     private void tient(String nom, Document doc, HtmlRenderer.Frame vue) {
-        for (Element cadre : doc.select(".stele, .carte, .choix, .bloc, .ligne, .rang, .bouton, .volet, .commande")) {
+        for (Element cadre : doc.select(".stele, .bulle, .plaque, .partie, .but, .carte, .choix, .bloc, .ligne, .rang, .bouton, .volet, .commande")) {
             var c = vue.boundsOf(cadre);
             if (c == null || c.isEmpty()) continue;
             for (Element x : cadre.select("*")) {
@@ -104,8 +108,35 @@ class MenusTest {
     private static Map<String, String> valeurs(String nom, Reglages r) {
         if (nom.startsWith(PagesHtml.PALIER)) return Valeurs.palier(vue(r, Integer.parseInt(nom.split("[-_]")[1]), 63, 5, 4_200), r.palier());
         if (nom.startsWith(PagesHtml.CLASSEMENT)) return Valeurs.classement(PaliersTest.classement(), PaliersTest.ILES.get(2), 139, r.classement());
+        if (nom.startsWith("journal")) return journal(nom, r);
+        if (nom.equals("wiki-personnages")) return Valeurs.connus(r.histoire(), HistoireTest.joueur("Karito", "vu/lysa", "vu/hilda"));
         if (nom.startsWith("boutique")) return Valeurs.boutique(r.rayons(), SAC, 185_050, nom.equals("boutique-minerais-iron_ingot") ? new Valeurs.Note("minerais-iron_ingot", "Vendu pour $320", true) : null, r.boutique());
         return Map.of();
+    }
+
+    /** Le joueur est au milieu de l'etape que la page raconte. */
+    private static Map<String, String> journal(String nom, Reglages r) {
+        var c = r.histoire().chapitres().getFirst();
+        String page = nom.split("_")[0];
+        var e = c.etapes().stream().filter(x -> PagesHistoire.journal(c, x).equals(page)).findFirst().orElse(null);
+        var j = HistoireTest.joueur("Karito", "vu/lysa", "vu/hilda", "vu/tobin", "histoire/1/village/tobin");
+        j.compter("HISTOIRE", "1/generateur", 7);
+        return Valeurs.journal(r.histoire(), j, c, e, e == null || e.livraison() == null ? Map.of() : Map.of(e.livraison().besoins().getFirst(), 9, e.livraison().besoins().getLast(), 200));
+    }
+
+    @Test
+    void leJournalDitOuJEnSuis() throws Exception {
+        Reglages r = Reglages.lire(ReglagesTest::jar);
+        var g = journal("journal-1-generateur", r);
+        assertEquals(List.of("7 / 32", "j4", ""), List.of(g.get("j0"), g.get("j0_jauge"), g.get("j0_etat")));
+        var l = journal("journal-1-consolider_menus", r);
+        assertEquals(List.of("9 / 16", "j11", "", "64 / 64", "j20", "fait"), java.util.stream.Stream.of("j0", "j0_jauge", "j0_etat", "j1", "j1_jauge", "j1_etat").map(l::get).toList());
+        assertEquals(List.of("vu", "cache", "cache"), List.of(l.get("vu_tobin"), l.get("vu_bram"), l.get("personne")));
+        assertEquals(List.of("fait", ""), List.of(journal("journal-1-village", r).get("j0_etat"), journal("journal-1-village", r).get("j1_etat")));
+        assertEquals("doux", Valeurs.connus(r.histoire(), HistoireTest.joueur("Neuf")).get("personne"));
+        var c = r.histoire().chapitres().getFirst();
+        assertEquals(List.of("faite", "faite", "ici", "apres"), PagesHistoire.parties(r.histoire(), c, c.etape("generateur")).stream().map(PagesHistoire.Partie::etat).toList());
+        assertEquals(List.of("faite", "faite", "faite", "apres"), PagesHistoire.parties(r.histoire(), c, null).stream().map(PagesHistoire.Partie::etat).toList());
     }
 
     /** Un joueur au palier 2 qui rentre de sa mine, et qui garde du charbon dans sa barre du bas. */
@@ -229,12 +260,17 @@ class MenusTest {
         assertEquals("", retours.get("aide"));
         assertEquals("aide", retours.get("palier-3_aide"));
         assertEquals("aide", retours.get("wiki-valeurs_aide"));
+        assertEquals("", retours.get("journal-1-village"));     // /journal tape dans le chat
+        assertEquals("menus", retours.get("journal-1-village_menus"));
+        assertEquals("journal", retours.get("wiki-personnage-lysa_journal"));
+        assertEquals("wiki:personnages", retours.get("wiki-personnage-lysa"));
+        assertEquals("", retours.get("dialogue-1-reveil-lysa-2"));
         for (String page : retours.keySet()) {
             String ici = page;
             for (int pas = 0; !retours.get(ici).isEmpty(); pas++) {
                 assertTrue(pas < 9, page);
                 String a = retours.get(ici);
-                ici = a.equals("boutique:") ? "boutique" : a.startsWith("wiki:") ? PagesWiki.nom(a.substring(5)) : a.startsWith("tutoriel:") ? PagesHtml.etape(Integer.parseInt(a.substring(9))) : a.equals("palier") ? "palier-1" : a;
+                ici = a.equals("boutique:") ? "boutique" : a.equals("journal") ? "journal-1-reveil" : a.startsWith("wiki:") ? PagesWiki.nom(a.substring(5)) : a.startsWith("tutoriel:") ? PagesHtml.etape(Integer.parseInt(a.substring(9))) : a.equals("palier") ? "palier-1" : a;
                 assertTrue(retours.containsKey(ici), page + " -> " + a);
             }
         }

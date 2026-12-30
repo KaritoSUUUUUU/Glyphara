@@ -46,13 +46,28 @@ groupes:
         suite: "valide avec Entrée"
   - cle: progression
     nom: "Progression"
-    texte: "Faire grandir ton île."
+    texte: "L'histoire, et ton île."
     glyphe: palier
     icone: BEACON
     commandes:
+      - commande: "/journal"
+        court: "Ton histoire"
+        texte: "Le chapitre en cours, et ce qu'il te reste à faire."
+        icone: WRITABLE_BOOK
+        action: journal
+      - commande: "/hub"
+        court: "Aller au village"
+        texte: "Te ramène à Brumebourg. Aussi : `/spawn`."
+        icone: OAK_DOOR
+        action: hub
+      - commande: "/histoire"
+        court: "Reprendre l'étape"
+        texte: "Te ramène là où en est l'histoire."
+        icone: COMPASS
+        action: lancer
       - commande: "/palier"
         court: "Agrandir l'île"
-        texte: "Ce qu'il faut pour le palier suivant, et ce qu'il donne."
+        texte: "Ce que demande le palier suivant, et ce qu'il donne."
         icone: BEACON
         action: palier
       - commande: "/generateur"
@@ -62,12 +77,12 @@ groupes:
         action: ameliorations
       - commande: "/valeurs"
         court: "Points par bloc"
-        texte: "Ce que rapporte chaque bloc posé. `/valeurs metaux` ouvre une seule famille."
+        texte: "Ce que rapporte chaque bloc. Aussi : `/valeurs metaux`."
         icone: GOLD_BLOCK
         action: valeurs
       - commande: "/classement"
         court: "Les îles en tête"
-        texte: "Les plus hautes îles, et celles qui ont le plus monté depuis lundi."
+        texte: "Les plus hautes îles, et celles de la semaine."
         icone: SPYGLASS
         action: classement
   - cle: economie

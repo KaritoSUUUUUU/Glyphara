@@ -34,10 +34,17 @@ import fr.glyphara.boutique.Controle;
 import fr.glyphara.boutique.Marchands;
 import fr.glyphara.boutique.ReglagesBoutique;
 import fr.glyphara.compteurs.Compteurs;
+import fr.glyphara.compteurs.Type;
 import fr.glyphara.donnees.Donnees;
 import fr.glyphara.donnees.Joueur;
 import fr.glyphara.donnees.Joueurs;
 import fr.glyphara.ecran.Ecran;
+import fr.glyphara.histoire.Chapitre;
+import fr.glyphara.histoire.Histoire;
+import fr.glyphara.histoire.Hub;
+import fr.glyphara.histoire.Hubs;
+import fr.glyphara.histoire.Progression;
+import fr.glyphara.histoire.ReglagesHistoire;
 import fr.glyphara.iles.Generateur;
 import fr.glyphara.iles.IleDepart;
 import fr.glyphara.iles.Iles;
@@ -50,9 +57,11 @@ import fr.glyphara.menus.MenuAide;
 import fr.glyphara.menus.PackNexo;
 import fr.glyphara.menus.MenuBoutique;
 import fr.glyphara.menus.MenuGenerateur;
+import fr.glyphara.menus.MenuJournal;
 import fr.glyphara.menus.MenuPalier;
 import fr.glyphara.menus.Pages;
 import fr.glyphara.menus.PagesBoutique;
+import fr.glyphara.menus.PagesHistoire;
 import fr.glyphara.menus.PagesHtml;
 import fr.glyphara.menus.PagesMcgui;
 import fr.glyphara.menus.PagesWiki;
@@ -70,7 +79,7 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 
 /** Branche les modules entre eux. Les regles de jeu sont dans les modules et les YAML, pas ici. */
-public final class Glyphara extends JavaPlugin implements Listener, PagesMcgui.Ecoute, IlesSuperior.Ecoute {
+public final class Glyphara extends JavaPlugin implements Listener, PagesMcgui.Ecoute, IlesSuperior.Ecoute, Histoire.Jeu {
     /** Etapes du parcours d'un nouveau joueur, dans l'ordre : /glyphara stats montre ou les joueurs s'arretent. */
     private static final List<String> PARCOURS = List.of("arrivee", "regles", "tutoriel", "ile", "premier-bloc", "premiere-recolte");
 
@@ -89,6 +98,7 @@ public final class Glyphara extends JavaPlugin implements Listener, PagesMcgui.E
     private Ecran ecran;
     private Paliers paliers;
     private Boutique boutique;
+    private Histoire histoire;
     /** Ce que coute au mieux, avec l'argent de la boutique, chaque objet qu'on peut y acheter ou en fabriquer. Voir Controle. */
     private Map<Material, Double> couts = Map.of();
     /** Dernier echange de chaque joueur, redit sur sa page jusqu'a son prochain clic. */
@@ -121,13 +131,18 @@ public final class Glyphara extends JavaPlugin implements Listener, PagesMcgui.E
         iles = new IlesSuperior(this, () -> reglages.iles(), () -> reglages.coffre(), this);
         suivreBlocs();
         paliers = new Paliers(() -> reglages.paliers(), () -> reglages.valeurs(), iles, donnees, ZoneId.systemDefault(), getLogger());
-        compteurs = new Compteurs(new NamespacedKey(this, "poses"), () -> reglages.compteurs(), joueurs, iles);
+        Hubs hubs = new Hubs(this);
+        histoire = new Histoire(this, () -> reglages.histoire(), () -> reglages.textes(), joueurs, iles, hubs, this, List::of);
+        compteurs = new Compteurs(new NamespacedKey(this, "poses"), () -> reglages.compteurs(), joueurs, iles, (p, type, n) -> {
+            if (type == Type.BOIS) histoire.geste(p, Chapitre.Geste.BOIS, n);
+            else if (type == Type.MINE) histoire.geste(p, Chapitre.Geste.GENERATEUR, n);
+        });
         boutique = new Boutique(() -> reglages.rayons(), iles, compteurs);
         Marchands marchands = new Marchands(() -> couts, () -> reglages.rayons(), p -> refuserEchange(p, reglages.boutique().get("troc")));
         packNexo = new PackNexo();
         coffres = new Coffres(this, packNexo, this::faire);
-        ecran = new Ecran(() -> reglages.ecran(), paliers::progres);
-        for (Listener l : List.of(this, joueurs, iles, compteurs, marchands, packNexo, coffres, ecran)) getServer().getPluginManager().registerEvents(l, this);
+        ecran = new Ecran(() -> reglages.ecran(), paliers::progres, this::etape);
+        for (Listener l : List.of(this, joueurs, iles, compteurs, marchands, packNexo, coffres, ecran, hubs, histoire)) getServer().getPluginManager().registerEvents(l, this);
         if (getServer().getPluginManager().isPluginEnabled("MCGUI")) {
             PagesMcgui p = new PagesMcgui(this, this);
             getServer().getPluginManager().registerEvents(p, this);
@@ -141,6 +156,8 @@ public final class Glyphara extends JavaPlugin implements Listener, PagesMcgui.E
             compteurs.ecrireBlocsPoses();
         }, t, t);
         Bukkit.getScheduler().runTaskTimer(this, ecran::rafraichir, 20, 20);
+        histoire.preparer();
+        Bukkit.getScheduler().runTaskTimer(this, histoire::rafraichir, 20, 20);
         Bukkit.getScheduler().runTask(this, () -> {       // SuperiorSkyblock2 charge ses iles apres son demarrage
             controlerPrix().forEach(x -> getLogger().severe(x));
             commandesPrises().forEach(x -> getLogger().warning(x));
@@ -157,6 +174,7 @@ public final class Glyphara extends JavaPlugin implements Listener, PagesMcgui.E
     @Override
     public void onDisable() {
         if (ecran != null) ecran.retirer();
+        if (histoire != null) histoire.retirer();
         if (compteurs != null) compteurs.ecrireBlocsPoses();
         if (joueurs != null) joueurs.ecrireTout();
         if (donnees != null) {
@@ -182,6 +200,7 @@ public final class Glyphara extends JavaPlugin implements Listener, PagesMcgui.E
         List<String> r = new java.util.ArrayList<>(iles.problemes());
         r.addAll(iles.generateur().problemes());
         r.addAll(wiki.problemes());
+        r.addAll(reglages.histoire().problemes(iles.generateur(), reglages.compteurs()));
         if (iles.generateur().niveaux().size() != ReglagesPaliers.GENERATEURS) r.add("paliers.yml compte sur " + ReglagesPaliers.GENERATEURS + " niveaux de generateur, SuperiorSkyblock2 en a " + iles.generateur().niveaux().size());
         return r;
     }
@@ -254,16 +273,23 @@ public final class Glyphara extends JavaPlugin implements Listener, PagesMcgui.E
     private void fichePrete(Player p, Joueur j) {
         j.etape("arrivee");
         recompenser(p, j);
-        if (reglages.ouvrirRegles() && !aAccepte(j)) ouvrirDesQuePossible(p, reglages.regles(), reglages.attentePack() * 2);
+        histoire.arrivee(p, j);
+        if (reglages.ouvrirRegles() && !aAccepte(j)) {
+            desQuePossible(p, reglages.attentePack() * 2, () -> {
+                if (!aAccepte(j)) ouvrir(p, reglages.regles());
+            });
+        } else if (histoire.auReveil(j)) {
+            desQuePossible(p, reglages.attentePack() * 2, () -> histoire.commencer(p));
+        }
     }
 
-    /** Attend le pack des menus, une demi-seconde a la fois, puis se contente du coffre. */
-    private void ouvrirDesQuePossible(Player p, Menu m, int essais) {
+    /** Attend le pack des menus, une demi-seconde a la fois, puis se contente du coffre ou de la fenetre du jeu. */
+    private void desQuePossible(Player p, int essais, Runnable suite) {
         Bukkit.getScheduler().runTaskLater(this, () -> {
             Joueur j = joueurs.de(p);
-            if (!p.isConnected() || j == null || aAccepte(j)) return;
-            if (essais > 0 && pages != Pages.AUCUNE && !j.enCoffre() && !pages.peut(p)) ouvrirDesQuePossible(p, m, essais - 1);
-            else ouvrir(p, m);
+            if (!p.isConnected() || j == null) return;
+            if (essais > 0 && pages != Pages.AUCUNE && !j.enCoffre() && !pages.peut(p)) desQuePossible(p, essais - 1, suite);
+            else suite.run();
         }, 10);
     }
 
@@ -433,8 +459,17 @@ public final class Glyphara extends JavaPlugin implements Listener, PagesMcgui.E
         Joueur j = joueurs.de(p);
         Wiki.Endroit ou = wiki.aller(cle);
         if (j == null || ou == null) return;
-        if (!enCoffre && enPage(p, j, PagesWiki.nom(cle), Map.of())) return;
-        enCoffre(p, () -> CoffresWiki.ouvrir(p, wiki, ou, packNexo.charge(p), getLogger()));
+        if (ou.fiche() != null && !connue(j, ou.fiche())) {
+            refuser(p, "personnage-inconnu");
+            return;
+        }
+        if (!enCoffre && enPage(p, j, PagesWiki.nom(cle), cle.equals(Wiki.PERSONNAGES) ? Valeurs.connus(reglages.histoire(), j) : Map.of())) return;
+        enCoffre(p, () -> CoffresWiki.ouvrir(p, wiki, ou, f -> connue(j, f), packNexo.charge(p), getLogger()));
+    }
+
+    /** Une fiche de personnage n'existe, pour un joueur, qu'une fois la rencontre faite. */
+    private boolean connue(Joueur j, Fiche f) {
+        return PagesHistoire.connaissables(reglages.histoire()).stream().noneMatch(x -> PagesHistoire.fiche(x).equals(f.cle()) && !j.aEtape(Progression.vu(x.cle())));
     }
 
     private void chercherWiki(Player p, String texte) {
@@ -446,7 +481,8 @@ public final class Glyphara extends JavaPlugin implements Listener, PagesMcgui.E
             ouvrirWiki(p, Wiki.cle(texte), false);
             return;
         }
-        List<Fiche> l = wiki.chercher(texte);
+        Joueur j = joueurs.de(p);
+        List<Fiche> l = wiki.chercher(texte, f -> connue(j, f));
         if (l.size() == 1) {
             ouvrirWiki(p, l.getFirst().cle(), false);
         } else if (l.isEmpty()) {
@@ -550,7 +586,61 @@ public final class Glyphara extends JavaPlugin implements Listener, PagesMcgui.E
         reglages.textes().envoyer(p, "recompense-tutoriel", "montant", Textes.argent(reglages.recompense()));
     }
 
-    private void choisirIle(Player p) {
+    // ------------------------------------------------------------------------------------------ histoire
+    @Override
+    public boolean pages(Player p) {
+        Joueur j = joueurs.de(p);
+        return j != null && !j.enCoffre() && pages.peut(p);
+    }
+
+    @Override
+    public boolean dialogueEnPage(Player p, String page) {
+        Joueur j = joueurs.de(p);
+        return j != null && enPage(p, j, page, Map.of());
+    }
+
+    @Override
+    public String page(Player p) {
+        return pages.page(p);
+    }
+
+    @Override
+    public boolean pack(Player p) {
+        return packNexo.charge(p);
+    }
+
+    private void ouvrirJournal(Player p) {
+        Joueur j = joueurs.de(p);
+        if (j == null) return;
+        if (!histoire.ouverte(j)) {
+            refuser(p, "histoire-fermee");
+            return;
+        }
+        Progression.Ici ici = histoire.ici(j);
+        ReglagesHistoire r = reglages.histoire();
+        if (enPage(p, j, PagesHistoire.journal(ici.chapitre(), ici.etape()), Valeurs.journal(r, j, ici.chapitre(), ici.etape(), histoire.reuni(p, ici.etape())))) return;
+        enCoffre(p, () -> MenuJournal.ouvrir(p, r, j, ici.chapitre(), ici.etape(), histoire.reuni(p, ici.etape()), packNexo.charge(p), getLogger()));
+    }
+
+    /** L'etape en cours, pour le tableau a droite. */
+    private Map<String, String> etape(Player p) {
+        Joueur j = joueurs.de(p);
+        if (j == null || !histoire.ouverte(j)) return Map.of();
+        Progression.Ici ici = histoire.ici(j);
+        return ici.etape() == null ? Ecran.etape(reglages.histoire().mot("a-suivre"), 0, 0) : Ecran.etape(ici.etape().but(), Progression.fait(j, ici.chapitre(), ici.etape()), Progression.but(ici.etape()));
+    }
+
+    /** /histoire aller, pour un responsable. */
+    private boolean deplacer(CommandSender s, String[] a) {
+        Player p = a.length == 4 ? Bukkit.getPlayerExact(a[1]) : null;
+        if (a.length != 4) return false;
+        s.sendMessage(Component.text(p == null ? a[1] + " n'est pas en ligne." : histoire.deplacer(p, a[2], a[3]) ? p.getName() + " en est maintenant au chapitre " + a[2] + ", etape " + a[3] + ". Ce qui a deja ete recu n'est pas redonne."
+                : "Chapitre ou etape inconnus."));
+        return true;
+    }
+
+    @Override
+    public void choisirIle(Player p) {
         Joueur j = joueurs.de(p);
         if (j == null) return;
         if (!aAccepte(j)) {
@@ -616,6 +706,9 @@ public final class Glyphara extends JavaPlugin implements Listener, PagesMcgui.E
             case "menus" -> ouvrir(p, reglages.accueil());
             case "aide" -> ouvrirAide(p);
             case "ameliorations" -> ouvrirGenerateur(p);
+            case "journal" -> ouvrirJournal(p);
+            case "hub" -> histoire.aller(p, "");
+            case "histoire:suite" -> histoire.suite(p);
             case "palier" -> ouvrirPalier(p);
             case "classement" -> ouvrirClassement(p);
             case "wiki" -> ouvrirWiki(p, "", false);
@@ -623,11 +716,18 @@ public final class Glyphara extends JavaPlugin implements Listener, PagesMcgui.E
             case "regles" -> ouvrir(p, reglages.regles());
             case "accepter" -> {
                 boolean premiere = j.regles() == 0;
-                if (!aAccepte(j)) reglages.textes().envoyer(p, "regles-acceptees");
+                // au reveil, Lysa parle aussitot : le chat s'ecrirait par-dessus
+                if (!aAccepte(j) && !histoire.auReveil(j)) reglages.textes().envoyer(p, "regles-acceptees");
                 j.regles(reglages.versionRegles());
                 j.etape("regles");
-                if (premiere) ouvrir(p, reglages.tutoriel());
-                else fermer(p);
+                if (histoire.auReveil(j)) {     // le chapitre 1 lui apprendra le reste ; le tutoriel l'attend dans /menus
+                    fermer(p);
+                    histoire.commencer(p);
+                } else if (premiere) {
+                    ouvrir(p, reglages.tutoriel());
+                } else {
+                    fermer(p);
+                }
             }
             case "depart" -> {
                 j.etape("tutoriel");
@@ -650,7 +750,8 @@ public final class Glyphara extends JavaPlugin implements Listener, PagesMcgui.E
         }
     }
 
-    private void fermer(Player p) {
+    @Override
+    public void fermer(Player p) {
         pages.fermer(p);
         if (p.getOpenInventory().getTopInventory().getHolder(false) != null) p.closeInventory();
     }
@@ -693,6 +794,16 @@ public final class Glyphara extends JavaPlugin implements Listener, PagesMcgui.E
         if (j != null && !j.pageVue()) reglages.textes().envoyer(p, "page-illisible");
     }
 
+    @Override
+    public void fermee(Player p) {
+        histoire.fermee(p);
+    }
+
+    @Override
+    public void espace(Player p) {
+        histoire.espace(p);
+    }
+
     @EventHandler
     public void depart(PlayerQuitEvent e) {
         echanges.remove(e.getPlayer().getUniqueId());
@@ -712,6 +823,7 @@ public final class Glyphara extends JavaPlugin implements Listener, PagesMcgui.E
     @Override
     public boolean onCommand(CommandSender s, Command c, String nom, String[] a) {
         if (c.getName().equals("glyphara")) return administrer(s, a);
+        if (c.getName().equals("histoire") && a.length > 0 && a[0].equals("aller") && s.hasPermission("glyphara.admin")) return deplacer(s, a);
         if (!(s instanceof Player p)) {
             reglages.textes().envoyer(s, "reserve-joueur");
             return true;
@@ -721,6 +833,13 @@ public final class Glyphara extends JavaPlugin implements Listener, PagesMcgui.E
         switch (c.getName()) {
             case "tutoriel" -> ouvrir(p, reglages.tutoriel());
             case "regles" -> ouvrir(p, reglages.regles());
+            case "journal" -> ouvrirJournal(p);
+            case "hub" -> histoire.aller(p, String.join(" ", a));
+            case "histoire" -> {
+                if (a.length > 1 || a.length == 1 && !a[0].equals("reprendre")) return false;
+                if (histoire.ouverte(j)) histoire.reprendre(p);
+                else refuser(p, "histoire-fermee");
+            }
             case "palier" -> ouvrirPalier(p);
             case "ile" -> {
                 if (a.length == 0 && !iles.aUneIle(p)) choisirIle(p);
@@ -757,6 +876,7 @@ public final class Glyphara extends JavaPlugin implements Listener, PagesMcgui.E
                     p.forEach(x -> getLogger().severe(x));
                     suivreBlocs();
                     preparerWiki();
+                    histoire.preparer();
                     ecran.appliquer();
                     prochainClassement = 0;     // les murs aussi
                     p.addAll(problemes());
@@ -775,6 +895,9 @@ public final class Glyphara extends JavaPlugin implements Listener, PagesMcgui.E
                 }
                 t.append("\nParcours :");
                 for (String e : PARCOURS) t.append(' ').append(e).append(' ').append(m.etapes().getOrDefault(e, 0)).append(e.equals(PARCOURS.getLast()) ? "" : ",");
+                for (Chapitre x : reglages.histoire().chapitres()) {
+                    t.append("\nChapitre ").append(x.numero()).append(", etapes finies : ").append(String.join(", ", x.etapes().stream().map(e -> e.id() + " " + m.etapes().getOrDefault(Progression.marque(x, e), 0)).toList()));
+                }
                 return t.toString();
             });
             case "compteurs" -> {
@@ -806,12 +929,22 @@ public final class Glyphara extends JavaPlugin implements Listener, PagesMcgui.E
     @Override
     public List<String> onTabComplete(CommandSender s, Command c, String nom, String[] a) {
         if (c.getName().equals("ile")) return Bukkit.getCommandMap().tabComplete(s, "is " + String.join(" ", a));
+        boolean admin = s.hasPermission("glyphara.admin");
+        if (c.getName().equals("histoire") && a.length > 1) {
+            if (!admin || !a[0].equals("aller")) return List.of();
+            Chapitre x = a.length == 4 ? reglages.histoire().chapitres().stream().filter(y -> String.valueOf(y.numero()).equals(a[2])).findFirst().orElse(null) : null;
+            return a.length == 2 ? null : (a.length == 3 ? reglages.histoire().chapitres().stream().map(y -> String.valueOf(y.numero())) : x == null ? java.util.stream.Stream.<String>of() : x.etapes().stream().map(Chapitre.Etape::id))
+                    .filter(y -> y.startsWith(a[a.length - 1])).toList();
+        }
+        Joueur j = s instanceof Player p ? joueurs.de(p) : null;
         List<String> l = a.length != 1 ? List.of() : switch (c.getName()) {
+            case "hub" -> histoire.ouverts().stream().map(Hub::cle).toList();
+            case "histoire" -> admin ? List.of("reprendre", "aller") : List.of("reprendre");
             case "menus" -> List.of("page", "coffre");
             case "boutique" -> reglages.rayons().rayons().stream().map(ReglagesBoutique.Rayon::cle).toList();
             case "vendre" -> List.of("tout");
-            case "valeurs" -> wiki.cles().stream().filter(x -> x.startsWith(VALEUR)).map(x -> x.substring(VALEUR.length())).toList();
-            case "wiki" -> java.util.stream.Stream.concat(java.util.stream.Stream.of("coffre"), wiki.cles().stream()).toList();
+            case "valeurs" -> wiki.cles(f -> true).stream().filter(x -> x.startsWith(VALEUR)).map(x -> x.substring(VALEUR.length())).toList();
+            case "wiki" -> java.util.stream.Stream.concat(java.util.stream.Stream.of("coffre"), wiki.cles(f -> j == null || connue(j, f)).stream()).toList();
             case "glyphara" -> List.of("recharger", "stats", "compteurs");
             default -> List.of();
         };

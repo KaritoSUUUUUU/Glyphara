@@ -18,6 +18,7 @@ import fr.glyphara.noyau.Reglages;
 import fr.glyphara.noyau.ReglagesTest;
 
 public class WikiTest {
+    private static final java.util.function.Predicate<Fiche> TOUT = f -> true;
     private static final Path LOT = Path.of("../livraisons/lot2-generateur-wiki/volume/plugins/SuperiorSkyblock2/modules/upgrades/config.yml");
 
     /** Les niveaux livres a SuperiorSkyblock2. En jeu, ils viennent de son API. */
@@ -62,8 +63,8 @@ public class WikiTest {
     void leWikiEstComplet() throws Exception {
         Wiki w = wiki();
         assertEquals(List.of(), w.problemes());
-        assertEquals(List.of("iles", "paliers", "generateur", "minerais", "valeurs", "premiers-pas", "commandes"), w.categories().stream().map(Wiki.Categorie::cle).toList());
-        assertEquals(List.of(3, 10, 8, 9, 5, 8, 4), w.categories().stream().map(c -> c.fiches().size()).toList());
+        assertEquals(List.of("iles", "personnages", "paliers", "generateur", "minerais", "valeurs", "premiers-pas", "commandes"), w.categories().stream().map(Wiki.Categorie::cle).toList());
+        assertEquals(List.of(3, 6, 10, 8, 9, 5, 8, 4), w.categories().stream().map(c -> c.fiches().size()).toList());
     }
 
     @Test
@@ -77,7 +78,7 @@ public class WikiTest {
         assertEquals("4 000 points", metaux.objets().getLast().valeur());
         assertEquals("1 point", w.aller("valeur-pierre").fiche().objets().getFirst().valeur());
         assertEquals("200 points font un niveau d'île", metaux.detail());
-        assertEquals(List.of("autel"), w.chercher("autel").stream().map(Fiche::cle).toList());
+        assertEquals(List.of("autel"), w.chercher("autel", TOUT).stream().map(Fiche::cle).toList());
     }
 
     /** /aide promet toutes les commandes des joueurs : une commande ajoutee a plugin.yml et oubliee ici bloque la compilation. */
@@ -107,20 +108,33 @@ public class WikiTest {
     @Test
     void sansGenerateurLeResteDuWikiMarche() throws Exception {
         Wiki w = Wiki.faire(Reglages.lire(ReglagesTest::jar), new Generateur(List.of()), m -> "bois");
-        assertEquals(List.of("iles", "paliers", "valeurs", "premiers-pas", "commandes"), w.categories().stream().map(Wiki.Categorie::cle).toList());
+        assertEquals(List.of("iles", "personnages", "paliers", "valeurs", "premiers-pas", "commandes"), w.categories().stream().map(Wiki.Categorie::cle).toList());
+    }
+
+    /** Le nom d'un personnage pas encore croise ne sort ni de la recherche, ni de Tab. */
+    @Test
+    void unPersonnageInconnuNeSeTrouvePas() throws Exception {
+        Wiki w = wiki();
+        java.util.function.Predicate<Fiche> sansBram = f -> !f.cle().equals("personnage-bram");
+        assertEquals(List.of("personnage-bram"), w.chercher("Bram", TOUT).stream().map(Fiche::cle).toList());
+        assertEquals(List.of(), w.chercher("Bram", sansBram));
+        assertTrue(w.cles(TOUT).contains("personnage-bram"));
+        assertFalse(w.cles(sansBram).contains("personnage-bram"));
+        assertTrue(w.cles(sansBram).contains("personnage-lysa"));
+        assertNull(w.aller("personnage-grelot"), "Grelot n'a pas de fiche : personne ne sait ce qu'il est");
     }
 
     @Test
     void laRechercheComprendLesAccentsEtLesCommandes() throws Exception {
         Wiki w = wiki();
-        assertEquals(List.of("fer"), w.chercher("Fer").stream().map(Fiche::cle).toList());
-        assertEquals(List.of("emeraude"), w.chercher("ÉMERAUDE").stream().map(Fiche::cle).toList());
-        assertEquals(List.of("commandes-ile"), w.chercher("/is invite").stream().map(Fiche::cle).toList());
-        assertEquals(List.of("commandes-economie"), w.chercher("vendre").stream().map(Fiche::cle).toList());
-        assertEquals(List.of("commandes-progression"), w.chercher("/generateur").stream().map(Fiche::cle).toList());
-        assertEquals(8, w.chercher("niveau").stream().filter(f -> f.cle().startsWith("niveau-")).count());
-        assertEquals(List.of(), w.chercher("dragon"));
-        assertEquals(List.of(), w.chercher("!?"));
+        assertEquals(List.of("fer"), w.chercher("Fer", TOUT).stream().map(Fiche::cle).toList());
+        assertEquals(List.of("emeraude"), w.chercher("ÉMERAUDE", TOUT).stream().map(Fiche::cle).toList());
+        assertEquals(List.of("commandes-ile"), w.chercher("/is invite", TOUT).stream().map(Fiche::cle).toList());
+        assertEquals(List.of("commandes-economie"), w.chercher("vendre", TOUT).stream().map(Fiche::cle).toList());
+        assertEquals(List.of("commandes-progression"), w.chercher("/generateur", TOUT).stream().map(Fiche::cle).toList());
+        assertEquals(8, w.chercher("niveau", TOUT).stream().filter(f -> f.cle().startsWith("niveau-")).count());
+        assertEquals(List.of(), w.chercher("dragon", TOUT));
+        assertEquals(List.of(), w.chercher("!?", TOUT));
         assertEquals("fer", w.aller("fer").fiche().cle());
         assertNull(w.aller("fer").fiche().barres().stream().filter(b -> w.aller(b.lien()) == null).findAny().orElse(null));
     }

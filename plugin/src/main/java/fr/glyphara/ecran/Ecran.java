@@ -31,17 +31,19 @@ import net.kyori.adventure.text.Component;
  * Un joueur a qui un autre plugin montre deja un tableau garde le sien ; le notre revient quand l'autre a fini.
  */
 public final class Ecran implements Listener {
-    private static final int CRANS = 10;
+    private static final int CRANS = 10, LIGNE = 24;
 
     private final Supplier<ReglagesEcran> reglages;
     private final Function<Player, Progres> progres;
+    private final Function<Player, Map<String, String>> histoire;
     private final Map<UUID, Tableau> tableaux = new HashMap<>();
     private final BossBar barre = BossBar.bossBar(Component.empty(), 1, BossBar.Color.WHITE, BossBar.Overlay.PROGRESS);
 
-    /** @param progres niveau de l'ile du joueur, null sans ile */
-    public Ecran(Supplier<ReglagesEcran> reglages, Function<Player, Progres> progres) {
+    /** @param progres niveau de l'ile du joueur, null sans ile. @param histoire son etape en cours, voir etape */
+    public Ecran(Supplier<ReglagesEcran> reglages, Function<Player, Progres> progres, Function<Player, Map<String, String>> histoire) {
         this.reglages = reglages;
         this.progres = progres;
+        this.histoire = histoire;
     }
 
     /** Le tableau d'un joueur. Seules les lignes qui changent sont renvoyees. */
@@ -61,7 +63,7 @@ public final class Ecran implements Listener {
                 if (i < lignes.size() && l.get(i).equals(lignes.get(i))) continue;
                 Score s = objectif.getScore("glyphara" + i);
                 s.customName(l.get(i));
-                s.setScore(l.size() + 100 - i);
+                s.setScore(100 - i);        // jamais selon le nombre de lignes : celles qui ne changent pas gardent leur score
             }
             for (int i = l.size(); i < lignes.size(); i++) board.resetScores("glyphara" + i);
             lignes = l;
@@ -81,6 +83,16 @@ public final class Ecran implements Listener {
             v.put("xp", ile.xp() + " / " + Progres.XP_PAR_NIVEAU);
             v.put("jauge", "<jade>" + "■".repeat(pleins) + "</jade><ardoise>" + "■".repeat(CRANS - pleins) + "</ardoise>");
         }
+        return v;
+    }
+
+    /** L'etape en cours, sur deux lignes au plus : une seule, trop longue, elargirait tout le tableau. @param sur 0 s'il n'y a rien a compter */
+    public static Map<String, String> etape(String but, int fait, int sur) {
+        int coupe = but.length() <= LIGNE ? but.length() : but.lastIndexOf(' ', LIGNE);
+        if (coupe < 0) coupe = but.length();
+        Map<String, String> v = new HashMap<>(Map.of("chapitre", but.substring(0, coupe)));
+        if (coupe < but.length()) v.put("chapitre-suite", but.substring(coupe + 1));
+        if (sur > 0) v.put("avance", fait + " / " + sur);
         return v;
     }
 
@@ -113,7 +125,9 @@ public final class Ecran implements Listener {
             return;
         }
         if (t == null) tableaux.put(p.getUniqueId(), t = new Tableau());
-        t.montrer(Textes.dessiner(r.titre()), lignes(r, valeurs(r, progres.apply(p), seconde)));
+        Map<String, String> v = valeurs(r, progres.apply(p), seconde);
+        v.putAll(histoire.apply(p));
+        t.montrer(Textes.dessiner(r.titre()), lignes(r, v));
         if (!lui) p.setScoreboard(t.board);
     }
 

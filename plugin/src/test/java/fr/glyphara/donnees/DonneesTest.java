@@ -11,7 +11,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-class DonneesTest {
+public class DonneesTest {
     private static final long JOUR = 86_400_000L, T0 = 1_800_000_000_000L;
     @TempDir
     Path dossier;
@@ -44,6 +44,32 @@ class DonneesTest {
             assertFalse(j.etape("regles"));
             assertEquals(7L, d.compteursDe("ana").join().get("MINE/COBBLESTONE"));
             assertNull(d.compteursDe("inconnu").join());
+        }
+    }
+
+    /** Un joueur sans base, pour les tests des autres dossiers. */
+    public static Joueur joueur(String nom) {
+        return new Joueur(UUID.randomUUID(), nom, 1, true, false, false, 0);
+    }
+
+    /** Un responsable fait refaire une etape de l'histoire : ce qui est efface l'est aussi en base, meme refait dans la meme minute. */
+    @Test
+    void uneEtapeOublieeLEstAussiEnBase() throws Exception {
+        UUID u = UUID.randomUUID();
+        try (Donnees d = ouvrir()) {
+            Joueur j = d.arriver(u, "Ana", T0).join();
+            for (String e : List.of("histoire/1/a", "histoire/1/b", "histoire/1/c")) j.etape(e);
+            d.ecrire(List.of(j.prelever(T0 + 1))).join();
+            j.oublier("histoire/1/a");
+            j.oublier("histoire/1/b");
+            assertTrue(j.etape("histoire/1/b"));
+            j.etape("histoire/1/d");
+            j.oublier("histoire/1/d");
+            d.ecrire(List.of(j.prelever(T0 + 2))).join();
+        }
+        try (Donnees d = ouvrir()) {
+            Joueur j = d.arriver(u, "Ana", T0 + JOUR).join();
+            assertEquals(List.of(false, true, true, false), java.util.stream.Stream.of("a", "b", "c", "d").map(e -> j.aEtape("histoire/1/" + e)).toList());
         }
     }
 
