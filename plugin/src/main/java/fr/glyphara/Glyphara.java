@@ -46,6 +46,7 @@ import fr.glyphara.histoire.Hubs;
 import fr.glyphara.histoire.Progression;
 import fr.glyphara.histoire.ReglagesHistoire;
 import fr.glyphara.iles.Generateur;
+import fr.glyphara.iles.ArgentGratuit;
 import fr.glyphara.iles.IleDepart;
 import fr.glyphara.iles.Iles;
 import fr.glyphara.iles.IlesSuperior;
@@ -161,6 +162,8 @@ public final class Glyphara extends JavaPlugin implements Listener, PagesMcgui.E
         Bukkit.getScheduler().runTask(this, () -> {       // SuperiorSkyblock2 charge ses iles apres son demarrage
             controlerPrix().forEach(x -> getLogger().severe(x));
             commandesPrises().forEach(x -> getLogger().warning(x));
+            // hors de problemes() : sans la ligne « Pret », la mise a jour automatique remettrait l'ancienne version
+            ArgentGratuit.ouverts(new File(Bukkit.getPluginsFolder(), "SuperiorSkyblock2/modules")).forEach(x -> getLogger().severe(x));
             preparerWiki();
             ecran.appliquer();
             List<String> p = problemes();

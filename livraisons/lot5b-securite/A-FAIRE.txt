@@ -1,0 +1,6 @@
+A FAIRE MAINTENANT (environ 5 minutes)
+1. Demarre le serveur. La console ne doit PAS dire « Les missions d'origine de SuperiorSkyblock2 sont actives » ni « La banque des iles verse des interets » (plugin 1.4.1 ou plus recent).
+2. Dans la console, une seule fois :  lp import glyphara-droits-securite1
+3. Avec un compte non op :  /is missions  ne doit plus rien ouvrir, /is bank marche encore, /plugins et /version sont refuses.
+4. Regarde si quelqu'un a deja profite des missions ou des interets :  /baltop , et dans la console  is admin show <pseudo> .
+   L'argent deja gagne n'est pas repris : a toi de decider ( eco set <pseudo> <montant> ).
