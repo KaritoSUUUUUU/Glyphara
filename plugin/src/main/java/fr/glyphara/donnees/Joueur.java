@@ -18,7 +18,7 @@ public final class Joueur {
     final Map<String, Long> totaux = new HashMap<>();
     /** Pas encore ecrit en base. */
     private Map<String, Long> gains = new HashMap<>();
-    private Set<String> etapesNeuves = new HashSet<>();
+    private Set<String> etapesNeuves = new HashSet<>(), etapesOubliees = new HashSet<>();
     private final Set<String> dits = new HashSet<>();
     /** Delai, en millisecondes, avant de redire le meme refus. */
     static final long SILENCE = 5_000;
@@ -81,6 +81,13 @@ public final class Joueur {
         return etapes.add(nom) && etapesNeuves.add(nom);
     }
 
+    /** Efface une etape. Seul un responsable le demande, pour faire refaire un passage de l'histoire. */
+    public void oublier(String nom) {
+        if (!etapes.remove(nom)) return;
+        etapesNeuves.remove(nom);
+        etapesOubliees.add(nom);
+    }
+
     /** Retient un message jusqu'a la deconnexion. @return true la premiere fois */
     public boolean dire(String message) {
         return dits.add(message);
@@ -94,12 +101,14 @@ public final class Joueur {
 
     /** Ce qu'il faut ecrire maintenant. Les gains partent avec l'ecriture, qui est retentee telle quelle si elle echoue. */
     public Ecriture prelever(long maintenant) {
-        Ecriture e = new Ecriture(uuid, nom, session, maintenant, enCoffre, pageVue, regles, gains, etapesNeuves);
+        Ecriture e = new Ecriture(uuid, nom, session, maintenant, enCoffre, pageVue, regles, gains, etapesNeuves, etapesOubliees);
         gains = new HashMap<>();
         etapesNeuves = new HashSet<>();
+        etapesOubliees = new HashSet<>();
         return e;
     }
 
+    /** @param oubliees a effacer avant d'ecrire les autres : une etape effacee puis refaite entre deux ecritures est dans les deux */
     public record Ecriture(UUID uuid, String nom, long session, long moment, boolean enCoffre, boolean pageVue, int regles, Map<String, Long> gains,
-                           Set<String> etapes) { }
+                           Set<String> etapes, Set<String> oubliees) { }
 }

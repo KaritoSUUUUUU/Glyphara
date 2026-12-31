@@ -1,0 +1,13 @@
+A FAIRE MAINTENANT (environ 20 minutes, avec ton client habituel)
+1. Demarre le serveur. Avec le plugin 1.4.0, la console ne doit PAS dire « Hub Brumebourg ferme » ni « pas de brume », et doit dire :
+     [Glyphara] Pret : 3 iles de depart, 8 niveaux de generateur, 10 paliers, 53 fiches de wiki, 79 articles en boutique, menus en page et en coffre.
+   Avec un plugin plus ancien, le monde est pose mais personne n'y va : il attend la mise a jour.
+2. Dans la console, une seule fois :  lp import glyphara-droits-lot5
+3. Avec ton compte (joueur actuel, sans etre op) : tu n'es pas deplace. /journal dit « Ecouter Lysa ». /hub t'emmene dans la chambre, et Lysa te parle.
+4. Avec un compte jamais venu (ou un ami) : il se reveille dans la chambre, accepte les regles, puis Lysa parle toute seule.
+5. Au village : Espace pour continuer, Q ou Shift pour plus tard, clic sur le personnage pour reprendre. Rien n'est perdu en partant.
+   Les autres joueurs disparaissent pendant un dialogue, et reviennent apres.
+6. Va jusqu'a la livraison a Aldric (16 buches, 64 pierres) : 150 pieces, une seule fois. Reparle-lui ensuite : il ne demande plus rien.
+7. Essaie de casser un bloc du village et de tomber dans le vide : rien ne se casse, et tu reviens sur la place.
+8. /menus coffre, puis parle a quelqu'un : le dialogue s'ouvre dans la fenetre du jeu. Reviens avec /menus page.
+Pour rejouer une etape avec un compte :  histoire aller <pseudo> 1 reveil   (dans la console ; l'argent et le pain ne sont pas redonnes)

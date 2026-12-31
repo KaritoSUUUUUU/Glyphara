@@ -1,0 +1,32 @@
+# Les mots du journal et des dialogues. Ce que disent les personnages est dans histoire/.
+# {mots} remplis par le plugin : garde-les.
+
+# ---------------------------------------------------------------- dialogues, 18 caracteres au plus
+continuer: "Continuer"
+plus-tard: "Plus tard"
+au-revoir: "Au revoir"
+compris: "J'y vais"
+donner: "Donner"
+espace: "Espace"
+
+# ---------------------------------------------------------------- journal
+titre: "Journal"
+sous-titre: "Chapitre {numero}, {hub}"
+termine: "Terminé"
+en-cours: "Étape {n} sur {total}"
+en-cours-seule: "En cours"
+a-venir: "À venir"
+a-suivre: "À suivre"
+recompense: "Récompense : {montant} pièces"
+salue: "Salué"
+pas-salue: "À voir"
+reuni: "Tout y est."
+manque: "Il en manque {n}."
+village: "Aller au village"
+ile: "Mon île"
+rencontres: "Rencontrés"
+rencontres-aide: "Clique sur un visage : sa fiche."
+rencontres-vide: "Personne pour l'instant. Va te présenter."
+fin-titre: "La suite arrive bientôt"
+fin-texte: "Brumebourg te doit une fière chandelle. En attendant la nuit, ton île a encore de quoi pousser."
+fermer: "Fermer"

@@ -125,15 +125,32 @@ public final class Lecteur {
         return java.util.Collections.nCopies(combien, 0);
     }
 
+    public double decimal(String cle) {
+        if (!s.isDouble(cle) && !s.isInt(cle)) erreur(cle, "nombre attendu");
+        return s.getDouble(cle);
+    }
+
+    public List<Double> decimaux(String cle, int combien) {
+        List<Double> l = s.getDoubleList(cle);
+        if (l.size() == combien) return l;
+        erreur(cle, combien + " nombres attendus");
+        return java.util.Collections.nCopies(combien, 0.);
+    }
+
+    public Lecteur section(String cle) {
+        ConfigurationSection c = s.getConfigurationSection(cle);
+        if (c == null) erreur(cle, "section manquante");
+        return new Lecteur(ou + " > " + cle, c == null ? new MemoryConfiguration() : c, erreurs);
+    }
+
     /** Sous-sections d'une section, dans l'ordre du fichier. */
     public List<Map.Entry<String, Lecteur>> sections(String cle) {
-        ConfigurationSection c = s.getConfigurationSection(cle);
-        if (c == null) {
-            erreur(cle, "section manquante");
-            return List.of();
-        }
-        return c.getKeys(false).stream().filter(c::isConfigurationSection)
-                .map(k -> Map.entry(k, new Lecteur(ou + " > " + cle + "." + k, c.getConfigurationSection(k), erreurs))).toList();
+        return section(cle).sections();
+    }
+
+    /** Celles de tout en haut du fichier. */
+    public List<Map.Entry<String, Lecteur>> sections() {
+        return s.getKeys(false).stream().filter(s::isConfigurationSection).map(k -> Map.entry(k, new Lecteur(ou + " > " + k, s.getConfigurationSection(k), erreurs))).toList();
     }
 
     /** Elements d'une liste de blocs (- cle: valeur). */
@@ -142,7 +159,10 @@ public final class Lecteur {
         if (l.isEmpty()) erreur(cle, "liste vide ou manquante");
         return java.util.stream.IntStream.range(0, l.size()).mapToObj(i -> {
             MemoryConfiguration m = new MemoryConfiguration();
-            l.get(i).forEach((k, v) -> m.set(String.valueOf(k), v));
+            l.get(i).forEach((k, v) -> {
+                if (v instanceof Map<?, ?> x) m.createSection(String.valueOf(k), x);
+                else m.set(String.valueOf(k), v);
+            });
             return new Lecteur(ou + " > " + cle + " n° " + (i + 1), m, erreurs);
         }).toList();
     }

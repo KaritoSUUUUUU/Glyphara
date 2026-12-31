@@ -10,6 +10,7 @@ import java.util.Set;
 import fr.glyphara.boutique.ReglagesBoutique;
 import fr.glyphara.compteurs.ReglagesCompteurs;
 import fr.glyphara.ecran.ReglagesEcran;
+import fr.glyphara.histoire.ReglagesHistoire;
 import fr.glyphara.iles.IleDepart;
 import fr.glyphara.menus.Entree;
 import fr.glyphara.menus.Menu;
@@ -23,11 +24,12 @@ public record Reglages(boolean ouvrirRegles, int attentePack, int recompense, bo
                        Menu accueil, Menu tutoriel, Menu regles, int versionRegles, List<IleDepart> iles, int[] coffre,
                        ReglagesCompteurs compteurs, Map<String, String> generateur, ReglagesWiki wiki, ReglagesEcran ecran,
                        ReglagesPaliers paliers, ReglagesValeurs valeurs, Map<String, String> palier, Map<String, String> classement,
-                       ReglagesBoutique rayons, Map<String, String> boutique, ReglagesAide aide) {
+                       ReglagesBoutique rayons, Map<String, String> boutique, ReglagesAide aide, ReglagesHistoire histoire) {
 
-    public static final List<String> FICHIERS = List.of("config.yml", "compteurs.yml", "iles.yml", "paliers.yml", "valeurs.yml", "boutique.yml", "textes/menus.yml", "textes/tutoriel.yml",
-            "textes/regles.yml", "textes/messages.yml", "textes/generateur.yml", "textes/palier.yml", "textes/classement.yml", "textes/boutique.yml", "textes/wiki.yml", "textes/ecran.yml", "textes/aide.yml");
-    private static final Set<String> ACTIONS = Set.of("ile", "palier", "ameliorations", "boutique", "classement", "wiki", "tutoriel", "regles", "affichage-coffre", "affichage-page", "fermer");
+    public static final List<String> FICHIERS = java.util.stream.Stream.concat(ReglagesHistoire.CHAPITRES.stream(), java.util.stream.Stream.of("config.yml", "compteurs.yml", "iles.yml", "paliers.yml", "valeurs.yml", "boutique.yml", "textes/menus.yml", "textes/tutoriel.yml",
+            "textes/regles.yml", "textes/messages.yml", "textes/generateur.yml", "textes/palier.yml", "textes/classement.yml", "textes/boutique.yml", "textes/wiki.yml", "textes/ecran.yml", "textes/aide.yml",
+            "hubs.yml", "histoire/personnages.yml", "textes/histoire.yml")).toList();
+    private static final Set<String> ACTIONS = Set.of("ile", "palier", "ameliorations", "boutique", "classement", "wiki", "tutoriel", "regles", "journal", "hub", "affichage-coffre", "affichage-page", "fermer");
     private static final List<String> GENERATEUR = List.of("titre", "niveau", "niveau-passe", "niveau-actuel", "niveau-futur", "taux", "wiki", "wiki-texte", "retour", "ameliorer",
             "gain", "gain-nouveau", "prix", "argent", "maximum", "palier"),
             PALIER = List.of("titre", "ile", "pour", "gains", "dernier-titre", "dernier-texte", "passer", "passer-court", "retour", "valeurs", "classement", "ok", "clique",
@@ -60,13 +62,15 @@ public record Reglages(boolean ouvrirRegles, int attentePack, int recompense, bo
         // un fichier personnalise avant une mise a jour n'a pas les nouveaux messages : ceux du jar les remplacent
         Map<String, String> messages = messagesDuJar(erreurs);
         messages.putAll(f.get("textes/messages.yml").textes());
+        ReglagesCompteurs compteurs = ReglagesCompteurs.lire(f.get("compteurs.yml"));
         Reglages lu = new Reglages(c.ouiNon("accueil.ouvrir-regles"), c.entier("accueil.attente-pack-secondes", 1, 120), c.entier("tutoriel.recompense", 0, 1_000_000, 500), c.ouiNon("mort.garder-inventaire"),
                 c.entier("donnees.ecriture-secondes", 5, 600), new Textes(messages), accueil(f.get("textes/menus.yml")), tutoriel(f.get("textes/tutoriel.yml")),
                 regles(r), r.entier("version", 1, 100000), iles(i), i.entiers("coffre", 3).stream().mapToInt(Integer::intValue).toArray(),
-                ReglagesCompteurs.lire(f.get("compteurs.yml")), mots(f.get("textes/generateur.yml"), GENERATEUR), ReglagesWiki.lire(f.get("textes/wiki.yml")),
+                compteurs, mots(f.get("textes/generateur.yml"), GENERATEUR), ReglagesWiki.lire(f.get("textes/wiki.yml")),
                 ReglagesEcran.lire(c, f.get("textes/ecran.yml")),
                 ReglagesPaliers.lire(f.get("paliers.yml")), ReglagesValeurs.lire(f.get("valeurs.yml")), mots(f.get("textes/palier.yml"), PALIER), mots(f.get("textes/classement.yml"), CLASSEMENT),
-                ReglagesBoutique.lire(f.get("boutique.yml")), mots(f.get("textes/boutique.yml"), BOUTIQUE), ReglagesAide.lire(f.get("textes/aide.yml"), ACTIONS));
+                ReglagesBoutique.lire(f.get("boutique.yml")), mots(f.get("textes/boutique.yml"), BOUTIQUE), ReglagesAide.lire(f.get("textes/aide.yml"), ACTIONS),
+                ReglagesHistoire.lire(f.get("hubs.yml"), f.get("histoire/personnages.yml"), ReglagesHistoire.CHAPITRES.stream().map(f::get).toList(), f.get("textes/histoire.yml"), compteurs.bois()));
         if (!erreurs.isEmpty()) throw new ErreurReglages(erreurs);
         return lu;
     }
@@ -74,7 +78,7 @@ public record Reglages(boolean ouvrirRegles, int attentePack, int recompense, bo
     /** Les memes, avec une boutique dont certains prix ont ete refuses. */
     public Reglages avec(ReglagesBoutique b) {
         return new Reglages(ouvrirRegles, attentePack, recompense, garderInventaire, ecritureSecondes, textes, accueil, tutoriel, regles, versionRegles, iles, coffre, compteurs, generateur, wiki, ecran,
-                paliers, valeurs, palier, classement, b, boutique, aide);
+                paliers, valeurs, palier, classement, b, boutique, aide, histoire);
     }
 
     /** Un fichier de textes simples, dont toutes ces cles sont obligatoires. */

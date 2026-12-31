@@ -52,6 +52,19 @@ commands:
     usage: /valeurs [famille]
     aliases: [valeur]
     permission: glyphara.valeurs
+  hub:
+    description: Aller au village.
+    usage: /hub [nom]
+    aliases: [spawn]
+    permission: glyphara.hub
+  journal:
+    description: Le chapitre en cours et ce qu'il te reste à faire.
+    usage: /journal
+    permission: glyphara.journal
+  histoire:
+    description: Reprendre l'histoire là où elle en est.
+    usage: /histoire [reprendre]
+    permission: glyphara.histoire
   aide:
     description: Toutes les commandes, à cliquer.
     usage: /aide
@@ -75,4 +88,7 @@ permissions:
   glyphara.generateur: { default: true }
   glyphara.valeurs: { default: true }
   glyphara.aide: { default: true }
+  glyphara.hub: { default: true }
+  glyphara.journal: { default: true }
+  glyphara.histoire: { default: true }
   glyphara.admin: { default: op }

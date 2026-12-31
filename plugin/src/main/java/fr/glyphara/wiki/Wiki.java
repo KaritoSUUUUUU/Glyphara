@@ -8,6 +8,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 import org.bukkit.Material;
@@ -15,7 +16,9 @@ import org.bukkit.Material;
 import fr.glyphara.boutique.ReglagesBoutique;
 import fr.glyphara.iles.Generateur;
 import fr.glyphara.iles.IleDepart;
+import fr.glyphara.histoire.ReglagesHistoire;
 import fr.glyphara.menus.Entree;
+import fr.glyphara.menus.PagesHistoire;
 import fr.glyphara.noyau.Reglages;
 import fr.glyphara.noyau.Textes;
 import fr.glyphara.paliers.ReglagesPaliers;
@@ -25,6 +28,8 @@ import fr.glyphara.paliers.ReglagesValeurs;
 public record Wiki(ReglagesWiki textes, List<Categorie> categories, List<String> problemes) {
     /** 12 fiches au plus : au-dela, il faudra des pages. */
     public static final int MAX = 12;
+    /** La rubrique dont chaque joueur ne voit que ce qu'il a deja croise : voir Glyphara.connue. */
+    public static final String PERSONNAGES = "personnages";
 
     public record Categorie(String cle, ReglagesWiki.Rubrique rubrique, List<Fiche> fiches) { }
 
@@ -39,6 +44,7 @@ public record Wiki(ReglagesWiki textes, List<Categorie> categories, List<String>
         for (String cle : ReglagesWiki.RUBRIQUES) {
             List<Fiche> f = switch (cle) {
                 case "iles" -> iles(t, r.iles(), p);
+                case PERSONNAGES -> personnages(r.histoire());
                 case "paliers" -> paliers(t, r.paliers());
                 case "generateur" -> niveaux(t, g, p);
                 case "minerais" -> minerais(t, g, outil, r.rayons());
@@ -66,6 +72,10 @@ public record Wiki(ReglagesWiki textes, List<Categorie> categories, List<String>
     private static List<Fiche> iles(ReglagesWiki t, List<IleDepart> iles, List<String> p) {
         return iles.stream().map(i -> new Fiche(cle(i.nom()), i.nom(), t.phrases().get("ile"), i.icone(), image(i.icone()), "", i.texte(), t.phrases().get("ile-coffre"),
                 List.of(), i.contenu().stream().map(x -> new Fiche.Objet(x.objet(), nom(t, x.objet(), p), x.nombre(), "× " + x.nombre(), "")).toList(), List.of())).toList();
+    }
+
+    private static List<Fiche> personnages(ReglagesHistoire h) {
+        return PagesHistoire.connaissables(h).stream().map(p -> new Fiche(PagesHistoire.fiche(p), p.nom(), p.role(), Material.PLAYER_HEAD, p.visage(), "", p.texte(), "", List.of(), List.of(), List.of())).toList();
     }
 
     private static List<Fiche> niveaux(ReglagesWiki t, Generateur g, List<String> p) {
@@ -142,7 +152,7 @@ public record Wiki(ReglagesWiki textes, List<Categorie> categories, List<String>
 
     /** Une fiche par groupe. */
     private static List<Fiche> commandes(ReglagesAide a) {
-        return a.groupes().stream().map(g -> new Fiche("commandes-" + g.cle(), g.nom(), String.join(", ", g.commandes().stream().map(c -> c.commande().replace(' ', '\u00a0')).toList()), g.icone(),
+        return a.groupes().stream().map(g -> new Fiche("commandes-" + g.cle(), g.nom(), String.join(", ", g.commandes().stream().limit(5).map(c -> c.commande().replace(' ', '\u00a0')).toList()) + (g.commandes().size() > 5 ? "..." : ""), g.icone(),
                 "g-" + g.glyphe() + "-jade", "", g.texte(), "", List.of(), List.of(), List.of(), g.commandes())).toList();
     }
 
@@ -182,10 +192,10 @@ public record Wiki(ReglagesWiki textes, List<Categorie> categories, List<String>
     }
 
     /** Fiches qui correspondent : un seul resultat si le nom est exact, sinon celles qui contiennent tous les mots. */
-    public List<Fiche> chercher(String texte) {
+    public List<Fiche> chercher(String texte, Predicate<Fiche> connue) {
         String q = cle(texte);
         if (q.isEmpty()) return List.of();
-        List<Fiche> toutes = categories.stream().flatMap(c -> c.fiches().stream()).toList();
+        List<Fiche> toutes = categories.stream().flatMap(c -> c.fiches().stream()).filter(connue).toList();
         for (Fiche f : toutes) if (f.cle().equals(q) || f.commandes().stream().anyMatch(c -> cle(c.commande()).equals(q))) return List.of(f);
         return toutes.stream().filter(f -> {
             String ou = f.cle() + "-" + cle(f.court());
@@ -194,8 +204,13 @@ public record Wiki(ReglagesWiki textes, List<Categorie> categories, List<String>
     }
 
     /** Pour la completion de /wiki. */
-    public List<String> cles() {
-        return categories.stream().flatMap(c -> java.util.stream.Stream.concat(java.util.stream.Stream.of(c.cle()), c.fiches().stream().map(Fiche::cle))).sorted().collect(Collectors.toList());
+    public List<String> cles(Predicate<Fiche> connue) {
+        return categories.stream().flatMap(c -> java.util.stream.Stream.concat(java.util.stream.Stream.of(c.cle()), c.fiches().stream().filter(connue).map(Fiche::cle))).sorted().collect(Collectors.toList());
+    }
+
+    /** Des fleches vers les fiches voisines ? Pas entre personnages : elles meneraient a quelqu'un que le joueur n'a pas rencontre. */
+    public static boolean feuilleter(Categorie c) {
+        return c.fiches().size() > 1 && !c.cle().equals(PERSONNAGES);
     }
 
     /** La fiche voisine dans la meme categorie, en boucle. */

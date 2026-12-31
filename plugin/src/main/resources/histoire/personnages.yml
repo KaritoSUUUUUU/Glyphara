@@ -1,0 +1,86 @@
+# Les personnages de l'histoire. Un chapitre cite leur nom court (lysa, bram...), jamais une position : elle vient de hubs.yml.
+#   nom       affiché au-dessus du personnage et dans le bandeau de dialogue
+#   role      la petite ligne sous le nom, dans le bandeau et dans le wiki
+#   peau      textures/entity/pnj/<peau>.png du pack ; bras : large ou fin
+#   sans-pack le métier du villageois montré aux joueurs qui n'ont pas le pack
+#   main      objet tenu
+#   chez      son repère habituel, quand aucune étape ne le place ailleurs
+#   salut     ce qu'il dit quand il n'a rien à te demander
+#   texte     sa fiche du wiki, visible une fois la rencontre faite ; `mot` est mis en valeur
+hilda:
+  nom: "Mère Hilda"
+  role: "Aubergiste"
+  texte: "Elle tient l'auberge de Brumebourg, à l'ouest de la place. Personne n'en sort le ventre vide, et personne n'a jamais vu le fond de sa marmite."
+  peau: hilda
+  bras: large
+  sans-pack: BUTCHER
+  chez: auberge
+  salut:
+    - "Il reste de la soupe. Il reste toujours de la soupe."
+    - "Tu as mauvaise mine. Assieds-toi cinq minutes."
+    - "Si Tobin te demande, il me doit encore trois repas."
+lysa:
+  nom: "Lysa"
+  role: "Archère de Brumebourg"
+  texte: "La meilleure archère du village, et la plus pressée d'en partir : elle rêve de la garde royale. Tu la trouveras à sa cible, au sud-est."
+  peau: lysa
+  bras: fin
+  sans-pack: FLETCHER
+  main: BOW
+  chez: entrainement
+  salut:
+    - "Vingt flèches, dix-neuf dans la cible. La vingtième, c'est la faute du vent."
+    - "Un jour, la garde royale. Et toi, tu viendras me voir défiler."
+aldric:
+  nom: "Aldric"
+  role: "Chef du village"
+  texte: "Il dirige Brumebourg depuis quinze ans, avec une jambe et beaucoup de patience. Sa maison est en haut des marches, au nord."
+  peau: aldric
+  bras: large
+  sans-pack: CARTOGRAPHER
+  chez: chef
+  salut:
+    - "Un village tient debout tant que chacun fait sa part."
+    - "Ma jambe me dit qu'il va pleuvoir. L'autre n'est pas d'accord."
+tobin:
+  nom: "Tobin"
+  role: "Marchand ambulant"
+  texte: "Il vend de tout, au même prix pour tout le monde, mais avec un sourire. Son étal est au sud de la place. Sa charrette reste attelée."
+  peau: tobin
+  bras: large
+  sans-pack: FARMER
+  chez: marche
+  salut:
+    - "Prix d'ami ! Bon, c'est le même que pour les autres. Mais avec un sourire."
+    - "Ma charrette est toujours prête à partir. Par principe."
+bram:
+  nom: "Bram"
+  role: "Forgeron"
+  texte: "Il parle peu et frappe juste. Sa forge est à l'est de la place. Il a des cousins forgerons dans toutes les villes du royaume."
+  peau: bram
+  bras: large
+  sans-pack: TOOLSMITH
+  main: IRON_AXE
+  chez: forge
+  salut:
+    - "Mmh. Le fer n'attend pas."
+    - "Un cousin à moi dirait la même chose. Exactement la même chose."
+garreth:
+  nom: "Garreth"
+  role: "Garde du village"
+  texte: "Il garde la porte sud, et vérifie tout deux fois. Il n'a pas peur : il le dit souvent."
+  peau: garreth
+  bras: large
+  sans-pack: WEAPONSMITH
+  main: IRON_SPEAR
+  chez: porte
+  salut:
+    - "Rien à signaler. Et c'est très bien comme ça."
+    - "Tu as entendu ? Non ? Moi non plus. Parfait."
+grelot:
+  nom: "Grelot"
+  role: "Un petit renard"
+  animal: renard
+  chez: auberge-foyer
+  salut:
+    - "Grelot ouvre un œil, te regarde, et se rendort."
