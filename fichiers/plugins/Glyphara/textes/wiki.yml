@@ -15,6 +15,13 @@ categories:
     toutes: "Toutes les îles"
     glyphe: prairie
     icone: GRASS_BLOCK
+  personnages:
+    nom: "Personnages"
+    texte: "Ceux que tu as rencontrés."
+    intro: "Une fiche s'ouvre à chaque rencontre."
+    toutes: "Tous les visages"
+    glyphe: ami
+    icone: PLAYER_HEAD
   paliers:
     nom: "Paliers"
     texte: "Conditions et gains."
@@ -58,6 +65,7 @@ categories:
     glyphe: commande
     icone: WRITABLE_BOOK
 phrases:
+  personnage-inconnu: "Tu ne connais encore personne ici. Va faire un tour au village, avec `/hub`."
   ile: "Île de départ"
   ile-coffre: "Dans le coffre de départ"
   niveau: "Niveau {niveau}"
